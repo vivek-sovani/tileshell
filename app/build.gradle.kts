@@ -672,8 +672,10 @@ android {
         //   5.7.0 (570): health hub walks (route, splits, elevation gain, calories, sleep, air), every
         //   hub as its own recents card and searchable entry (hub tasks and hub entries on), pinnable
         //   quick-panel toggles. Manifest adds FOREGROUND_SERVICE_HEALTH / _LOCATION and ACCESS_FINE_LOCATION.
-        versionCode = 570
-        versionName = "5.7.0"
+        //   5.7.1 (571): the same release as 5.7.0 plus a fix for the quick panel's location toggle
+        //   crashing on Android 8 (LocationManager.isLocationEnabled needs Android 9). 570 was not uploaded.
+        versionCode = 571
+        versionName = "5.7.1"
     }
 
     // Task reminders kill switch (gradle.properties → tileshell.taskReminders).

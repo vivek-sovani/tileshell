@@ -286,13 +286,13 @@ labeled sections — "New features:" and "Bugs fixed:" — each a short bulleted
 "• New: / • Improved: / • Fixed:" per-line style used in every entry before this one (those keep their
 original format as the historical record, unchanged). Still capped at Play's 500-character limit.*
 
-## Release notes (v5.7.0)
+## Release notes (v5.7.1)
 
-*Everything added after 5.6.0 (versionCode 561, live on Play). Note: 560 was refused by Play Console for the implied `android.hardware.wifi` requirement; 561 declares wifi and location hardware as optional (kept in 5.7.0).*
+*Everything added after 5.6.0 (versionCode 561, live on Play). Note: 560 was refused by Play Console for the implied `android.hardware.wifi` requirement; 561 declares wifi and location hardware as optional (kept in 5.7.1).*
 
-### Play-facing blurb (500 chars max, 340)
+### Play-facing blurb (500 chars max, 386)
 ```
-TileShell 5.7.0
+TileShell 5.7.1
 
 New features:
 • Health walks: route on a map, pace
@@ -305,6 +305,9 @@ New features:
 • Hold a quick panel toggle (wifi,
   bluetooth, torch...) to pin it to
   Start
+
+Bugs fixed:
+• Quick panel crash on Android 8
 ```
 
 ### Full changelog since 5.6.0
@@ -317,11 +320,13 @@ New features:
 
 **Quick panel.** Hold a toggle (wifi, bluetooth, torch, do not disturb and the rest) to pin it to Start, no edit mode needed. The calendar systems page has chips. Generic tiles say "n unread" or "n new".
 
+**Fix.** The quick panel crashed on Android 8 (the location toggle called a method that needs Android 9); it now works on every supported version.
+
 **Manifest and permissions.** Adds `FOREGROUND_SERVICE_HEALTH`, `FOREGROUND_SERVICE_LOCATION` and `ACCESS_FINE_LOCATION` (all optional in use: the walk works without a route); wifi and location hardware stay optional.
 
-### Play Console checklist for 5.7.0 (upload day)
+### Play Console checklist for 5.7.1 (upload day)
 
-Build: `release-out/tileshell-5.7.0-release.aab`, versionCode 570 (561 is live), signed with the upload key.
+Build: `release-out/tileshell-5.7.1-release.aab`, versionCode 571 (561 is live; 570 was never uploaded), signed with the upload key.
 
 - [ ] Upload the AAB to a draft release first; the Foreground service form then lists the **health** and **location** types besides media playback. Declare both: a user-started walk is counted and its route recorded with the screen off, with an ongoing "walking" notification, stopping when the walk ends. One short video: start a walk, show the notification, screen off and on, stop it, open the saved walk (route, calories).
 - [ ] Data safety: add **precise location** (walk route; kept on the phone, optional) and note that map tiles are requested from OpenStreetMap (the tile coordinates and the phone's IP reach their servers). Fitness info (steps, walks, sleep estimate) is already declared.

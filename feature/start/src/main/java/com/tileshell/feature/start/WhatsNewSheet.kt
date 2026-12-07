@@ -334,8 +334,8 @@ private fun WhatsNewSection(title: String, accent: Color, items: List<String>) {
  * [WHATS_NEW_FIXES] are updated for a new release, or the card will show the
  * previous release's content under the new version's own version-code gate.
  */
-internal const val WHATS_NEW_VERSION_CODE = 570
-private const val WHATS_NEW_VERSION_NAME = "5.7.0"
+internal const val WHATS_NEW_VERSION_CODE = 571
+private const val WHATS_NEW_VERSION_NAME = "5.7.1"
 
 // Started word-for-word in sync with docs/PLAY_STORE.md's "Release notes (v4.5.0)"
 // Play-facing blurb (no character limit here, so each line reads as a full
