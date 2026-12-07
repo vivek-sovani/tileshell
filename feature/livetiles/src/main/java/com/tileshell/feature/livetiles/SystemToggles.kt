@@ -110,7 +110,8 @@ fun rememberBluetoothOn(): Boolean {
 fun rememberLocationEnabled(): Boolean {
     val context = LocalContext.current
     val location = remember(context) { context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager }
-    fun read(): Boolean = location?.isLocationEnabled == true
+    // isLocationEnabled() only exists from Android 9; the compat call also works on 8.x (minSdk 26).
+    fun read(): Boolean = location != null && androidx.core.location.LocationManagerCompat.isLocationEnabled(location)
     var enabled by remember { mutableStateOf(read()) }
     DisposableEffect(context) {
         val receiver = object : BroadcastReceiver() {
