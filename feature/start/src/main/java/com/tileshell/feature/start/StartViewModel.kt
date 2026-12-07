@@ -1322,6 +1322,15 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
     fun reopenWhatsNew() {
         _aboutOpen.value = false
         _personalizeOpen.value = false
+        if (inHubTask) {
+            // About runs in its own hub task, which closes with it, taking the card along (it flashed and went):
+            // ask the main Start to show the card instead.
+            val app = getApplication<Application>()
+            app.packageManager.getLaunchIntentForPackage(app.packageName)?.let {
+                runCatching { app.startActivity(it.putExtra(EXTRA_SHOW_WHATS_NEW, true).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            }
+            return
+        }
         _whatsNewOpen.value = true
     }
 
@@ -3436,3 +3445,6 @@ data class ArmedDrag(val tileId: String, val grabX: Float, val grabY: Float)
 
 /** Intent extra: TileShell's home should enter edit mode (sent from home settings' own task). */
 const val EXTRA_ENTER_EDIT = "com.tileshell.extra.ENTER_EDIT"
+
+/** Intent extra: TileShell's home should show the "what's new" card (sent from About's own task). */
+const val EXTRA_SHOW_WHATS_NEW = "com.tileshell.extra.SHOW_WHATS_NEW"

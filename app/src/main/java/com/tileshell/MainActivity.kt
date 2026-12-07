@@ -245,6 +245,10 @@ open class MainActivity : ComponentActivity() {
             startViewModel.enterEdit(null)
             intent.removeExtra(com.tileshell.feature.start.EXTRA_ENTER_EDIT)
         }
+        if (intent.getBooleanExtra(com.tileshell.feature.start.EXTRA_SHOW_WHATS_NEW, false)) {
+            startViewModel.reopenWhatsNew()
+            intent.removeExtra(com.tileshell.feature.start.EXTRA_SHOW_WHATS_NEW)
+        }
         // A task reminder's notification / "open" → that task's list.
         intent.getStringExtra(com.tileshell.core.data.reminders.TaskReminders.EXTRA_OPEN_TASK_LIST)?.let { listId ->
             startViewModel.openTasks(listId)

@@ -104,8 +104,7 @@ fun WhatsNewSheet(
                             fontWeight = FontWeight.Thin,
                         )
                         WhatsNewSection(title = "new features", accent = accent, items = WHATS_NEW_FEATURES)
-                        WhatsNewSection(title = "bugs fixed", accent = accent, items = WHATS_NEW_FIXES)
-                        Text(
+                                        Text(
                             text = "got it",
                             color = Color.White,
                             fontSize = 14.sp,
@@ -349,12 +348,7 @@ private val WHATS_NEW_FEATURES = listOf(
     "walks in the health hub: start, pause and stop from the tile, with your route on a map, a graph of each kilometre's pace, elevation gain, calories (set your weight in the hub's settings) and a beep with the time at each kilometre",
     "sleep, air quality and steps by the hour in the health hub, with an optional bedtime reminder",
     "every hub is its own card in android's recents, and hubs can be found and pinned from the app list and quick search",
-    "hold a quick panel toggle to pin it to start",
-)
-
-private val WHATS_NEW_FIXES = listOf(
-    "today's steps are never lower than the steps of today's walks",
-    "the photo slideshow tile is pinned once, and generic tiles say \"n unread\" or \"n new\"",
+    "hold a quick panel toggle (wifi, bluetooth, torch, do not disturb and the others) to pin it to start",
 )
 
 /**
