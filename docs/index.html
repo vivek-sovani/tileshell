@@ -20,7 +20,7 @@
 <body>
 
 <h1>TileShell — Privacy Policy</h1>
-<p class="meta">Effective date: 2026-06-18 &nbsp;·&nbsp; Last updated: 2026-11-06</p>
+<p class="meta">Effective date: 2026-06-18 &nbsp;·&nbsp; Last updated: 2026-12-07</p>
 
 <h2>Summary</h2>
 <p>TileShell is a launcher (home-screen replacement) for Android. It does not have a server backend, does not create user accounts, and does not transmit personal data to the developer. All personalisation data (layout, settings, photos) stays on your device.</p>
@@ -43,6 +43,8 @@
   <tr><td><code>RECEIVE_BOOT_COMPLETED</code></td><td>Nothing read; sets your task reminders again after the phone restarts</td><td>Not read; no data transmitted</td></tr>
   <tr><td><code>WRITE_SETTINGS</code> (special access)</td><td>Nothing read; lets the Quick Panel change screen brightness and timeout</td><td>Not read; no data transmitted</td></tr>
   <tr><td><code>REQUEST_IGNORE_BATTERY_OPTIMIZATIONS</code></td><td>Nothing read; keeps live updates running while the screen is off</td><td>Not read; no data transmitted</td></tr>
+  <tr><td><code>ACCESS_FINE_LOCATION</code> (optional)</td><td>Asked the first time you start a walk in the Health hub, only to record the walk's route with GPS (a map of the walk and a more exact distance). Used only while a walk runs; the route is kept in a file on the phone, never uploaded. The walk works if you say no.</td><td>Stays on device</td></tr>
+  <tr><td><code>FOREGROUND_SERVICE_LOCATION</code></td><td>Lets a walk keep recording its route with the screen off, while the ongoing notification shows. Install-time, no prompt.</td><td>Stays on device</td></tr>
   <tr><td><code>FOREGROUND_SERVICE_HEALTH</code></td><td>Lets a walk you start in the Health hub keep counting with the screen off, with an ongoing notification; runs only while a walk is running. Install-time permission, no prompt.</td><td>Stays on device</td></tr>
   <tr><td><code>INTERNET</code></td><td>Weather, news, stock, commodity and sports data, podcasts, radio streams and wallpapers</td><td>Sent to the services in §2</td></tr>
   <tr><td><code>BIND_ACCESSIBILITY_SERVICE</code> (optional)</td><td>Used only to perform system actions you trigger: lock screen, recents, and opening the notification shade or quick settings with an edge swipe</td><td>Not read; no data transmitted</td></tr>
@@ -65,6 +67,9 @@
 <h2>2. Third-party services</h2>
 <h3 style="font-size:1rem;margin-bottom:4px;">Open-Meteo (weather)</h3>
 <p>When you grant coarse location for weather, TileShell sends your approximate coordinates to <a href="https://open-meteo.com">Open-Meteo</a> to retrieve a forecast. The request contains latitude/longitude only — no device identifiers, no account information. Open-Meteo's own privacy policy applies to data they receive. When you open the Health hub's air page (or refresh it), the same coordinates are sent to Open-Meteo's air quality service to show air quality and UV; nothing is requested in the background.</p>
+
+<h3 style="font-size:1rem;margin-bottom:4px;">OpenStreetMap (walk route map)</h3>
+<p>When you open a saved walk that has a GPS route, TileShell downloads the map tiles for that area from <a href="https://www.openstreetmap.org">OpenStreetMap</a>'s tile server (the tile numbers, so the area, and your IP address, as with any web request; no account, no time, no route points). Tiles are cached on the phone. It can be turned off in the health hub's settings ("map behind the route"), which draws the route on a plain background. The route itself never leaves the phone.</p>
 
 <h3 style="font-size:1rem;margin-bottom:4px;">RSS news feeds</h3>
 <p>The Feed page fetches articles from the RSS/Atom feeds you have enabled. Each request is a standard HTTP GET to the feed URL; no personal data is included. The feed providers' own privacy policies apply.</p>

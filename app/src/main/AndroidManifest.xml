@@ -49,6 +49,12 @@
          Wi-Fi on/off state and the active network's transport type. -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- ACCESS_WIFI_STATE (and the coarse-location permission) make Play treat Wi-Fi and
+         location hardware as REQUIRED, which hides the app from devices, cars and
+         desktops without them (Play Console flagged android.hardware.wifi on 5.6.0).
+         TileShell works without either, so both are declared optional. -->
+    <uses-feature android:name="android.hardware.wifi" android:required="false" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
     <!-- Quick panel: rotation lock / brightness / screen timeout. WRITE_SETTINGS is
          a special app-op (granted via a one-time Settings deep link, same shape as
          the notification-listener/DND flows), not a manifest "dangerous" permission

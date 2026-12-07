@@ -103,7 +103,6 @@ fun WhatsNewSheet(
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Thin,
                         )
-                        if (KeyboardFeature.ENABLED) KeyboardIntro(accent = accent)
                         WhatsNewSection(title = "new features", accent = accent, items = WHATS_NEW_FEATURES)
                         WhatsNewSection(title = "bugs fixed", accent = accent, items = WHATS_NEW_FIXES)
                         Text(
@@ -336,8 +335,8 @@ private fun WhatsNewSection(title: String, accent: Color, items: List<String>) {
  * [WHATS_NEW_FIXES] are updated for a new release, or the card will show the
  * previous release's content under the new version's own version-code gate.
  */
-internal const val WHATS_NEW_VERSION_CODE = 560
-private const val WHATS_NEW_VERSION_NAME = "5.6.0"
+internal const val WHATS_NEW_VERSION_CODE = 570
+private const val WHATS_NEW_VERSION_NAME = "5.7.0"
 
 // Started word-for-word in sync with docs/PLAY_STORE.md's "Release notes (v4.5.0)"
 // Play-facing blurb (no character limit here, so each line reads as a full
@@ -347,14 +346,15 @@ private const val WHATS_NEW_VERSION_NAME = "5.6.0"
 // "Also folded into this same versionCode 450" in PLAY_STORE.md instead) —
 // this in-app card reflects what's actually in the build, not that frozen text.
 private val WHATS_NEW_FEATURES = listOf(
-    "units follow your region: weather, battery and health show °F, mph and miles in the us and a few other regions, and °C, km/h and km elsewhere — change it in personalize › tiles › units",
-    "the news tile: tap it to read the story on show, swipe up or down (or tap the arrows) for the next one, and use the small list icon to open the news hub",
-    "the wallpaper slideshow can set your phone's home screen, lock screen or both, chosen with \"set on\" under personalize › wallpaper",
+    "walks in the health hub: start, pause and stop from the tile, with your route on a map, a graph of each kilometre's pace, elevation gain, calories (set your weight in the hub's settings) and a beep with the time at each kilometre",
+    "sleep, air quality and steps by the hour in the health hub, with an optional bedtime reminder",
+    "every hub is its own card in android's recents, and hubs can be found and pinned from the app list and quick search",
+    "hold a quick panel toggle to pin it to start",
 )
 
 private val WHATS_NEW_FIXES = listOf(
-    "android auto resumes the same song, podcast episode or radio station after a reconnect, a shuffled queue included",
-    "the keyboard no longer overlaps the bottom bar when it first opens",
+    "today's steps are never lower than the steps of today's walks",
+    "the photo slideshow tile is pinned once, and generic tiles say \"n unread\" or \"n new\"",
 )
 
 /**

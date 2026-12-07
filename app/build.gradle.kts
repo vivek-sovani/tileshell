@@ -666,8 +666,14 @@ android {
         //   flip and return-from-app fixes (see docs/PLAY_STORE.md "Release notes (v5.5.0)").
         //   5.6.0 (560): 5.5.0 (550) was uploaded but never released, so it ships as 5.6.0 with every
         //   5.5.0 point plus the TileShell keyboard (beta; no typing / glide test in release builds).
-        versionCode = 560
-        versionName = "5.6.0"
+        //   5.6.0 (561): 560 was uploaded to Play Console, which refused the release for the required
+        //   android.hardware.wifi feature (implied by ACCESS_WIFI_STATE); the manifest now declares
+        //   wifi and location hardware as optional. Same release, same 5.6.0 name, nothing else added.
+        //   5.7.0 (570): health hub walks (route, splits, elevation gain, calories, sleep, air), every
+        //   hub as its own recents card and searchable entry (hub tasks and hub entries on), pinnable
+        //   quick-panel toggles. Manifest adds FOREGROUND_SERVICE_HEALTH / _LOCATION and ACCESS_FINE_LOCATION.
+        versionCode = 570
+        versionName = "5.7.0"
     }
 
     // Task reminders kill switch (gradle.properties → tileshell.taskReminders).

@@ -286,6 +286,52 @@ labeled sections — "New features:" and "Bugs fixed:" — each a short bulleted
 "• New: / • Improved: / • Fixed:" per-line style used in every entry before this one (those keep their
 original format as the historical record, unchanged). Still capped at Play's 500-character limit.*
 
+## Release notes (v5.7.0)
+
+*Everything added after 5.6.0 (versionCode 561, live on Play). Note: 560 was refused by Play Console for the implied `android.hardware.wifi` requirement; 561 declares wifi and location hardware as optional (kept in 5.7.0).*
+
+### Play-facing blurb (500 chars max, 385)
+```
+TileShell 5.7.0
+
+New features:
+• Health walks: route on a map, pace
+  per kilometre, elevation gain,
+  calories, beep at each km
+• Sleep, air quality, steps by hour
+• Every hub is its own card in
+  recents; find and pin hubs from the
+  app list and quick search
+• Hold a quick panel toggle to pin it
+  to Start
+
+Bugs fixed:
+• Today's steps never lower than the
+  steps of today's walks
+```
+
+### Full changelog since 5.6.0
+
+**Health hub: walks.** Start, pause and stop a walk from the tile or the walk page; a foreground service (types health and location) keeps it counting with the screen off, with an ongoing "walking" notification. The route is recorded with GPS (optional, precise location, asked at the first walk) and drawn over OpenStreetMap tiles on the walk's detail page (a setting turns the map background off); the map opens full screen with pinch-zoom. Each kilometre's pace is a horizontal bar (longer = slower, fastest in green). A beep, or a beep with the time said aloud, at each kilometre or mile. Elevation gain from the barometer replaces floors climbed. Calories per walk by the MET formula ((MET - 1) x weight x hours, MET from speed plus the climb), with a weight setting (default 70 kg); the day, week and month totals add each walk's calories to a per-step figure for steps outside walks. Walks are listed on the week page and a new month page. Today's steps are never lower than the steps of today's walks.
+
+**Health hub: sleep, air and steps by the hour.** A sleep estimate with an optional bedtime reminder, air quality (Open-Meteo), steps by hour with the walks marked, and tile faces for all of it.
+
+**Hubs as their own recents cards.** Every hub, home settings, quick settings and the panchang is its own card in Android's recents with its own icon and label (hub tasks on); the hub grows out of the tapped tile and shrinks back. Hubs are listed in the app list and quick search by name, counted in the app list's recent section, and can be pinned to Start from there (hub entries on).
+
+**Quick panel.** Hold a toggle to pin it to Start, no edit mode needed. The calendar systems page has chips. The photo slideshow tile is pinned once (a second pin says it is already on Start). Generic tiles say "n unread" or "n new".
+
+**Manifest and permissions.** Adds `FOREGROUND_SERVICE_HEALTH`, `FOREGROUND_SERVICE_LOCATION` and `ACCESS_FINE_LOCATION` (all optional in use: the walk works without a route); wifi and location hardware stay optional.
+
+### Play Console checklist for 5.7.0 (upload day)
+
+Build: `release-out/tileshell-5.7.0-release.aab`, versionCode 570 (561 is live), signed with the upload key.
+
+- [ ] Upload the AAB to a draft release first; the Foreground service form then lists the **health** and **location** types besides media playback. Declare both: a user-started walk is counted and its route recorded with the screen off, with an ongoing "walking" notification, stopping when the walk ends. One short video: start a walk, show the notification, screen off and on, stop it, open the saved walk (route, calories).
+- [ ] Data safety: add **precise location** (walk route; kept on the phone, optional) and note that map tiles are requested from OpenStreetMap (the tile coordinates and the phone's IP reach their servers). Fitness info (steps, walks, sleep estimate) is already declared.
+- [ ] Publish the privacy policy (`docs/index.html`, matches `docs/PRIVACY_POLICY.md`: OpenStreetMap section, precise location).
+- [ ] Re-record the accessibility demo video if Play asks; the accessibility, notification, contacts and keyboard declarations are unchanged from 5.6.0.
+- [ ] Paste the blurb above into "What's new".
+
 ## Release notes (v5.6.0)
 
 *Everything added after 5.0.0. 5.3.0 (versionCode 530) is live on Play; 5.5.0 (versionCode 550) was uploaded but never released, so it is replaced by 5.6.0 (versionCode 560): the 5.5.0 points plus the TileShell keyboard (beta). These notes carry the additions of all three: what is new since 5.3.0 and what 5.3.0 brought. Number history: built as 5.1.0 (510) and 5.2.0 (520, uploaded and discarded in Play Console because the live tv player left the screen held on), then released as 5.3.0 (530) with that fix.*
