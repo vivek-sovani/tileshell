@@ -96,3 +96,37 @@ object AppListPivot {
         else -> apps.filter { AppCategories.classify(it) == pageId }
     }
 }
+
+/**
+ * The tile grid app list style: apps cut into lines of [COLUMNS] cells, with an outlined
+ * letter header line before each letter when [layout] is asked for headers. Pure, so the
+ * line order (and the jump grid's target line) is unit-testable.
+ */
+object AppListGrid {
+    const val COLUMNS = 4
+
+    sealed interface Item {
+        val key: String
+
+        data class Header(val letter: String) : Item {
+            override val key get() = "grid-h/$letter"
+        }
+
+        data class Cells(val apps: List<AppEntry>) : Item {
+            override val key get() = "grid-c/${apps.first().key}"
+        }
+    }
+
+    fun rows(apps: List<AppEntry>): List<List<AppEntry>> = apps.chunked(COLUMNS)
+
+    /** [apps] is alphabetical; each new letter starts a header and a fresh line of cells. */
+    fun layout(apps: List<AppEntry>, withHeaders: Boolean): List<Item> {
+        if (!withHeaders) return rows(apps).map { Item.Cells(it) }
+        val out = mutableListOf<Item>()
+        apps.groupBy { it.letter }.forEach { (letter, group) ->
+            out += Item.Header(letter)
+            rows(group).forEach { out += Item.Cells(it) }
+        }
+        return out
+    }
+}

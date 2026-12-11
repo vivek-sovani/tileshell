@@ -40,4 +40,21 @@ class AppListPivotTest {
         assertEquals(listOf(plain), AppListPivot.appsFor(AppListPivot.OTHER, apps, emptyList()))
         assertEquals(emptyList<AppEntry>(), AppListPivot.appsFor("games", apps, emptyList()))
     }
+
+    @Test
+    fun `grid cuts apps into lines of four with a header per letter`() {
+        val many = ('a'..'e').map { app("A$it") } + app("Bee")
+        val items = AppListGrid.layout(many, withHeaders = true)
+        assertEquals(
+            listOf("A", "cells4", "cells1", "B", "cells1"),
+            items.map {
+                when (it) {
+                    is AppListGrid.Item.Header -> it.letter
+                    is AppListGrid.Item.Cells -> "cells${it.apps.size}"
+                }
+            },
+        )
+        assertEquals(1, items.indexOfFirst { it is AppListGrid.Item.Cells })
+        assertEquals(listOf(4, 2), AppListGrid.layout(many, withHeaders = false).map { (it as AppListGrid.Item.Cells).apps.size })
+    }
 }

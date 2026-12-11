@@ -275,6 +275,49 @@ fun AppListScreen(
                 onPinSlideshow = if (app.role == AppCategories.ROLE_GALLERY) onPinPhotos else null,
                     )
             }
+            // One row of the "recent" section: opens a pending notification first, like a Start tile.
+            val recentRowFor: @Composable (AppEntry) -> Unit = { app ->
+                    AppRow(
+                        app = app,
+                        onTap = {
+                            viewModel.resetQuery()
+                            val hubId = HubEntries.idOf(app)
+                            // A hub entry opens that hub and counts as a launch for "recent".
+                            if (hubId != null) {
+                                HubEntries.recordOpen(context, hubId)
+                                onOpenHub(hubId)
+                            // A pending notification takes tap priority — opens it inside
+                            // the app (and clears it), matching Start tile taps. Falls
+                            // back to a plain launch when nothing is pending.
+                            } else if (!NotificationCenter.openAndClear(context, app.packageName)) {
+                                run {
+                                NotificationCenter.clearPackage(app.packageName)
+                                AppLauncher.launch(context, app.packageName, app.activityName)
+                            }
+                            }
+                        },
+                        onPin = {
+                            val hubId = HubEntries.idOf(app)
+                            if (hubId != null) onPinHub(hubId) else viewModel.pin(app, activeSectionId)
+                        },
+                        onUninstall = { uninstallApp(context, app.packageName) },
+                        onHide = { viewModel.hide(app) },
+                        badgeCount = notifications.badgeFor(app.packageName),
+                        homeStyle = settings.homeStyle,
+                        iconShape = settings.iconShape,
+                        themedIcons = settings.themedIcons,
+                        appListStyle = settings.appListStyle,
+                        monochromeIconTint = settings.monochromeIconTint,
+                        siblings = siblingsByPackage[app.packageName].orEmpty(),
+                        pinnedActivityKeys = pinnedActivityKeys,
+                        onPinSibling = { sibling -> viewModel.pin(sibling, activeSectionId) },
+                        loadShortcuts = viewModel::shortcutsFor,
+                        loadWidgets = viewModel::widgetsFor,
+                        onPinWidget = onAddWidget,
+                        onPinSlideshow = if (app.role == AppCategories.ROLE_GALLERY) onPinPhotos else null,
+                    )
+            }
+
             // Category pivot (a setting): header row of pages, one shown at a time. A search
             // always shows the flat results instead.
             val pivotOn = settings.appListPivot && query.isBlank()
@@ -282,6 +325,13 @@ fun AppListScreen(
             val pivotCurrent = pivotPages.firstOrNull { it.id == pivotPage }?.id ?: AppListPivot.ALL
             val pivotApps = remember(apps, topApps, pivotCurrent) { AppListPivot.appsFor(pivotCurrent, apps, topApps) }
             LaunchedEffect(pivotCurrent, pivotOn) { listState.scrollToItem(0) }
+            val isGrid = settings.appListStyle == AppListStyle.GRID
+            // Grid: the alphabetical list (letter headers) or a pivot page (flat) cut into rows of cells.
+            val gridItems = remember(apps, pivotApps, pivotOn, pivotCurrent, isGrid) {
+                if (!isGrid) emptyList()
+                else if (pivotOn && pivotCurrent != AppListPivot.ALL) AppListGrid.layout(pivotApps, withHeaders = false)
+                else AppListGrid.layout(apps, withHeaders = true)
+            }
             if (pivotOn) {
                 PivotHeader(pivotPages, pivotCurrent, accent) { pivotPage = it }
             }
@@ -304,49 +354,24 @@ fun AppListScreen(
                 ) {
                     // "recent" section (recently-launched + newly-installed), only
                     // when not searching; sits above the alphabetical list.
+                    if (isGrid) {
+                        if (topApps.isNotEmpty() && !settings.appListPivot) {
+                            item(key = "recent-header") { SectionHeader("recent", accent) }
+                            items(AppListGrid.rows(topApps), key = { "recent-row/${it.first().key}" }) { row ->
+                                GridRow(row) { recentRowFor(it) }
+                            }
+                        }
+                        items(gridItems, key = { it.key }) { entry ->
+                            when (entry) {
+                                is AppListGrid.Item.Header ->
+                                    LetterHeader(entry.letter, accent, AppListStyle.TILES) { jumpOpen = true }
+                                is AppListGrid.Item.Cells -> GridRow(entry.apps) { appRowFor(it) }
+                            }
+                        }
+                    } else {
                     if (topApps.isNotEmpty() && !settings.appListPivot) {
                         item(key = "recent-header") { SectionHeader("recent", accent) }
-                        items(topApps, key = { "recent/${it.key}" }) { app ->
-                            AppRow(
-                                app = app,
-                                onTap = {
-                                    viewModel.resetQuery()
-                                    val hubId = HubEntries.idOf(app)
-                                    // A hub entry opens that hub and counts as a launch for "recent".
-                                    if (hubId != null) {
-                                        HubEntries.recordOpen(context, hubId)
-                                        onOpenHub(hubId)
-                                    // A pending notification takes tap priority — opens it inside
-                                    // the app (and clears it), matching Start tile taps. Falls
-                                    // back to a plain launch when nothing is pending.
-                                    } else if (!NotificationCenter.openAndClear(context, app.packageName)) {
-                                        run {
-                                        NotificationCenter.clearPackage(app.packageName)
-                                        AppLauncher.launch(context, app.packageName, app.activityName)
-                                    }
-                                    }
-                                },
-                                onPin = {
-                                    val hubId = HubEntries.idOf(app)
-                                    if (hubId != null) onPinHub(hubId) else viewModel.pin(app, activeSectionId)
-                                },
-                                onUninstall = { uninstallApp(context, app.packageName) },
-                                onHide = { viewModel.hide(app) },
-                                badgeCount = notifications.badgeFor(app.packageName),
-                                homeStyle = settings.homeStyle,
-                                iconShape = settings.iconShape,
-                                themedIcons = settings.themedIcons,
-                                appListStyle = settings.appListStyle,
-                                monochromeIconTint = settings.monochromeIconTint,
-                                siblings = siblingsByPackage[app.packageName].orEmpty(),
-                                pinnedActivityKeys = pinnedActivityKeys,
-                                onPinSibling = { sibling -> viewModel.pin(sibling, activeSectionId) },
-                                loadShortcuts = viewModel::shortcutsFor,
-                                loadWidgets = viewModel::widgetsFor,
-                                onPinWidget = onAddWidget,
-                                onPinSlideshow = if (app.role == AppCategories.ROLE_GALLERY) onPinPhotos else null,
-                            )
-                        }
+                        items(topApps, key = { "recent/${it.key}" }) { app -> recentRowFor(app) }
                     }
                     itemsIndexed(
                         items = if (pivotOn && pivotCurrent != AppListPivot.ALL) emptyList() else apps,
@@ -359,6 +384,7 @@ fun AppListScreen(
                     if (pivotOn && pivotCurrent != AppListPivot.ALL) {
                         items(pivotApps, key = { "pivot/${it.key}" }) { app -> appRowFor(app) }
                     }
+                    }
                 }
             }
         }
@@ -370,10 +396,21 @@ fun AppListScreen(
                 accent = accent,
                 onPick = { letter ->
                     jumpOpen = false
-                    val target = apps.indexOfFirst { it.letter == letter }
+                    val grid = settings.appListStyle == AppListStyle.GRID
+                    val target = if (grid) {
+                        AppListGrid.layout(apps, withHeaders = true).indexOfFirst {
+                            it is AppListGrid.Item.Header && it.letter == letter
+                        }
+                    } else {
+                        apps.indexOfFirst { it.letter == letter }
+                    }
                     // Leading lazy items before the alphabetical list: the recent
                     // header + its rows (present only when not searching).
-                    val lead = if (topApps.isNotEmpty() && !settings.appListPivot) 1 + topApps.size else 0
+                    val lead = if (topApps.isNotEmpty() && !settings.appListPivot) {
+                        1 + if (grid) AppListGrid.rows(topApps).size else topApps.size
+                    } else {
+                        0
+                    }
                     if (target >= 0) scope.launch { listState.scrollToItem(lead + target) }
                 },
                 onDismiss = { jumpOpen = false },
@@ -446,6 +483,15 @@ private fun SearchBar(query: String, onQueryChange: (String) -> Unit) {
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
             )
         }
+    }
+}
+
+/** One line of the tile grid: [AppListGrid.COLUMNS] equal cells, short last lines padded. */
+@Composable
+private fun GridRow(apps: List<AppEntry>, cell: @Composable (AppEntry) -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp)) {
+        apps.forEach { Box(modifier = Modifier.weight(1f)) { cell(it) } }
+        repeat(AppListGrid.COLUMNS - apps.size) { Spacer(Modifier.weight(1f)) }
     }
 }
 
@@ -565,6 +611,10 @@ private fun AppRow(
     // start" (in case the user accidentally removed the real tile and wants it
     // back) — hide/uninstall don't map onto a non-installed entry.
     val isPseudo = app.packageName.isBlank()
+    val grid = appListStyle == AppListStyle.GRID
+    // The grid shares the tiles style's square icons.
+    val squareIcons = appListStyle != AppListStyle.ICONS
+    val iconSize = if (grid) 52.dp else 44.dp
     var menuOpen by remember { mutableStateOf(false) }
     var siblingsMenuOpen by remember { mutableStateOf(false) }
     var widgetsMenuOpen by remember { mutableStateOf(false) }
@@ -596,8 +646,7 @@ private fun AppRow(
         onTap()
     }
     Box {
-        Row(
-            modifier = Modifier
+        val cellModifier = Modifier
                 .fillMaxWidth()
                 .tapOrLongPress(
                     onTap = launchTap,
@@ -631,11 +680,9 @@ private fun AppRow(
                         )
                     }
                 }
-                .padding(horizontal = 18.dp, vertical = 9.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        val iconBox: @Composable () -> Unit = {
             Box(
-                modifier = Modifier.size(44.dp).onGloballyPositioned { iconBounds[0] = it },
+                modifier = Modifier.size(iconSize).onGloballyPositioned { iconBounds[0] = it },
                 contentAlignment = Alignment.Center,
             ) {
                 val icon = if (isPseudo) null else rememberMaskableAppIcon(app.packageName, app.activityName)
@@ -646,8 +693,8 @@ private fun AppRow(
                     HubPlate(
                         glyphKey = hubGlyph,
                         colorId = hubColor,
-                        size = if (appListStyle == AppListStyle.TILES) 44.dp else 40.dp,
-                        square = appListStyle == AppListStyle.TILES,
+                        size = if (squareIcons) iconSize else 40.dp,
+                        square = squareIcons,
                         homeStyle = homeStyle,
                         shape = iconShape,
                     )
@@ -658,11 +705,11 @@ private fun AppRow(
                         modifier = Modifier.size(28.dp),
                     )
                 } else if (icon != null) {
-                    if (appListStyle == AppListStyle.TILES) {
+                    if (squareIcons) {
                         // The prototype's `.app-tile` as a square 44dp tile: the app's own icon, uncut and in its own
                         // colours, on a plate of the colour around its picture (white for most of Google's) — not a
                         // monochrome or accent-coloured glyph.
-                        SquareOriginalIcon(loaded = icon, size = 44.dp)
+                        SquareOriginalIcon(loaded = icon, size = iconSize)
                     } else {
                         MaskedAppIcon(
                             loaded = icon,
@@ -706,8 +753,32 @@ private fun AppRow(
                     }
                 }
             }
-            Spacer(Modifier.width(14.dp))
-            Text(app.label, color = LocalColorTokens.current.fg, fontSize = 16.sp)
+        }
+        if (grid) {
+            Column(
+                modifier = cellModifier.padding(horizontal = 2.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                iconBox()
+                Spacer(Modifier.height(5.dp))
+                Text(
+                    app.label.lowercase(),
+                    color = LocalColorTokens.current.fg,
+                    fontSize = 11.sp,
+                    maxLines = 2,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    lineHeight = 13.sp,
+                )
+            }
+        } else {
+            Row(
+                modifier = cellModifier.padding(horizontal = 18.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                iconBox()
+                Spacer(Modifier.width(14.dp))
+                Text(app.label, color = LocalColorTokens.current.fg, fontSize = 16.sp)
+            }
         }
 
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
