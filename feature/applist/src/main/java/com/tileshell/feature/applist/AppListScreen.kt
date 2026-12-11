@@ -77,6 +77,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -162,6 +164,7 @@ fun AppListScreen(
     val scope = rememberCoroutineScope()
     var jumpOpen by remember { mutableStateOf(false) }
     var searchOpen by remember { mutableStateOf(false) }
+    var pivotPage by remember { mutableStateOf(AppListPivot.ALL) }
 
     // Clear the search whenever the list is left (back press, swipe back to
     // Start, home) so the next time it opens it starts fresh — the screen is
@@ -170,6 +173,7 @@ fun AppListScreen(
         if (!visible) {
             viewModel.resetQuery()
             searchOpen = false
+            pivotPage = AppListPivot.ALL
         }
     }
 
@@ -221,6 +225,66 @@ fun AppListScreen(
             },
         )
         Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+            // One launchable row, shared by the alphabetical list and the pivot pages.
+            val appRowFor: @Composable (AppEntry) -> Unit = { app ->
+                    AppRow(
+                app = app,
+                onTap = {
+                    viewModel.resetQuery()
+                    val hubId = HubEntries.idOf(app)
+                    // A hub entry opens that hub and counts as a launch for "recent".
+                    if (hubId != null) {
+                        HubEntries.recordOpen(context, hubId)
+                        onOpenHub(hubId)
+                    // The synthetic "personalize" entry has no real package to
+                    // launch — opens this app's own Personalize sheet instead.
+                    } else if (app.packageName.isBlank()) {
+                        onOpenPersonalize()
+                    } else {
+                        run {
+                            NotificationCenter.clearPackage(app.packageName)
+                            AppLauncher.launch(context, app.packageName, app.activityName)
+                        }
+                    }
+                },
+                onPin = {
+                    val hubId = HubEntries.idOf(app)
+                    // The synthetic "personalize" entry can't go through the
+                    // generic pin flow — see pinPersonalize's own doc comment.
+                    if (hubId != null) {
+                        onPinHub(hubId)
+                    } else if (app.packageName.isBlank()) {
+                        viewModel.pinPersonalize()
+                    } else {
+                        viewModel.pin(app, activeSectionId)
+                    }
+                },
+                onUninstall = { uninstallApp(context, app.packageName) },
+                homeStyle = settings.homeStyle,
+                iconShape = settings.iconShape,
+                themedIcons = settings.themedIcons,
+                appListStyle = settings.appListStyle,
+                monochromeIconTint = settings.monochromeIconTint,
+                onHide = { viewModel.hide(app) },
+                siblings = siblingsByPackage[app.packageName].orEmpty(),
+                pinnedActivityKeys = pinnedActivityKeys,
+                onPinSibling = { sibling -> viewModel.pin(sibling, activeSectionId) },
+                loadShortcuts = viewModel::shortcutsFor,
+                loadWidgets = viewModel::widgetsFor,
+                onPinWidget = onAddWidget,
+                onPinSlideshow = if (app.role == AppCategories.ROLE_GALLERY) onPinPhotos else null,
+                    )
+            }
+            // Category pivot (a setting): header row of pages, one shown at a time. A search
+            // always shows the flat results instead.
+            val pivotOn = settings.appListPivot && query.isBlank()
+            val pivotPages = remember(apps, topApps) { AppListPivot.pages(apps, topApps.isNotEmpty()) }
+            val pivotCurrent = pivotPages.firstOrNull { it.id == pivotPage }?.id ?: AppListPivot.ALL
+            val pivotApps = remember(apps, topApps, pivotCurrent) { AppListPivot.appsFor(pivotCurrent, apps, topApps) }
+            LaunchedEffect(pivotCurrent, pivotOn) { listState.scrollToItem(0) }
+            if (pivotOn) {
+                PivotHeader(pivotPages, pivotCurrent, accent) { pivotPage = it }
+            }
             if (searchOpen || query.isNotBlank()) {
                 SearchBar(query = query, onQueryChange = viewModel::setQuery)
             }
@@ -240,7 +304,7 @@ fun AppListScreen(
                 ) {
                     // "recent" section (recently-launched + newly-installed), only
                     // when not searching; sits above the alphabetical list.
-                    if (topApps.isNotEmpty()) {
+                    if (topApps.isNotEmpty() && !settings.appListPivot) {
                         item(key = "recent-header") { SectionHeader("recent", accent) }
                         items(topApps, key = { "recent/${it.key}" }) { app ->
                             AppRow(
@@ -285,58 +349,15 @@ fun AppListScreen(
                         }
                     }
                     itemsIndexed(
-                        items = apps,
+                        items = if (pivotOn && pivotCurrent != AppListPivot.ALL) emptyList() else apps,
                         key = { _, app -> app.key },
                     ) { index, app ->
                         val newSection = index == 0 || apps[index - 1].letter != app.letter
                         if (newSection) LetterHeader(app.letter, accent, settings.appListStyle) { jumpOpen = true }
-                        AppRow(
-                            app = app,
-                            onTap = {
-                                viewModel.resetQuery()
-                                val hubId = HubEntries.idOf(app)
-                                // A hub entry opens that hub and counts as a launch for "recent".
-                                if (hubId != null) {
-                                    HubEntries.recordOpen(context, hubId)
-                                    onOpenHub(hubId)
-                                // The synthetic "personalize" entry has no real package to
-                                // launch — opens this app's own Personalize sheet instead.
-                                } else if (app.packageName.isBlank()) {
-                                    onOpenPersonalize()
-                                } else {
-                                    run {
-                                        NotificationCenter.clearPackage(app.packageName)
-                                        AppLauncher.launch(context, app.packageName, app.activityName)
-                                    }
-                                }
-                            },
-                            onPin = {
-                                val hubId = HubEntries.idOf(app)
-                                // The synthetic "personalize" entry can't go through the
-                                // generic pin flow — see pinPersonalize's own doc comment.
-                                if (hubId != null) {
-                                    onPinHub(hubId)
-                                } else if (app.packageName.isBlank()) {
-                                    viewModel.pinPersonalize()
-                                } else {
-                                    viewModel.pin(app, activeSectionId)
-                                }
-                            },
-                            onUninstall = { uninstallApp(context, app.packageName) },
-                            homeStyle = settings.homeStyle,
-                            iconShape = settings.iconShape,
-                            themedIcons = settings.themedIcons,
-                            appListStyle = settings.appListStyle,
-                            monochromeIconTint = settings.monochromeIconTint,
-                            onHide = { viewModel.hide(app) },
-                            siblings = siblingsByPackage[app.packageName].orEmpty(),
-                            pinnedActivityKeys = pinnedActivityKeys,
-                            onPinSibling = { sibling -> viewModel.pin(sibling, activeSectionId) },
-                            loadShortcuts = viewModel::shortcutsFor,
-                            loadWidgets = viewModel::widgetsFor,
-                            onPinWidget = onAddWidget,
-                            onPinSlideshow = if (app.role == AppCategories.ROLE_GALLERY) onPinPhotos else null,
-                        )
+                        appRowFor(app)
+                    }
+                    if (pivotOn && pivotCurrent != AppListPivot.ALL) {
+                        items(pivotApps, key = { "pivot/${it.key}" }) { app -> appRowFor(app) }
                     }
                 }
             }
@@ -352,7 +373,7 @@ fun AppListScreen(
                     val target = apps.indexOfFirst { it.letter == letter }
                     // Leading lazy items before the alphabetical list: the recent
                     // header + its rows (present only when not searching).
-                    val lead = if (topApps.isNotEmpty()) 1 + topApps.size else 0
+                    val lead = if (topApps.isNotEmpty() && !settings.appListPivot) 1 + topApps.size else 0
                     if (target >= 0) scope.launch { listState.scrollToItem(lead + target) }
                 },
                 onDismiss = { jumpOpen = false },
@@ -423,6 +444,44 @@ private fun SearchBar(query: String, onQueryChange: (String) -> Unit) {
                 textStyle = TextStyle(color = LocalColorTokens.current.fg, fontSize = 14.sp),
                 cursorBrush = SolidColor(LocalColorTokens.current.fg),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            )
+        }
+    }
+}
+
+/**
+ * The Lumia-style pivot header: page names in big light type, the current one in the
+ * foreground colour, the others dim; tap one to switch. Scrolls sideways when the names
+ * do not fit, and keeps the current one in view.
+ */
+@Composable
+private fun PivotHeader(
+    pages: List<AppListPivot.Page>,
+    current: String,
+    accent: Color,
+    onPick: (String) -> Unit,
+) {
+    val tokens = LocalColorTokens.current
+    val state = rememberLazyListState()
+    val index = pages.indexOfFirst { it.id == current }.coerceAtLeast(0)
+    LaunchedEffect(index) { state.animateScrollToItem(index) }
+    androidx.compose.foundation.lazy.LazyRow(
+        state = state,
+        modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 48.dp),
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        items(pages, key = { it.id }) { page ->
+            val on = page.id == current
+            Text(
+                text = page.label,
+                color = if (on) tokens.fg else tokens.fgDim,
+                fontSize = 30.sp,
+                fontWeight = FontWeight.ExtraLight,
+                maxLines = 1,
+                modifier = Modifier
+                    .clickable { onPick(page.id) }
+                    .semantics { role = Role.Tab; selected = on },
             )
         }
     }

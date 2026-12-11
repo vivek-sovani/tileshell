@@ -57,6 +57,13 @@ class SettingsCodecTest {
     }
 
     @Test
+    fun `appListPivot defaults off, round-trips, and a bad value keeps the default`() {
+        assertEquals(false, LauncherSettings().appListPivot)
+        assertEquals(true, SettingsCodec.decode(SettingsCodec.encode(LauncherSettings(appListPivot = true))).appListPivot)
+        assertEquals(false, SettingsCodec.decode("appListPivot=maybe").appListPivot)
+    }
+
+    @Test
     fun `appListStyle defaults to icons, decodes tiles, and a bad value keeps the default`() {
         assertEquals(AppListStyle.ICONS, LauncherSettings().appListStyle)
         // An older save file predates the key — the list must keep showing real icons.

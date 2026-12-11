@@ -2202,6 +2202,11 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(writeContext) { settingsRepository.setMonochromeIconTint(tint) }
     }
 
+    /** See [LauncherSettings.appListPivot]. */
+    fun setAppListPivot(enabled: Boolean) {
+        viewModelScope.launch(writeContext) { settingsRepository.setAppListPivot(enabled) }
+    }
+
     /** See [LauncherSettings.appListStyle]'s doc comment. */
     fun setAppListStyle(style: AppListStyle) {
         viewModelScope.launch(writeContext) { settingsRepository.setAppListStyle(style) }

@@ -1,5 +1,6 @@
 package com.tileshell.feature.applist
 
+import com.tileshell.core.data.AppCategories
 import com.tileshell.core.data.AppEntry
 import com.tileshell.core.data.HubEntries
 
@@ -61,5 +62,37 @@ object AppListFilter {
         val shownKeys = shown.mapTo(mutableSetOf()) { it.key }
         val notified = apps.filter { it.packageName in notifiedPackages && it.key !in shownKeys }
         return shown + notified
+    }
+}
+
+/**
+ * The category pivot's pages (setting `appListPivot`): "all", "recent" (when there is a
+ * recent section), then each [AppCategories] category that has an app in the list, then
+ * "other" for apps no category claims (shown only when some app is categorised, so a phone
+ * where nothing classifies just has "all"). Pure, for unit testing.
+ */
+object AppListPivot {
+    const val ALL = "all"
+    const val RECENT = "recent"
+    const val OTHER = "other"
+
+    data class Page(val id: String, val label: String)
+
+    fun pages(apps: List<AppEntry>, hasRecent: Boolean): List<Page> {
+        val classified = apps.map { AppCategories.classify(it) }
+        val present = classified.filterNotNull().toSet()
+        val out = mutableListOf(Page(ALL, "all"))
+        if (hasRecent) out += Page(RECENT, "recent")
+        AppCategories.ALL.filter { it.id in present }.forEach { out += Page(it.id, it.label) }
+        if (present.isNotEmpty() && classified.any { it == null }) out += Page(OTHER, "other")
+        return out
+    }
+
+    /** The apps on page [pageId]; [apps] stays alphabetical, [topApps] is the recent order. */
+    fun appsFor(pageId: String, apps: List<AppEntry>, topApps: List<AppEntry>): List<AppEntry> = when (pageId) {
+        ALL -> apps
+        RECENT -> topApps
+        OTHER -> apps.filter { AppCategories.classify(it) == null }
+        else -> apps.filter { AppCategories.classify(it) == pageId }
     }
 }

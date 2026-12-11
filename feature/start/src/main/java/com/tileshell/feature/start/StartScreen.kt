@@ -10232,6 +10232,8 @@ private fun PersonalizeSheetLayer(
         monochromeIconTint = settings.monochromeIconTint,
         onMonochromeIconTintChange = viewModel::setMonochromeIconTint,
         appListStyle = settings.appListStyle,
+        appListPivot = settings.appListPivot,
+        onAppListPivotChange = viewModel::setAppListPivot,
         onAppListStyleChange = viewModel::setAppListStyle,
         lockLayout = settings.lockLayout,
         onLockLayoutChange = viewModel::setLockLayout,

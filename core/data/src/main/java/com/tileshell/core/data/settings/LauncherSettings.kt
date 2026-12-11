@@ -317,6 +317,13 @@ data class LauncherSettings(
      * [themedIcons] (which, when on, only decides the glyph's tint here).
      */
     val appListStyle: AppListStyle = AppListStyle.ICONS,
+    /**
+     * Category pivot: the app list opens as a Lumia-style pivot, with headers
+     * "all · recent · <each category with apps>" (see `AppCategories`), and shows
+     * one page at a time. Off (default) keeps the single alphabetical list. Works
+     * with either [appListStyle].
+     */
+    val appListPivot: Boolean = false,
     /** Periodic background layout snapshot saves (for LayoutHistorySheet). */
     val autoBackupEnabled: Boolean = true,
     /** Hours between automatic snapshots: 1, 4, 6, 12, or 24. */
@@ -447,6 +454,7 @@ object SettingsCodec {
         append("themedIcons=").append(settings.themedIcons).append('\n')
         append("monochromeIconTint=").append(settings.monochromeIconTint.name).append('\n')
         append("appListStyle=").append(settings.appListStyle.name).append('\n')
+        append("appListPivot=").append(settings.appListPivot).append('\n')
         append("autoBackup=").append(settings.autoBackupEnabled).append('\n')
         append("autoBackupInterval=").append(settings.autoBackupIntervalHours).append('\n')
         append("edgeStripEnabled=").append(settings.edgeStripEnabled).append('\n')
@@ -512,6 +520,7 @@ object SettingsCodec {
         var themedIcons = d.themedIcons
         var monochromeIconTint = d.monochromeIconTint
         var appListStyle = d.appListStyle
+        var appListPivot = d.appListPivot
         var autoBackupEnabled = d.autoBackupEnabled
         var autoBackupIntervalHours = d.autoBackupIntervalHours
         var edgeStripEnabled = d.edgeStripEnabled
@@ -589,6 +598,7 @@ object SettingsCodec {
                 "themedIcons" -> themedIcons = value.toBooleanStrictOrNull() ?: themedIcons
                 "monochromeIconTint" ->
                     MonochromeIconTint.entries.find { it.name == value }?.let { monochromeIconTint = it }
+                "appListPivot" -> appListPivot = value.toBooleanStrictOrNull() ?: appListPivot
                 "appListStyle" ->
                     AppListStyle.entries.find { it.name == value }?.let { appListStyle = it }
                 "autoBackup" -> autoBackupEnabled = value.toBooleanStrictOrNull() ?: autoBackupEnabled
@@ -666,6 +676,7 @@ object SettingsCodec {
             themedIcons = themedIcons,
             monochromeIconTint = monochromeIconTint,
             appListStyle = appListStyle,
+            appListPivot = appListPivot,
             autoBackupEnabled = autoBackupEnabled,
             autoBackupIntervalHours = autoBackupIntervalHours,
             edgeStripEnabled = edgeStripEnabled,

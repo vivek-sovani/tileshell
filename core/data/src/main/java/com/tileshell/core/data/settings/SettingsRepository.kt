@@ -427,6 +427,11 @@ class SettingsRepository(private val store: DataStore<LauncherSettings>) {
         store.updateData { it.copy(appListStyle = style) }
     }
 
+    /** See [LauncherSettings.appListPivot]. */
+    suspend fun setAppListPivot(enabled: Boolean) {
+        store.updateData { it.copy(appListPivot = enabled) }
+    }
+
     /** Replace all settings with a restored backup value atomically. */
     suspend fun restoreSettings(settings: LauncherSettings) {
         store.updateData { settings }

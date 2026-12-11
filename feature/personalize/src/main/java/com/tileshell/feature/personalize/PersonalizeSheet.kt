@@ -271,6 +271,8 @@ fun PersonalizeSheet(
     onMonochromeIconTintChange: (MonochromeIconTint) -> Unit,
     appListStyle: AppListStyle,
     onAppListStyleChange: (AppListStyle) -> Unit,
+    appListPivot: Boolean = false,
+    onAppListPivotChange: (Boolean) -> Unit = {},
     lockLayout: Boolean,
     onLockLayoutChange: (Boolean) -> Unit,
     onEditStart: () -> Unit,
@@ -1272,6 +1274,18 @@ fun PersonalizeSheet(
                                     } else {
                                         "every app in the list shows its own icon"
                                     },
+                                    color = tokens.fgDim,
+                                    fontSize = 12.sp,
+                                )
+                                ToggleRow(
+                                    "category pivot",
+                                    on = appListPivot,
+                                    accent = accent,
+                                    tokens = tokens,
+                                    onChange = onAppListPivotChange,
+                                )
+                                Text(
+                                    "headers across the top (all, recent, social, media…) show one category at a time; tap a header to switch",
                                     color = tokens.fgDim,
                                     fontSize = 12.sp,
                                 )
