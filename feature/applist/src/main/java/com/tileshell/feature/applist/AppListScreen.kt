@@ -804,7 +804,9 @@ private fun AppRow(
             }
         } else if (twoCol) {
             Row(
-                modifier = cellModifier.padding(horizontal = 6.dp, vertical = 7.dp),
+                // GridRow adds 6dp on each side; 12dp more at the start puts the first column's icon
+                // at the same 18dp as the letter header's square.
+                modifier = cellModifier.padding(start = 12.dp, end = 6.dp, top = 7.dp, bottom = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 iconBox()
