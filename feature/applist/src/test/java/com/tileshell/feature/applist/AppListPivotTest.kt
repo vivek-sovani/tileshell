@@ -92,6 +92,14 @@ class AppListPivotTest {
     }
 
     @Test
+    fun `long category pages get letter headers, short and recent ones do not`() {
+        assertEquals(true, AppListPivot.showsLetters(AppListPivot.ALL, 3))
+        assertEquals(true, AppListPivot.showsLetters("communication", AppListPivot.LETTERS_MIN_APPS + 1))
+        assertEquals(false, AppListPivot.showsLetters("communication", AppListPivot.LETTERS_MIN_APPS))
+        assertEquals(false, AppListPivot.showsLetters(AppListPivot.RECENT, 50))
+    }
+
+    @Test
     fun `move targets list built-in, custom, then other`() {
         val ids = AppListPivot.moveTargets(listOf("work")).map { it.id }
         assertEquals("communication", ids.first())

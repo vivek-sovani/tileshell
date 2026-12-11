@@ -166,6 +166,8 @@ fun AppListScreen(
     var jumpOpen by remember { mutableStateOf(false) }
     var searchOpen by remember { mutableStateOf(false) }
     var pivotPage by remember { mutableStateOf(AppListPivot.ALL) }
+    // The apps the jump grid is for right now (the list, or a long pivot page); empty when not lettered.
+    val jumpApps = remember { mutableStateOf<List<AppEntry>>(emptyList()) }
     var renameCategoryFor by remember { mutableStateOf<String?>(null) }
     var newCategoryFor by remember { mutableStateOf<AppEntry?>(null) }
     val pivotIdsState = remember { mutableStateOf(listOf(AppListPivot.ALL)) }
@@ -377,11 +379,15 @@ fun AppListScreen(
             LaunchedEffect(pivotCurrent, pivotOn) { listState.scrollToItem(0) }
             val isGrid = settings.appListStyle == AppListStyle.GRID || settings.appListStyle == AppListStyle.TWO_COLUMNS
             val gridCols = AppListGrid.columnsFor(settings.appListStyle)
-            // Grid: the alphabetical list (letter headers) or a pivot page (flat) cut into rows of cells.
-            val gridItems = remember(apps, pivotApps, pivotOn, pivotCurrent, isGrid, gridCols) {
-                if (!isGrid) emptyList()
-                else if (pivotOn && pivotCurrent != AppListPivot.ALL) AppListGrid.layout(pivotApps, withHeaders = false, columns = gridCols)
-                else AppListGrid.layout(apps, withHeaders = true, columns = gridCols)
+            // What the list below shows, and whether it has letter headers (the "all" page and any long
+            // category page do, so the jump grid works there too; a short page is flat).
+            val onCategoryPage = pivotOn && pivotCurrent != AppListPivot.ALL
+            val listApps = if (onCategoryPage) pivotApps else apps
+            val lettered = !onCategoryPage || AppListPivot.showsLetters(pivotCurrent, pivotApps.size)
+            jumpApps.value = if (lettered) listApps else emptyList()
+            // Grid: the list (with letter headers when lettered) cut into rows of cells.
+            val gridItems = remember(listApps, lettered, isGrid, gridCols) {
+                if (!isGrid) emptyList() else AppListGrid.layout(listApps, withHeaders = lettered, columns = gridCols)
             }
             if (pivotOn) {
                 PivotHeader(
@@ -432,15 +438,12 @@ fun AppListScreen(
                         items(topApps, key = { "recent/${it.key}" }) { app -> recentRowFor(app) }
                     }
                     itemsIndexed(
-                        items = if (pivotOn && pivotCurrent != AppListPivot.ALL) emptyList() else apps,
+                        items = listApps,
                         key = { _, app -> app.key },
                     ) { index, app ->
-                        val newSection = index == 0 || apps[index - 1].letter != app.letter
+                        val newSection = lettered && (index == 0 || listApps[index - 1].letter != app.letter)
                         if (newSection) LetterHeader(app.letter, accent, settings.appListStyle) { jumpOpen = true }
                         appRowFor(app)
-                    }
-                    if (pivotOn && pivotCurrent != AppListPivot.ALL) {
-                        items(pivotApps, key = { "pivot/${it.key}" }) { app -> appRowFor(app) }
                     }
                     }
                 }
@@ -470,18 +473,18 @@ fun AppListScreen(
 
         AnimatedVisibility(visible = jumpOpen, enter = fadeIn(), exit = fadeOut()) {
             JumpGrid(
-                present = remember(apps) { AppListFilter.availableLetters(apps) },
+                present = AppListFilter.availableLetters(jumpApps.value),
                 accent = accent,
                 onPick = { letter ->
                     jumpOpen = false
                     val grid = settings.appListStyle == AppListStyle.GRID || settings.appListStyle == AppListStyle.TWO_COLUMNS
                     val cols = AppListGrid.columnsFor(settings.appListStyle)
                     val target = if (grid) {
-                        AppListGrid.layout(apps, withHeaders = true, columns = cols).indexOfFirst {
+                        AppListGrid.layout(jumpApps.value, withHeaders = true, columns = cols).indexOfFirst {
                             it is AppListGrid.Item.Header && it.letter == letter
                         }
                     } else {
-                        apps.indexOfFirst { it.letter == letter }
+                        jumpApps.value.indexOfFirst { it.letter == letter }
                     }
                     // Leading lazy items before the alphabetical list: the recent
                     // header + its rows (present only when not searching).

@@ -131,6 +131,13 @@ object AppListPivot {
         else -> apps.filter { categoryOf(it, overrides, custom) == pageId }
     }
 
+    /** A page this long gets letter headers (and so the jump grid), like the "all" page. */
+    const val LETTERS_MIN_APPS = 12
+
+    /** Whether page [pageId], holding [count] apps, shows letter headers. "recent" is in recency order, so never. */
+    fun showsLetters(pageId: String, count: Int): Boolean =
+        pageId == ALL || (pageId != RECENT && count > LETTERS_MIN_APPS)
+
     /** Every category an app can be moved to: built-in, then custom, then "other". */
     fun moveTargets(custom: List<String>): List<Page> =
         AppCategories.ALL.map { Page(it.id, it.label) } +
