@@ -1251,7 +1251,10 @@ fun StartScreen(
     val wallpaperPageFraction: (() -> Float)? = remember(spanWallpaper, blockCount) {
         if (spanWallpaper) ({ (progress.value / (blockCount - 1)).coerceIn(0f, 1f) }) else null
     }
+    val gestureVeto = remember { com.tileshell.core.design.GestureVetoZones() }
+    val pagerOrigin = remember { floatArrayOf(0f, 0f) }
     CompositionLocalProvider(
+        com.tileshell.core.design.LocalGestureVeto provides gestureVeto,
         LocalWallpaperPageFraction provides wallpaperPageFraction,
         LocalColorTokens provides tokens,
         // The app list (letters, jump grid, search) follows the hub colour choice too.
@@ -1320,11 +1323,16 @@ fun StartScreen(
         // claimed before the vertical grid scroll (a child) can consume it;
         // vertical drags pass straight through.
         fun pagerModifier(pageWidthPx: Float, lower: Float): Modifier =
-            Modifier.pointerInput(swipeEnabled, pageWidthPx, lower, upper) {
+            Modifier.onGloballyPositioned { pagerOrigin[0] = it.positionInRoot().x; pagerOrigin[1] = it.positionInRoot().y }
+              .pointerInput(swipeEnabled, pageWidthPx, lower, upper) {
                 if (!swipeEnabled) return@pointerInput
                 val slop = 12.dp.toPx()
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    // Content that swipes sideways itself (the app list's pivot) keeps its horizontal drags.
+                    if (gestureVeto.contains(Offset(down.position.x + pagerOrigin[0], down.position.y + pagerOrigin[1]))) {
+                        return@awaitEachGesture
+                    }
                     val base = progress.value
                     var horizontal = false
                     var decided = false

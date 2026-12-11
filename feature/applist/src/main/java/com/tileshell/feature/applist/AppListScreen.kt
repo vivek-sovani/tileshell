@@ -17,6 +17,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -165,6 +166,7 @@ fun AppListScreen(
     var jumpOpen by remember { mutableStateOf(false) }
     var searchOpen by remember { mutableStateOf(false) }
     var pivotPage by remember { mutableStateOf(AppListPivot.ALL) }
+    val pivotIdsState = remember { mutableStateOf(listOf(AppListPivot.ALL)) }
 
     // Clear the search whenever the list is left (back press, swipe back to
     // Start, home) so the next time it opens it starts fresh — the screen is
@@ -224,7 +226,33 @@ fun AppListScreen(
                 }
             },
         )
-        Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+        val veto = com.tileshell.core.design.LocalGestureVeto.current
+        val pivotActive = settings.appListPivot && query.isBlank() && visible
+        androidx.compose.runtime.DisposableEffect(veto) { onDispose { veto?.set("applist-pivot", null) } }
+        LaunchedEffect(pivotActive) { if (!pivotActive) veto?.set("applist-pivot", null) }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .onGloballyPositioned { if (pivotActive) veto?.set("applist-pivot", it.boundsInRoot()) }
+                .pointerInput(pivotActive, pivotPage) {
+                    if (!pivotActive) return@pointerInput
+                    // Sideways swipe over the list moves between pivot pages; off the first page's left
+                    // end it goes back to Start. (The pager is vetoed over this area, see GestureVeto.)
+                    var total = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { total = 0f },
+                        onDragEnd = {
+                            val ids = pivotIdsState.value
+                            val i = ids.indexOf(pivotPage).coerceAtLeast(0)
+                            val threshold = 56.dp.toPx()
+                            if (total < -threshold && i < ids.lastIndex) pivotPage = ids[i + 1]
+                            else if (total > threshold) { if (i > 0) pivotPage = ids[i - 1] else onBack() }
+                        },
+                        onHorizontalDrag = { change, amount -> change.consume(); total += amount },
+                    )
+                },
+        ) {
             // One launchable row, shared by the alphabetical list and the pivot pages.
             val appRowFor: @Composable (AppEntry) -> Unit = { app ->
                     AppRow(
@@ -322,6 +350,7 @@ fun AppListScreen(
             // always shows the flat results instead.
             val pivotOn = settings.appListPivot && query.isBlank()
             val pivotPages = remember(apps, topApps) { AppListPivot.pages(apps, topApps.isNotEmpty()) }
+            pivotIdsState.value = pivotPages.map { it.id }
             val pivotCurrent = pivotPages.firstOrNull { it.id == pivotPage }?.id ?: AppListPivot.ALL
             val pivotApps = remember(apps, topApps, pivotCurrent) { AppListPivot.appsFor(pivotCurrent, apps, topApps) }
             LaunchedEffect(pivotCurrent, pivotOn) { listState.scrollToItem(0) }
