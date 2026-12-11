@@ -166,6 +166,7 @@ fun AppListScreen(
     var jumpOpen by remember { mutableStateOf(false) }
     var searchOpen by remember { mutableStateOf(false) }
     var pivotPage by remember { mutableStateOf(AppListPivot.ALL) }
+    var renameCategoryFor by remember { mutableStateOf<String?>(null) }
     var newCategoryFor by remember { mutableStateOf<AppEntry?>(null) }
     val pivotIdsState = remember { mutableStateOf(listOf(AppListPivot.ALL)) }
 
@@ -383,7 +384,14 @@ fun AppListScreen(
                 else AppListGrid.layout(apps, withHeaders = true, columns = gridCols)
             }
             if (pivotOn) {
-                PivotHeader(pivotPages, pivotCurrent, accent) { pivotPage = it }
+                PivotHeader(
+                    pivotPages, pivotCurrent, accent,
+                    onRename = { page -> renameCategoryFor = page.label },
+                    onDelete = { page ->
+                        viewModel.deleteCategory(page.label)
+                        if (pivotPage == page.id) pivotPage = AppListPivot.ALL
+                    },
+                ) { pivotPage = it }
             }
             if (searchOpen || query.isNotBlank()) {
                 SearchBar(query = query, onQueryChange = viewModel::setQuery)
@@ -440,9 +448,21 @@ fun AppListScreen(
         }
         }
 
+        renameCategoryFor?.let { name ->
+            NewCategoryDialog(
+                title = "rename category",
+                placeholder = "new name",
+                initial = name,
+                confirmLabel = "rename",
+                onCreate = { viewModel.renameCategory(name, it); renameCategoryFor = null },
+                onDismiss = { renameCategoryFor = null },
+            )
+        }
         newCategoryFor?.let { app ->
             NewCategoryDialog(
-                appLabel = app.label,
+                title = "new category",
+                placeholder = "name for ${app.label}'s category",
+                confirmLabel = "move here",
                 onCreate = { viewModel.moveToNewCategory(app, it); newCategoryFor = null },
                 onDismiss = { newCategoryFor = null },
             )
@@ -555,25 +575,32 @@ internal class CategoryMenu(
     val onNew: () -> Unit,
 )
 
-/** Asks for a new category's name; "move here" creates it and moves the app in. */
+/** Asks for a category name: a new one ("move here" creates it and moves the app in) or a rename. */
 @Composable
-private fun NewCategoryDialog(appLabel: String, onCreate: (String) -> Unit, onDismiss: () -> Unit) {
-    var name by remember { mutableStateOf("") }
+private fun NewCategoryDialog(
+    title: String,
+    placeholder: String,
+    confirmLabel: String,
+    onCreate: (String) -> Unit,
+    onDismiss: () -> Unit,
+    initial: String = "",
+) {
+    var name by remember { mutableStateOf(initial) }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("new category") },
+        title = { Text(title) },
         text = {
             androidx.compose.material3.OutlinedTextField(
                 value = name,
                 onValueChange = { name = it.take(com.tileshell.core.data.settings.LauncherSettings.MAX_CATEGORY_NAME) },
                 singleLine = true,
-                placeholder = { Text("name for $appLabel's category") },
+                placeholder = { Text(placeholder) },
             )
         },
         confirmButton = {
             androidx.compose.material3.TextButton(
                 onClick = { if (name.isNotBlank()) onCreate(name) },
-            ) { Text("move here") }
+            ) { Text(confirmLabel) }
         },
         dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("cancel") } },
     )
@@ -598,9 +625,12 @@ private fun PivotHeader(
     pages: List<AppListPivot.Page>,
     current: String,
     accent: Color,
+    onRename: (AppListPivot.Page) -> Unit,
+    onDelete: (AppListPivot.Page) -> Unit,
     onPick: (String) -> Unit,
 ) {
     val tokens = LocalColorTokens.current
+    var menuFor by remember { mutableStateOf<String?>(null) }
     val state = rememberLazyListState()
     val index = pages.indexOfFirst { it.id == current }.coerceAtLeast(0)
     LaunchedEffect(index) { state.animateScrollToItem(index) }
@@ -612,16 +642,36 @@ private fun PivotHeader(
     ) {
         items(pages, key = { it.id }) { page ->
             val on = page.id == current
-            Text(
-                text = page.label,
-                color = if (on) tokens.fg else tokens.fgDim,
-                fontSize = 30.sp,
-                fontWeight = FontWeight.ExtraLight,
-                maxLines = 1,
-                modifier = Modifier
-                    .clickable { onPick(page.id) }
-                    .semantics { role = Role.Tab; selected = on },
-            )
+            val custom = page.id.startsWith(AppListPivot.CUSTOM_PREFIX)
+            Box {
+                Text(
+                    text = page.label,
+                    color = if (on) tokens.fg else tokens.fgDim,
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.ExtraLight,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .tapOrLongPress(
+                            onTap = { onPick(page.id) },
+                            // Hold one of your own categories to rename or delete it.
+                            onLongPress = { if (custom) menuFor = page.id },
+                        )
+                        .semantics {
+                            role = Role.Tab
+                            selected = on
+                            if (custom) {
+                                customActions = listOf(
+                                    CustomAccessibilityAction("rename") { onRename(page); true },
+                                    CustomAccessibilityAction("delete") { onDelete(page); true },
+                                )
+                            }
+                        },
+                )
+                DropdownMenu(expanded = menuFor == page.id, onDismissRequest = { menuFor = null }) {
+                    DropdownMenuItem(text = { Text("rename") }, onClick = { menuFor = null; onRename(page) })
+                    DropdownMenuItem(text = { Text("delete") }, onClick = { menuFor = null; onDelete(page) })
+                }
+            }
         }
     }
 }

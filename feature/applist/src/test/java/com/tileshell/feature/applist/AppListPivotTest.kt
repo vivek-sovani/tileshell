@@ -84,6 +84,14 @@ class AppListPivotTest {
     }
 
     @Test
+    fun `an empty custom category still has a page`() {
+        assertEquals(
+            listOf("all", "communication", "entertainment", "c:work", "other"),
+            AppListPivot.pages(apps, hasRecent = false, custom = listOf("work")).map { it.id },
+        )
+    }
+
+    @Test
     fun `move targets list built-in, custom, then other`() {
         val ids = AppListPivot.moveTargets(listOf("work")).map { it.id }
         assertEquals("communication", ids.first())

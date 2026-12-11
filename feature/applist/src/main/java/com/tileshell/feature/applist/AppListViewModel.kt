@@ -277,6 +277,14 @@ class AppListViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun renameCategory(name: String, newName: String) {
+        viewModelScope.launch { settingsRepository.renameCustomCategory(name, newName) }
+    }
+
+    fun deleteCategory(name: String) {
+        viewModelScope.launch { settingsRepository.deleteCustomCategory(name) }
+    }
+
     fun hide(app: AppEntry) {
         viewModelScope.launch {
             HiddenApps.hide(getApplication(), app.packageName)

@@ -69,7 +69,7 @@ object AppListFilter {
 /**
  * The category pivot's pages (setting `appListPivot`): "all", "recent" (when there is a
  * recent section), then each built-in [AppCategories] category that has an app in the list,
- * then each custom category that has one, then "other" for apps no category claims (shown
+ * then every custom category (even an empty one), then "other" for apps no category claims (shown
  * only when some app is categorised, so a phone where nothing classifies just has "all").
  * The user can move an app to another category ([overrides], see
  * `LauncherSettings.appCategoryOverrides`). Pure, for unit testing.
@@ -111,7 +111,8 @@ object AppListPivot {
         val out = mutableListOf(Page(ALL, "all"))
         if (hasRecent) out += Page(RECENT, "recent")
         AppCategories.ALL.filter { it.id in present }.forEach { out += Page(it.id, it.label) }
-        custom.filter { CUSTOM_PREFIX + it in present }.forEach { out += Page(CUSTOM_PREFIX + it, it) }
+        // Custom categories always have a page, even empty, so they can be renamed or deleted.
+        custom.forEach { out += Page(CUSTOM_PREFIX + it, it) }
         if (present.isNotEmpty() && classified.any { it == null }) out += Page(OTHER, "other")
         return out
     }

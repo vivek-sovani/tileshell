@@ -462,6 +462,34 @@ class SettingsRepository(private val store: DataStore<LauncherSettings>) {
         return id
     }
 
+    /** Renames custom category [oldName] to [rawName]; its apps follow. Ignored when the new name is empty or taken. */
+    suspend fun renameCustomCategory(oldName: String, rawName: String) {
+        val name = LauncherSettings.cleanCategoryName(rawName)
+        if (name.isEmpty() || name == oldName) return
+        store.updateData {
+            if (oldName !in it.appListCustomCategories || name in it.appListCustomCategories) it
+            else {
+                val oldId = LauncherSettings.customCategoryId(oldName)
+                val newId = LauncherSettings.customCategoryId(name)
+                it.copy(
+                    appListCustomCategories = it.appListCustomCategories.map { c -> if (c == oldName) name else c },
+                    appCategoryOverrides = it.appCategoryOverrides.mapValues { (_, v) -> if (v == oldId) newId else v },
+                )
+            }
+        }
+    }
+
+    /** Deletes custom category [name]; the apps in it go back to their automatic category. */
+    suspend fun deleteCustomCategory(name: String) {
+        val id = LauncherSettings.customCategoryId(name)
+        store.updateData {
+            it.copy(
+                appListCustomCategories = it.appListCustomCategories - name,
+                appCategoryOverrides = it.appCategoryOverrides.filterValues { v -> v != id },
+            )
+        }
+    }
+
     /** Replace all settings with a restored backup value atomically. */
     suspend fun restoreSettings(settings: LauncherSettings) {
         store.updateData { settings }
