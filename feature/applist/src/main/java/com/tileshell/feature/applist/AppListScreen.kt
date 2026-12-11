@@ -168,6 +168,8 @@ fun AppListScreen(
     var pivotPage by remember { mutableStateOf(AppListPivot.ALL) }
     // The apps the jump grid is for right now (the list, or a long pivot page); empty when not lettered.
     val jumpApps = remember { mutableStateOf<List<AppEntry>>(emptyList()) }
+    var categoryPickerOpen by remember { mutableStateOf(false) }
+    val pickerEntries = remember { mutableStateOf<List<Pair<AppListPivot.Page, Int>>>(emptyList()) }
     var renameCategoryFor by remember { mutableStateOf<String?>(null) }
     var newCategoryFor by remember { mutableStateOf<AppEntry?>(null) }
     val pivotIdsState = remember { mutableStateOf(listOf(AppListPivot.ALL)) }
@@ -180,6 +182,7 @@ fun AppListScreen(
             viewModel.resetQuery()
             searchOpen = false
             pivotPage = AppListPivot.ALL
+            categoryPickerOpen = false
         }
     }
 
@@ -397,7 +400,15 @@ fun AppListScreen(
                         viewModel.deleteCategory(page.label)
                         if (pivotPage == page.id) pivotPage = AppListPivot.ALL
                     },
-                ) { pivotPage = it }
+                ) {
+                    // Tapping the header you are already on opens the list of every category.
+                    if (it == pivotCurrent) categoryPickerOpen = true else pivotPage = it
+                }
+                if (categoryPickerOpen) {
+                    pickerEntries.value = pivotPages.map { page ->
+                        page to AppListPivot.appsFor(page.id, apps, topApps, overrides, customCats).size
+                    }
+                }
             }
             if (searchOpen || query.isNotBlank()) {
                 SearchBar(query = query, onQueryChange = viewModel::setQuery)
@@ -468,6 +479,16 @@ fun AppListScreen(
                 confirmLabel = "move here",
                 onCreate = { viewModel.moveToNewCategory(app, it); newCategoryFor = null },
                 onDismiss = { newCategoryFor = null },
+            )
+        }
+
+        AnimatedVisibility(visible = categoryPickerOpen && pivotActiveNow(settings.appListPivot, query), enter = fadeIn(), exit = fadeOut()) {
+            CategoryPicker(
+                entries = pickerEntries.value,
+                current = pivotPage,
+                accent = accent,
+                onPick = { pivotPage = it; categoryPickerOpen = false },
+                onDismiss = { categoryPickerOpen = false },
             )
         }
 
@@ -615,6 +636,59 @@ private fun GridRow(apps: List<AppEntry>, columns: Int, cell: @Composable (AppEn
     Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp)) {
         apps.forEach { Box(modifier = Modifier.weight(1f)) { cell(it) } }
         repeat(columns - apps.size) { Spacer(Modifier.weight(1f)) }
+    }
+}
+
+private fun pivotActiveNow(pivot: Boolean, query: String) = pivot && query.isBlank()
+
+/** Every pivot category with its app count on one screen, for going straight to one. */
+@Composable
+private fun CategoryPicker(
+    entries: List<Pair<AppListPivot.Page, Int>>,
+    current: String,
+    accent: Color,
+    onPick: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val tokens = LocalColorTokens.current
+    androidx.activity.compose.BackHandler(onBack = onDismiss)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(tokens.bg)
+            .clickable(onClick = onDismiss)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .displayCutoutPadding(),
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(start = 18.dp),
+            contentPadding = PaddingValues(top = 24.dp, bottom = 24.dp),
+        ) {
+            items(entries, key = { it.first.id }) { (page, count) ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onPick(page.id) }
+                        .padding(vertical = 6.dp, horizontal = 4.dp),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    Text(
+                        text = page.label,
+                        color = if (page.id == current) accent else tokens.fg,
+                        fontSize = 34.sp,
+                        fontWeight = FontWeight.ExtraLight,
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        text = count.toString(),
+                        color = tokens.fgDim,
+                        fontSize = 16.sp,
+                        modifier = Modifier.padding(bottom = 6.dp),
+                    )
+                }
+            }
+        }
     }
 }
 

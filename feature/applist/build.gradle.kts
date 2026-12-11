@@ -32,6 +32,7 @@ dependencies {
     implementation(project(":feature:livetiles")) // NotificationCenter for the recent section's notification indicator
 
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose) // BackHandler for the category picker
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
