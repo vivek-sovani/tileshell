@@ -166,6 +166,7 @@ fun AppListScreen(
     var jumpOpen by remember { mutableStateOf(false) }
     var searchOpen by remember { mutableStateOf(false) }
     var pivotPage by remember { mutableStateOf(AppListPivot.ALL) }
+    var newCategoryFor by remember { mutableStateOf<AppEntry?>(null) }
     val pivotIdsState = remember { mutableStateOf(listOf(AppListPivot.ALL)) }
 
     // Clear the search whenever the list is left (back press, swipe back to
@@ -253,6 +254,19 @@ fun AppListScreen(
                     )
                 },
         ) {
+            val overrides = settings.appCategoryOverrides
+            val customCats = settings.appListCustomCategories
+            // "move to category" in an app's long-press menu (only with the pivot on).
+            val categoryMenuFor: (AppEntry) -> CategoryMenu? = { app ->
+                if (!settings.appListPivot || app.packageName.isBlank()) null
+                else CategoryMenu(
+                    targets = AppListPivot.moveTargets(customCats),
+                    currentId = AppListPivot.categoryOf(app, overrides, customCats) ?: AppListPivot.OTHER,
+                    moved = app.key in overrides,
+                    onPick = { viewModel.setCategory(app, it) },
+                    onNew = { newCategoryFor = app },
+                )
+            }
             // One launchable row, shared by the alphabetical list and the pivot pages.
             val appRowFor: @Composable (AppEntry) -> Unit = { app ->
                     AppRow(
@@ -301,6 +315,7 @@ fun AppListScreen(
                 loadWidgets = viewModel::widgetsFor,
                 onPinWidget = onAddWidget,
                 onPinSlideshow = if (app.role == AppCategories.ROLE_GALLERY) onPinPhotos else null,
+                categoryMenu = categoryMenuFor(app),
                     )
             }
             // One row of the "recent" section: opens a pending notification first, like a Start tile.
@@ -343,16 +358,21 @@ fun AppListScreen(
                         loadWidgets = viewModel::widgetsFor,
                         onPinWidget = onAddWidget,
                         onPinSlideshow = if (app.role == AppCategories.ROLE_GALLERY) onPinPhotos else null,
+                        categoryMenu = categoryMenuFor(app),
                     )
             }
 
             // Category pivot (a setting): header row of pages, one shown at a time. A search
             // always shows the flat results instead.
             val pivotOn = settings.appListPivot && query.isBlank()
-            val pivotPages = remember(apps, topApps) { AppListPivot.pages(apps, topApps.isNotEmpty()) }
+            val pivotPages = remember(apps, topApps, overrides, customCats) {
+                AppListPivot.pages(apps, topApps.isNotEmpty(), overrides, customCats)
+            }
             pivotIdsState.value = pivotPages.map { it.id }
             val pivotCurrent = pivotPages.firstOrNull { it.id == pivotPage }?.id ?: AppListPivot.ALL
-            val pivotApps = remember(apps, topApps, pivotCurrent) { AppListPivot.appsFor(pivotCurrent, apps, topApps) }
+            val pivotApps = remember(apps, topApps, pivotCurrent, overrides, customCats) {
+                AppListPivot.appsFor(pivotCurrent, apps, topApps, overrides, customCats)
+            }
             LaunchedEffect(pivotCurrent, pivotOn) { listState.scrollToItem(0) }
             val isGrid = settings.appListStyle == AppListStyle.GRID || settings.appListStyle == AppListStyle.TWO_COLUMNS
             val gridCols = AppListGrid.columnsFor(settings.appListStyle)
@@ -418,6 +438,14 @@ fun AppListScreen(
                 }
             }
         }
+        }
+
+        newCategoryFor?.let { app ->
+            NewCategoryDialog(
+                appLabel = app.label,
+                onCreate = { viewModel.moveToNewCategory(app, it); newCategoryFor = null },
+                onDismiss = { newCategoryFor = null },
+            )
         }
 
         AnimatedVisibility(visible = jumpOpen, enter = fadeIn(), exit = fadeOut()) {
@@ -515,6 +543,40 @@ private fun SearchBar(query: String, onQueryChange: (String) -> Unit) {
             )
         }
     }
+}
+
+/** What an app's "move to category" menu needs: where it can go, where it is, and what to do. */
+internal class CategoryMenu(
+    val targets: List<AppListPivot.Page>,
+    val currentId: String,
+    // True when the user moved this app (so "automatic" is offered).
+    val moved: Boolean,
+    val onPick: (String?) -> Unit,
+    val onNew: () -> Unit,
+)
+
+/** Asks for a new category's name; "move here" creates it and moves the app in. */
+@Composable
+private fun NewCategoryDialog(appLabel: String, onCreate: (String) -> Unit, onDismiss: () -> Unit) {
+    var name by remember { mutableStateOf("") }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("new category") },
+        text = {
+            androidx.compose.material3.OutlinedTextField(
+                value = name,
+                onValueChange = { name = it.take(com.tileshell.core.data.settings.LauncherSettings.MAX_CATEGORY_NAME) },
+                singleLine = true,
+                placeholder = { Text("name for $appLabel's category") },
+            )
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(
+                onClick = { if (name.isNotBlank()) onCreate(name) },
+            ) { Text("move here") }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("cancel") } },
+    )
 }
 
 /** One line of the tile grid: [columns] equal cells, short last lines padded. */
@@ -635,6 +697,8 @@ private fun AppRow(
     onPinWidget: (android.appwidget.AppWidgetProviderInfo) -> Unit = {},
     // The gallery app's own menu offers the photo slideshow tile too (null = not offered).
     onPinSlideshow: (() -> Unit)? = null,
+    // "move to category" (the category pivot): null = not offered.
+    categoryMenu: CategoryMenu? = null,
 ) {
     // Long-press opens a WP-style context menu: pin the app to Start, hide it
     // from the list, or uninstall it (the system uninstall dialog). A quick tap
@@ -649,6 +713,7 @@ private fun AppRow(
     val iconSize = if (grid) 52.dp else if (twoCol) 38.dp else 44.dp
     var menuOpen by remember { mutableStateOf(false) }
     var siblingsMenuOpen by remember { mutableStateOf(false) }
+    var categoryMenuOpen by remember { mutableStateOf(false) }
     var widgetsMenuOpen by remember { mutableStateOf(false) }
     // App shortcuts (e.g. a camera app's "selfie"/"video" quick actions) and
     // home-screen widgets are both real system calls per package, so unlike
@@ -842,6 +907,12 @@ private fun AppRow(
                     onClick = { menuOpen = false; onPinSlideshow() },
                 )
             }
+            if (categoryMenu != null) {
+                DropdownMenuItem(
+                    text = { Text("move to category") },
+                    onClick = { menuOpen = false; categoryMenuOpen = true },
+                )
+            }
             if (hasSiblings) {
                 DropdownMenuItem(
                     text = { Text("more from this app") },
@@ -863,6 +934,32 @@ private fun AppRow(
                     text = { Text("uninstall") },
                     onClick = { menuOpen = false; onUninstall() },
                 )
+            }
+        }
+
+        if (categoryMenu != null) {
+            DropdownMenu(expanded = categoryMenuOpen, onDismissRequest = { categoryMenuOpen = false }) {
+                categoryMenu.targets.forEach { target ->
+                    DropdownMenuItem(
+                        text = { Text(target.label) },
+                        trailingIcon = if (target.id == categoryMenu.currentId) {
+                            { Icon(TileIcons["check"], null, tint = LocalAccent.current, modifier = Modifier.size(16.dp)) }
+                        } else {
+                            null
+                        },
+                        onClick = { categoryMenuOpen = false; categoryMenu.onPick(target.id) },
+                    )
+                }
+                DropdownMenuItem(
+                    text = { Text("new category…") },
+                    onClick = { categoryMenuOpen = false; categoryMenu.onNew() },
+                )
+                if (categoryMenu.moved) {
+                    DropdownMenuItem(
+                        text = { Text("automatic") },
+                        onClick = { categoryMenuOpen = false; categoryMenu.onPick(null) },
+                    )
+                }
             }
         }
 

@@ -432,6 +432,36 @@ class SettingsRepository(private val store: DataStore<LauncherSettings>) {
         store.updateData { it.copy(appListPivot = enabled) }
     }
 
+    /**
+     * Moves the app with [appKey] into pivot category [categoryId] (null = back to automatic).
+     * See [LauncherSettings.appCategoryOverrides].
+     */
+    suspend fun setAppCategory(appKey: String, categoryId: String?) {
+        store.updateData {
+            it.copy(
+                appCategoryOverrides = if (categoryId == null) it.appCategoryOverrides - appKey
+                else it.appCategoryOverrides + (appKey to categoryId),
+            )
+        }
+    }
+
+    /** Adds a custom pivot category; returns its id, or null when the name is empty or already there. */
+    suspend fun addCustomCategory(rawName: String): String? {
+        val name = LauncherSettings.cleanCategoryName(rawName)
+        if (name.isEmpty()) return null
+        var id: String? = null
+        store.updateData {
+            if (name in it.appListCustomCategories) {
+                id = LauncherSettings.customCategoryId(name)
+                it
+            } else {
+                id = LauncherSettings.customCategoryId(name)
+                it.copy(appListCustomCategories = it.appListCustomCategories + name)
+            }
+        }
+        return id
+    }
+
     /** Replace all settings with a restored backup value atomically. */
     suspend fun restoreSettings(settings: LauncherSettings) {
         store.updateData { settings }

@@ -326,6 +326,18 @@ data class LauncherSettings(
      * with either [appListStyle].
      */
     val appListPivot: Boolean = false,
+    /**
+     * The category pivot's own groups, added by the user (lowercase names, in order); an app
+     * is moved into one from its long-press menu. Ids are "c:" plus the name.
+     */
+    val appListCustomCategories: List<String> = emptyList(),
+    /**
+     * Apps the user moved to another pivot category: app key ("package/activity") to a
+     * category id — a built-in [com.tileshell.core.data.AppCategories] id, a custom id
+     * ("c:name") or "other" (forced into "other"). An app not in the map is classified
+     * automatically.
+     */
+    val appCategoryOverrides: Map<String, String> = emptyMap(),
     /** Periodic background layout snapshot saves (for LayoutHistorySheet). */
     val autoBackupEnabled: Boolean = true,
     /** Hours between automatic snapshots: 1, 4, 6, 12, or 24. */
@@ -398,6 +410,14 @@ data class LauncherSettings(
         const val MAX_WALLPAPER_ZOOM = 3f
         const val MIN_SLIDESHOW_INTERVAL_MIN = 15
         const val MAX_SLIDESHOW_INTERVAL_MIN = 180
+        const val MAX_CATEGORY_NAME = 18
+
+        /** A custom pivot category name: lowercase, trimmed, no separators, at most [MAX_CATEGORY_NAME] chars. */
+        fun cleanCategoryName(raw: String): String =
+            raw.replace(Regex("[|>=\\r\\n\\t]"), " ").trim().replace(Regex("\\s+"), " ")
+                .lowercase().take(MAX_CATEGORY_NAME).trim()
+
+        fun customCategoryId(name: String): String = "c:$name"
     }
 }
 
@@ -457,6 +477,9 @@ object SettingsCodec {
         append("monochromeIconTint=").append(settings.monochromeIconTint.name).append('\n')
         append("appListStyle=").append(settings.appListStyle.name).append('\n')
         append("appListPivot=").append(settings.appListPivot).append('\n')
+        append("appListCustomCategories=").append(settings.appListCustomCategories.joinToString("|")).append('\n')
+        append("appCategoryOverrides=")
+            .append(settings.appCategoryOverrides.entries.joinToString("|") { it.key + ">" + it.value }).append('\n')
         append("autoBackup=").append(settings.autoBackupEnabled).append('\n')
         append("autoBackupInterval=").append(settings.autoBackupIntervalHours).append('\n')
         append("edgeStripEnabled=").append(settings.edgeStripEnabled).append('\n')
@@ -523,6 +546,8 @@ object SettingsCodec {
         var monochromeIconTint = d.monochromeIconTint
         var appListStyle = d.appListStyle
         var appListPivot = d.appListPivot
+        var appListCustomCategories = d.appListCustomCategories
+        var appCategoryOverrides = d.appCategoryOverrides
         var autoBackupEnabled = d.autoBackupEnabled
         var autoBackupIntervalHours = d.autoBackupIntervalHours
         var edgeStripEnabled = d.edgeStripEnabled
@@ -600,6 +625,13 @@ object SettingsCodec {
                 "themedIcons" -> themedIcons = value.toBooleanStrictOrNull() ?: themedIcons
                 "monochromeIconTint" ->
                     MonochromeIconTint.entries.find { it.name == value }?.let { monochromeIconTint = it }
+                "appListCustomCategories" -> appListCustomCategories = if (value.isEmpty()) emptyList()
+                    else value.split("|").filter { it.isNotBlank() }
+                "appCategoryOverrides" -> appCategoryOverrides = if (value.isEmpty()) emptyMap()
+                    else value.split("|").mapNotNull { e ->
+                        val i = e.lastIndexOf('>')
+                        if (i <= 0 || i == e.lastIndex) null else e.substring(0, i) to e.substring(i + 1)
+                    }.toMap()
                 "appListPivot" -> appListPivot = value.toBooleanStrictOrNull() ?: appListPivot
                 "appListStyle" ->
                     AppListStyle.entries.find { it.name == value }?.let { appListStyle = it }
@@ -679,6 +711,8 @@ object SettingsCodec {
             monochromeIconTint = monochromeIconTint,
             appListStyle = appListStyle,
             appListPivot = appListPivot,
+            appListCustomCategories = appListCustomCategories,
+            appCategoryOverrides = appCategoryOverrides,
             autoBackupEnabled = autoBackupEnabled,
             autoBackupIntervalHours = autoBackupIntervalHours,
             edgeStripEnabled = edgeStripEnabled,

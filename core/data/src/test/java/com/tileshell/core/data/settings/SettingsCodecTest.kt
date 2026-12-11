@@ -64,6 +64,19 @@ class SettingsCodecTest {
     }
 
     @Test
+    fun `category overrides and custom categories round-trip, and a name is cleaned`() {
+        val s = LauncherSettings(
+            appListCustomCategories = listOf("work", "kids stuff"),
+            appCategoryOverrides = mapOf("a.b/.Main" to "c:work", "x.y/.A\$B" to "other"),
+        )
+        val back = SettingsCodec.decode(SettingsCodec.encode(s))
+        assertEquals(s.appListCustomCategories, back.appListCustomCategories)
+        assertEquals(s.appCategoryOverrides, back.appCategoryOverrides)
+        assertEquals("a b", LauncherSettings.cleanCategoryName("  A|B>  "))
+        assertEquals(LauncherSettings.MAX_CATEGORY_NAME, LauncherSettings.cleanCategoryName("x".repeat(40)).length)
+    }
+
+    @Test
     fun `appListStyle defaults to icons, decodes tiles, and a bad value keeps the default`() {
         assertEquals(AppListStyle.ICONS, LauncherSettings().appListStyle)
         // An older save file predates the key — the list must keep showing real icons.

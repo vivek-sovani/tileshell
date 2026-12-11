@@ -265,6 +265,18 @@ class AppListViewModel(application: Application) : AndroidViewModel(application)
     }
 
     /** Hide [app] from the app list; emits its label for the UI to toast on. */
+    /** Moves [app] to pivot category [categoryId] (null = automatic again). */
+    fun setCategory(app: AppEntry, categoryId: String?) {
+        viewModelScope.launch { settingsRepository.setAppCategory(app.key, categoryId) }
+    }
+
+    /** Adds a custom pivot category named [name] and moves [app] into it. */
+    fun moveToNewCategory(app: AppEntry, name: String) {
+        viewModelScope.launch {
+            settingsRepository.addCustomCategory(name)?.let { settingsRepository.setAppCategory(app.key, it) }
+        }
+    }
+
     fun hide(app: AppEntry) {
         viewModelScope.launch {
             HiddenApps.hide(getApplication(), app.packageName)

@@ -68,34 +68,72 @@ object AppListFilter {
 
 /**
  * The category pivot's pages (setting `appListPivot`): "all", "recent" (when there is a
- * recent section), then each [AppCategories] category that has an app in the list, then
- * "other" for apps no category claims (shown only when some app is categorised, so a phone
- * where nothing classifies just has "all"). Pure, for unit testing.
+ * recent section), then each built-in [AppCategories] category that has an app in the list,
+ * then each custom category that has one, then "other" for apps no category claims (shown
+ * only when some app is categorised, so a phone where nothing classifies just has "all").
+ * The user can move an app to another category ([overrides], see
+ * `LauncherSettings.appCategoryOverrides`). Pure, for unit testing.
  */
 object AppListPivot {
     const val ALL = "all"
     const val RECENT = "recent"
     const val OTHER = "other"
+    const val CUSTOM_PREFIX = "c:"
 
     data class Page(val id: String, val label: String)
 
-    fun pages(apps: List<AppEntry>, hasRecent: Boolean): List<Page> {
-        val classified = apps.map { AppCategories.classify(it) }
+    /**
+     * The category id of [app]: the user's choice when it is still valid (a built-in id, a
+     * custom id that still exists, or [OTHER]), else the automatic one; null = "other".
+     */
+    fun categoryOf(
+        app: AppEntry,
+        overrides: Map<String, String>,
+        custom: List<String> = emptyList(),
+    ): String? {
+        val o = overrides[app.key]
+        if (o != null) {
+            if (o == OTHER) return null
+            if (AppCategories.ALL.any { it.id == o }) return o
+            if (o.startsWith(CUSTOM_PREFIX) && o.removePrefix(CUSTOM_PREFIX) in custom) return o
+        }
+        return AppCategories.classify(app)
+    }
+
+    fun pages(
+        apps: List<AppEntry>,
+        hasRecent: Boolean,
+        overrides: Map<String, String> = emptyMap(),
+        custom: List<String> = emptyList(),
+    ): List<Page> {
+        val classified = apps.map { categoryOf(it, overrides, custom) }
         val present = classified.filterNotNull().toSet()
         val out = mutableListOf(Page(ALL, "all"))
         if (hasRecent) out += Page(RECENT, "recent")
         AppCategories.ALL.filter { it.id in present }.forEach { out += Page(it.id, it.label) }
+        custom.filter { CUSTOM_PREFIX + it in present }.forEach { out += Page(CUSTOM_PREFIX + it, it) }
         if (present.isNotEmpty() && classified.any { it == null }) out += Page(OTHER, "other")
         return out
     }
 
     /** The apps on page [pageId]; [apps] stays alphabetical, [topApps] is the recent order. */
-    fun appsFor(pageId: String, apps: List<AppEntry>, topApps: List<AppEntry>): List<AppEntry> = when (pageId) {
+    fun appsFor(
+        pageId: String,
+        apps: List<AppEntry>,
+        topApps: List<AppEntry>,
+        overrides: Map<String, String> = emptyMap(),
+        custom: List<String> = emptyList(),
+    ): List<AppEntry> = when (pageId) {
         ALL -> apps
         RECENT -> topApps
-        OTHER -> apps.filter { AppCategories.classify(it) == null }
-        else -> apps.filter { AppCategories.classify(it) == pageId }
+        OTHER -> apps.filter { categoryOf(it, overrides, custom) == null }
+        else -> apps.filter { categoryOf(it, overrides, custom) == pageId }
     }
+
+    /** Every category an app can be moved to: built-in, then custom, then "other". */
+    fun moveTargets(custom: List<String>): List<Page> =
+        AppCategories.ALL.map { Page(it.id, it.label) } +
+            custom.map { Page(CUSTOM_PREFIX + it, it) } + Page(OTHER, "other")
 }
 
 /**

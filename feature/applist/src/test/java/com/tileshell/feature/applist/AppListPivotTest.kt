@@ -68,4 +68,25 @@ class AppListPivotTest {
         assertEquals(2, AppListGrid.columnsFor(com.tileshell.core.data.settings.AppListStyle.TWO_COLUMNS))
         assertEquals(4, AppListGrid.columnsFor(com.tileshell.core.data.settings.AppListStyle.GRID))
     }
+
+    @Test
+    fun `a moved app goes to its new category, custom ones get a page, bad choices fall back`() {
+        val moved = mapOf(plain.key to "c:work", mail.key to "other", music.key to "c:gone")
+        val custom = listOf("work")
+        assertEquals(
+            listOf("all", "entertainment", "c:work", "other"),
+            AppListPivot.pages(apps, hasRecent = false, overrides = moved, custom = custom).map { it.id },
+        )
+        assertEquals(listOf(plain), AppListPivot.appsFor("c:work", apps, emptyList(), moved, custom))
+        assertEquals(listOf(mail), AppListPivot.appsFor(AppListPivot.OTHER, apps, emptyList(), moved, custom))
+        // "c:gone" no longer exists, so the music app is back in its automatic category.
+        assertEquals(listOf(music), AppListPivot.appsFor("entertainment", apps, emptyList(), moved, custom))
+    }
+
+    @Test
+    fun `move targets list built-in, custom, then other`() {
+        val ids = AppListPivot.moveTargets(listOf("work")).map { it.id }
+        assertEquals("communication", ids.first())
+        assertEquals(listOf("c:work", "other"), ids.takeLast(2))
+    }
 }
