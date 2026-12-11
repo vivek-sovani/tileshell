@@ -71,6 +71,7 @@ class SettingsCodecTest {
         assertEquals(AppListStyle.TILES, SettingsCodec.decode("appListStyle=TILES").appListStyle)
         assertEquals(AppListStyle.ICONS, SettingsCodec.decode("appListStyle=squares").appListStyle)
         assertEquals(AppListStyle.GRID, SettingsCodec.decode("appListStyle=GRID").appListStyle)
+        assertEquals(AppListStyle.TWO_COLUMNS, SettingsCodec.decode("appListStyle=TWO_COLUMNS").appListStyle)
     }
 
     @Test

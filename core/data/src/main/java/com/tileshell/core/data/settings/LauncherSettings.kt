@@ -77,7 +77,7 @@ enum class TileColorSource { GLOBAL_ACCENT, APP_ICON, WALLPAPER_ACCENT, MULTICOL
 enum class MonochromeIconTint { ACCENT, NEUTRAL }
 
 /** See [LauncherSettings.appListStyle]'s doc comment. */
-enum class AppListStyle { ICONS, TILES, GRID }
+enum class AppListStyle { ICONS, TILES, GRID, TWO_COLUMNS }
 
 /** Measuring units for weather, battery and health labels; AUTO follows the phone's region. */
 enum class UnitSystem { AUTO, METRIC, IMPERIAL }
@@ -314,7 +314,8 @@ data class LauncherSettings(
      * [iconShape]; [AppListStyle.TILES] is the prototype's `.app-tile` — a
      * 44dp square accent plate with the app's glyph in a contrasting colour,
      * like a Windows Phone all-apps list; [AppListStyle.GRID] lays those square
-     * tiles out four to a line with the name under each. Independent of [homeStyle] and of
+     * tiles out four to a line with the name under each; [AppListStyle.TWO_COLUMNS]
+     * puts the tiles style two to a line, a smaller square beside the name. Independent of [homeStyle] and of
      * [themedIcons] (which, when on, only decides the glyph's tint here).
      */
     val appListStyle: AppListStyle = AppListStyle.ICONS,

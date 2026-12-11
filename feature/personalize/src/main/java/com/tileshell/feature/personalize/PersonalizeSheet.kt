@@ -1273,9 +1273,17 @@ fun PersonalizeSheet(
                                         accent = accent,
                                         fg = tokens.fg,
                                     ) { onAppListStyleChange(AppListStyle.GRID) }
+                                    SegCell(
+                                        "2 col",
+                                        selected = appListStyle == AppListStyle.TWO_COLUMNS,
+                                        accent = accent,
+                                        fg = tokens.fg,
+                                    ) { onAppListStyleChange(AppListStyle.TWO_COLUMNS) }
                                 }
                                 Text(
-                                    if (appListStyle == AppListStyle.GRID) {
+                                    if (appListStyle == AppListStyle.TWO_COLUMNS) {
+                                        "the tiles style two to a line, a smaller square beside each name"
+                                    } else if (appListStyle == AppListStyle.GRID) {
                                         "square tiles four to a line with the name underneath, so more apps fit on a screen"
                                     } else if (appListStyle == AppListStyle.TILES) {
                                         "every app in the list sits on a square accent tile, like a windows phone all-apps list"

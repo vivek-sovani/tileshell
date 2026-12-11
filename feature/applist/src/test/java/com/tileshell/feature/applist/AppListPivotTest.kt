@@ -57,4 +57,15 @@ class AppListPivotTest {
         assertEquals(1, items.indexOfFirst { it is AppListGrid.Item.Cells })
         assertEquals(listOf(4, 2), AppListGrid.layout(many, withHeaders = false).map { (it as AppListGrid.Item.Cells).apps.size })
     }
+
+    @Test
+    fun `two column layout cuts lines of two`() {
+        val many = ('a'..'e').map { app("A$it") }
+        assertEquals(
+            listOf(2, 2, 1),
+            AppListGrid.layout(many, withHeaders = false, columns = 2).map { (it as AppListGrid.Item.Cells).apps.size },
+        )
+        assertEquals(2, AppListGrid.columnsFor(com.tileshell.core.data.settings.AppListStyle.TWO_COLUMNS))
+        assertEquals(4, AppListGrid.columnsFor(com.tileshell.core.data.settings.AppListStyle.GRID))
+    }
 }

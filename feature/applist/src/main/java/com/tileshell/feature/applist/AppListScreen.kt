@@ -354,12 +354,13 @@ fun AppListScreen(
             val pivotCurrent = pivotPages.firstOrNull { it.id == pivotPage }?.id ?: AppListPivot.ALL
             val pivotApps = remember(apps, topApps, pivotCurrent) { AppListPivot.appsFor(pivotCurrent, apps, topApps) }
             LaunchedEffect(pivotCurrent, pivotOn) { listState.scrollToItem(0) }
-            val isGrid = settings.appListStyle == AppListStyle.GRID
+            val isGrid = settings.appListStyle == AppListStyle.GRID || settings.appListStyle == AppListStyle.TWO_COLUMNS
+            val gridCols = AppListGrid.columnsFor(settings.appListStyle)
             // Grid: the alphabetical list (letter headers) or a pivot page (flat) cut into rows of cells.
-            val gridItems = remember(apps, pivotApps, pivotOn, pivotCurrent, isGrid) {
+            val gridItems = remember(apps, pivotApps, pivotOn, pivotCurrent, isGrid, gridCols) {
                 if (!isGrid) emptyList()
-                else if (pivotOn && pivotCurrent != AppListPivot.ALL) AppListGrid.layout(pivotApps, withHeaders = false)
-                else AppListGrid.layout(apps, withHeaders = true)
+                else if (pivotOn && pivotCurrent != AppListPivot.ALL) AppListGrid.layout(pivotApps, withHeaders = false, columns = gridCols)
+                else AppListGrid.layout(apps, withHeaders = true, columns = gridCols)
             }
             if (pivotOn) {
                 PivotHeader(pivotPages, pivotCurrent, accent) { pivotPage = it }
@@ -386,15 +387,15 @@ fun AppListScreen(
                     if (isGrid) {
                         if (topApps.isNotEmpty() && !settings.appListPivot) {
                             item(key = "recent-header") { SectionHeader("recent", accent) }
-                            items(AppListGrid.rows(topApps), key = { "recent-row/${it.first().key}" }) { row ->
-                                GridRow(row) { recentRowFor(it) }
+                            items(AppListGrid.rows(topApps, gridCols), key = { "recent-row/${it.first().key}" }) { row ->
+                                GridRow(row, gridCols) { recentRowFor(it) }
                             }
                         }
                         items(gridItems, key = { it.key }) { entry ->
                             when (entry) {
                                 is AppListGrid.Item.Header ->
                                     LetterHeader(entry.letter, accent, AppListStyle.TILES) { jumpOpen = true }
-                                is AppListGrid.Item.Cells -> GridRow(entry.apps) { appRowFor(it) }
+                                is AppListGrid.Item.Cells -> GridRow(entry.apps, gridCols) { appRowFor(it) }
                             }
                         }
                     } else {
@@ -425,9 +426,10 @@ fun AppListScreen(
                 accent = accent,
                 onPick = { letter ->
                     jumpOpen = false
-                    val grid = settings.appListStyle == AppListStyle.GRID
+                    val grid = settings.appListStyle == AppListStyle.GRID || settings.appListStyle == AppListStyle.TWO_COLUMNS
+                    val cols = AppListGrid.columnsFor(settings.appListStyle)
                     val target = if (grid) {
-                        AppListGrid.layout(apps, withHeaders = true).indexOfFirst {
+                        AppListGrid.layout(apps, withHeaders = true, columns = cols).indexOfFirst {
                             it is AppListGrid.Item.Header && it.letter == letter
                         }
                     } else {
@@ -436,7 +438,7 @@ fun AppListScreen(
                     // Leading lazy items before the alphabetical list: the recent
                     // header + its rows (present only when not searching).
                     val lead = if (topApps.isNotEmpty() && !settings.appListPivot) {
-                        1 + if (grid) AppListGrid.rows(topApps).size else topApps.size
+                        1 + if (grid) AppListGrid.rows(topApps, cols).size else topApps.size
                     } else {
                         0
                     }
@@ -515,12 +517,12 @@ private fun SearchBar(query: String, onQueryChange: (String) -> Unit) {
     }
 }
 
-/** One line of the tile grid: [AppListGrid.COLUMNS] equal cells, short last lines padded. */
+/** One line of the tile grid: [columns] equal cells, short last lines padded. */
 @Composable
-private fun GridRow(apps: List<AppEntry>, cell: @Composable (AppEntry) -> Unit) {
+private fun GridRow(apps: List<AppEntry>, columns: Int, cell: @Composable (AppEntry) -> Unit) {
     Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp)) {
         apps.forEach { Box(modifier = Modifier.weight(1f)) { cell(it) } }
-        repeat(AppListGrid.COLUMNS - apps.size) { Spacer(Modifier.weight(1f)) }
+        repeat(columns - apps.size) { Spacer(Modifier.weight(1f)) }
     }
 }
 
@@ -641,9 +643,10 @@ private fun AppRow(
     // back) — hide/uninstall don't map onto a non-installed entry.
     val isPseudo = app.packageName.isBlank()
     val grid = appListStyle == AppListStyle.GRID
+    val twoCol = appListStyle == AppListStyle.TWO_COLUMNS
     // The grid shares the tiles style's square icons.
     val squareIcons = appListStyle != AppListStyle.ICONS
-    val iconSize = if (grid) 52.dp else 44.dp
+    val iconSize = if (grid) 52.dp else if (twoCol) 38.dp else 44.dp
     var menuOpen by remember { mutableStateOf(false) }
     var siblingsMenuOpen by remember { mutableStateOf(false) }
     var widgetsMenuOpen by remember { mutableStateOf(false) }
@@ -797,6 +800,22 @@ private fun AppRow(
                     maxLines = 2,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     lineHeight = 13.sp,
+                )
+            }
+        } else if (twoCol) {
+            Row(
+                modifier = cellModifier.padding(horizontal = 6.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                iconBox()
+                Spacer(Modifier.width(9.dp))
+                Text(
+                    app.label.lowercase(),
+                    color = LocalColorTokens.current.fg,
+                    fontSize = 14.sp,
+                    maxLines = 2,
+                    lineHeight = 16.sp,
+                    modifier = Modifier.weight(1f),
                 )
             }
         } else {

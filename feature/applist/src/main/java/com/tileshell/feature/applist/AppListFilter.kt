@@ -2,6 +2,7 @@ package com.tileshell.feature.applist
 
 import com.tileshell.core.data.AppCategories
 import com.tileshell.core.data.AppEntry
+import com.tileshell.core.data.settings.AppListStyle
 import com.tileshell.core.data.HubEntries
 
 /**
@@ -105,6 +106,9 @@ object AppListPivot {
 object AppListGrid {
     const val COLUMNS = 4
 
+    /** Cells per line: four for the grid style, two for the two-column style. */
+    fun columnsFor(style: AppListStyle): Int = if (style == AppListStyle.TWO_COLUMNS) 2 else COLUMNS
+
     sealed interface Item {
         val key: String
 
@@ -117,15 +121,15 @@ object AppListGrid {
         }
     }
 
-    fun rows(apps: List<AppEntry>): List<List<AppEntry>> = apps.chunked(COLUMNS)
+    fun rows(apps: List<AppEntry>, columns: Int = COLUMNS): List<List<AppEntry>> = apps.chunked(columns)
 
     /** [apps] is alphabetical; each new letter starts a header and a fresh line of cells. */
-    fun layout(apps: List<AppEntry>, withHeaders: Boolean): List<Item> {
-        if (!withHeaders) return rows(apps).map { Item.Cells(it) }
+    fun layout(apps: List<AppEntry>, withHeaders: Boolean, columns: Int = COLUMNS): List<Item> {
+        if (!withHeaders) return rows(apps, columns).map { Item.Cells(it) }
         val out = mutableListOf<Item>()
         apps.groupBy { it.letter }.forEach { (letter, group) ->
             out += Item.Header(letter)
-            rows(group).forEach { out += Item.Cells(it) }
+            rows(group, columns).forEach { out += Item.Cells(it) }
         }
         return out
     }
