@@ -60,6 +60,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
@@ -721,12 +722,8 @@ private fun PivotHeader(
             val on = page.id == current
             val custom = page.id.startsWith(AppListPivot.CUSTOM_PREFIX)
             Box {
-                Text(
-                    text = page.label,
-                    color = if (on) tokens.fg else tokens.fgDim,
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.ExtraLight,
-                    maxLines = 1,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .tapOrLongPress(
                             onTap = { onPick(page.id) },
@@ -743,7 +740,23 @@ private fun PivotHeader(
                                 )
                             }
                         },
-                )
+                ) {
+                    Text(
+                        text = page.label,
+                        color = if (on) tokens.fg else tokens.fgDim,
+                        fontSize = 30.sp,
+                        fontWeight = FontWeight.ExtraLight,
+                        maxLines = 1,
+                    )
+                    if (on) {
+                        // Marks the header you are on as tappable: it opens the list of every category.
+                        Icon(
+                            TileIcons["chevron"], "all categories",
+                            tint = accent,
+                            modifier = Modifier.padding(start = 2.dp).size(20.dp).rotate(90f),
+                        )
+                    }
+                }
                 DropdownMenu(expanded = menuFor == page.id, onDismissRequest = { menuFor = null }) {
                     DropdownMenuItem(text = { Text("rename") }, onClick = { menuFor = null; onRename(page) })
                     DropdownMenuItem(text = { Text("delete") }, onClick = { menuFor = null; onDelete(page) })
