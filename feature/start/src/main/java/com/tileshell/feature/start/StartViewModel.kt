@@ -312,6 +312,15 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
      */
     var beforeHubClose: (suspend () -> Unit)? = null
 
+    /**
+     * Returns once every layout / settings write started so far has finished (they share one ordered context).
+     * A hub task calls this before it finishes: its ViewModel is cleared then, which would cancel a save
+     * started just before the hub closed (a pin, a wallpaper change, a snapshot).
+     */
+    suspend fun awaitPendingWrites() {
+        kotlinx.coroutines.withTimeoutOrNull(3_000L) { kotlinx.coroutines.withContext(writeContext) { } }
+    }
+
     private val _wallpaperFlowActive = MutableStateFlow(false)
 
     /**
@@ -1708,17 +1717,17 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Remove all wallpaper (shows the theme bg colour). */
     fun clearWallpaper() {
-        viewModelScope.launch(Dispatchers.IO) { settingsRepository.clearWallpaper() }
+        viewModelScope.launch(writeContext) { settingsRepository.clearWallpaper() }
     }
 
     /** Select a bundled gradient wallpaper, clearing any custom photo (FR-7). */
     fun setWallpaper(wallpaperId: String) {
-        viewModelScope.launch(Dispatchers.IO) { settingsRepository.setWallpaper(wallpaperId) }
+        viewModelScope.launch(writeContext) { settingsRepository.setWallpaper(wallpaperId) }
     }
 
     /** Persist a user-picked custom wallpaper URI and its crop alignment/zoom (FR-7). */
     fun setCustomWallpaper(uri: String, alignX: Float = 0.5f, alignY: Float = 0.5f, zoom: Float = 1f) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(writeContext) {
             settingsRepository.setCustomWallpaper(uri, alignX, alignY, zoom)
         }
     }
@@ -1814,7 +1823,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Update only the focal-point alignment/zoom of the active custom/Bing wallpaper. */
     fun setWallpaperAlignment(alignX: Float, alignY: Float, zoom: Float = 1f) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(writeContext) {
             settingsRepository.setWallpaperAlignment(alignX, alignY, zoom)
         }
     }

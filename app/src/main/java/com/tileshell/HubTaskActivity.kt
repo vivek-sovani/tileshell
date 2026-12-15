@@ -63,6 +63,8 @@ class HubTaskActivity : MainActivity() {
                     window.makeOpaqueSoon { startViewModel.anyHubOpen.value }
                 } else if (seenOpen) {
                     delay(HUB_CLOSE_MS)
+                    // Finishing clears the ViewModel: let saves started just before the close complete first.
+                    startViewModel.awaitPendingWrites()
                     // Closed with Back: take the card out of recents too. A document task with its own launch mode
                     // stays in recents after finishing, and its last picture is the window after the hub shrank
                     // away (transparent), so the card came out blank.

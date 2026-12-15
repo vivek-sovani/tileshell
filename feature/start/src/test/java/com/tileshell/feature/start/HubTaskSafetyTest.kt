@@ -87,6 +87,18 @@ class HubTaskSafetyTest {
     }
 
     @Test
+    fun `a hub task waits for pending saves before it finishes`() {
+        val activity = listOf(File("../../app/src/main/java/com/tileshell/HubTaskActivity.kt"), File("app/src/main/java/com/tileshell/HubTaskActivity.kt"))
+            .firstOrNull { it.exists() }?.readText() ?: error("HubTaskActivity.kt not found")
+        val finish = activity.indexOf("finishAndRemoveTask()")
+        assertTrue(finish >= 0)
+        assertTrue(
+            "awaitPendingWrites() must run before finishAndRemoveTask() (finishing cancels a save started just before the close)",
+            activity.substring(0, finish).contains("awaitPendingWrites()"),
+        )
+    }
+
+    @Test
     fun `snapshot from a hub task is handed to the main start`() {
         val screen = source("src/main/java/com/tileshell/feature/start/StartScreen.kt")
         val at = screen.indexOf("onSaveSnapshot = {")

@@ -4,6 +4,7 @@ import android.app.WallpaperManager
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.graphics.Rect
+import android.util.Log
 import android.net.Uri
 import com.tileshell.core.data.settings.WallpaperSyncTarget
 import kotlin.math.max
@@ -43,7 +44,8 @@ object SlideSystemSync {
             val ch = (sh / scale).roundToInt().coerceAtMost(bitmap.height)
             val left = (bitmap.width - cw) / 2
             val top = (bitmap.height - ch) / 2
-            WallpaperManager.getInstance(context).setBitmap(bitmap, Rect(left, top, left + cw, top + ch), true, flags)
-        }
+            val id = WallpaperManager.getInstance(context).setBitmap(bitmap, Rect(left, top, left + cw, top + ch), true, flags)
+            if (id == 0) Log.w("TileShellWallpaper", "slideshow wallpaper refused by the system")
+        }.onFailure { Log.w("TileShellWallpaper", "slideshow wallpaper failed", it) }
     }
 }
