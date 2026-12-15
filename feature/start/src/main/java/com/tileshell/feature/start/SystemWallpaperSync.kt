@@ -4,6 +4,8 @@ import android.app.WallpaperManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Rect
+import android.os.Build
+import android.util.Log
 import androidx.compose.ui.graphics.asAndroidBitmap
 import com.tileshell.core.data.settings.WallpaperSyncTarget
 import com.tileshell.core.design.Wallpapers
@@ -46,12 +48,17 @@ object SystemWallpaperSync {
         alignY: Float,
         zoom: Float,
         dark: Boolean,
-    ) {
+    ): String? {
         val flags = when (target) {
             WallpaperSyncTarget.HOME -> WallpaperManager.FLAG_SYSTEM
             WallpaperSyncTarget.LOCK -> WallpaperManager.FLAG_LOCK
             WallpaperSyncTarget.HOME_AND_LOCK -> WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
-            WallpaperSyncTarget.NONE -> return
+            WallpaperSyncTarget.NONE -> return null
+        }
+        val wm = WallpaperManager.getInstance(context)
+        if (!wm.isWallpaperSupported) return fail("this phone doesn't allow the wallpaper to be changed")
+        if (Build.VERSION.SDK_INT >= 24 && !wm.isSetWallpaperAllowed) {
+            return fail("the system blocks wallpaper changes on this phone")
         }
         val metrics = context.resources.displayMetrics
         val boxWidth = metrics.widthPixels.toFloat()
@@ -59,16 +66,32 @@ object SystemWallpaperSync {
 
         var cropHint: Rect? = null
         val bitmap: Bitmap = if (!customWallpaperUri.isNullOrBlank()) {
-            val decoded = decodeWallpaper(context, customWallpaperUri)?.asAndroidBitmap() ?: return
-            cropHint = visibleCropHint(decoded, boxWidth, boxHeight, alignX, alignY, zoom)
+            val decoded = decodeWallpaper(context, customWallpaperUri)?.asAndroidBitmap()
+                ?: return fail("couldn't read the picture")
+            cropHint = runCatching { visibleCropHint(decoded, boxWidth, boxHeight, alignX, alignY, zoom) }
+                .getOrNull()
+                ?.takeIf { it.width() > 0 && it.height() > 0 }
             decoded
         } else {
             runCatching {
                 renderWallpaperToBitmap(Wallpapers.forId(gradientId), boxWidth.roundToInt(), boxHeight.roundToInt(), dark)
-            }.getOrNull() ?: return
+            }.onFailure { Log.w(TAG, "render failed", it) }.getOrNull() ?: return fail("couldn't draw the wallpaper")
         }
-        runCatching { WallpaperManager.getInstance(context).setBitmap(bitmap, cropHint, true, flags) }
+        // setBitmap reports a refusal as id 0 (no exception), so the result is checked;
+        // a rejected crop hint is retried without one.
+        fun set(hint: Rect?): Boolean = runCatching { wm.setBitmap(bitmap, hint, true, flags) }
+            .onFailure { Log.w(TAG, "setBitmap failed (target=$target, hint=$hint)", it) }
+            .getOrDefault(0) != 0
+        if (set(cropHint) || (cropHint != null && set(null))) return null
+        return fail("the system didn't accept the wallpaper")
     }
+
+    private fun fail(reason: String): String {
+        Log.w(TAG, "wallpaper not applied: $reason")
+        return reason
+    }
+
+    private const val TAG = "TileShellWallpaper"
 
     /**
      * The region of [bitmap] (in its own pixel coordinates) that

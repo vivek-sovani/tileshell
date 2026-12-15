@@ -1724,11 +1724,19 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) {
             settingsRepository.setWallpaper(wallpaperId)
             settingsRepository.setWallpaperSyncTarget(target)
-            SystemWallpaperSync.apply(
+            reportWallpaperSync(context, SystemWallpaperSync.apply(
                 context = context, target = target,
                 gradientId = wallpaperId, customWallpaperUri = null,
                 alignX = 0.5f, alignY = 0.5f, zoom = 1f, dark = settings.value.dark,
-            )
+            ))
+        }
+    }
+
+    /** Says why the phone's own wallpaper wasn't changed (null = it was). */
+    private suspend fun reportWallpaperSync(context: Application, error: String?) {
+        if (error == null) return
+        kotlinx.coroutines.withContext(Dispatchers.Main) {
+            android.widget.Toast.makeText(context, "couldn't set the phone wallpaper: $error", android.widget.Toast.LENGTH_LONG).show()
         }
     }
 
@@ -1744,11 +1752,11 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) {
             settingsRepository.setCustomWallpaper(uri, alignX, alignY, zoom)
             settingsRepository.setWallpaperSyncTarget(target)
-            SystemWallpaperSync.apply(
+            reportWallpaperSync(context, SystemWallpaperSync.apply(
                 context = context, target = target,
                 gradientId = settings.value.wallpaperId, customWallpaperUri = uri,
                 alignX = alignX, alignY = alignY, zoom = zoom, dark = settings.value.dark,
-            )
+            ))
         }
     }
 
@@ -1769,11 +1777,11 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
                 settings.first { it.customWallpaperUri != null && it.customWallpaperUri != previousUri }
             }?.customWallpaperUri ?: return@launch
             val s = settings.value
-            SystemWallpaperSync.apply(
+            reportWallpaperSync(context, SystemWallpaperSync.apply(
                 context = context, target = target,
                 gradientId = s.wallpaperId, customWallpaperUri = newUri,
                 alignX = s.wallpaperAlignX, alignY = s.wallpaperAlignY, zoom = s.wallpaperZoom, dark = s.dark,
-            )
+            ))
         }
     }
 
