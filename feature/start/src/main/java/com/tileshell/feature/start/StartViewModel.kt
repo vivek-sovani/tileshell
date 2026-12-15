@@ -312,6 +312,17 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
      */
     var beforeHubClose: (suspend () -> Unit)? = null
 
+    private val _wallpaperFlowActive = MutableStateFlow(false)
+
+    /**
+     * True while a wallpaper is picked but not yet applied (crop, landscape/portrait question, "where to apply"
+     * chooser). A hub task (personalize) must not finish while this is set: finishing destroys the screen that
+     * holds the pick, which is how a chosen photo used to vanish when the chooser appeared.
+     */
+    val wallpaperFlowActive: StateFlow<Boolean> = _wallpaperFlowActive
+
+    fun setWallpaperFlowActive(active: Boolean) { _wallpaperFlowActive.value = active }
+
     /** Closes a hub layer through [beforeHubClose]: [setClosed] runs once that has finished. */
     private fun closeHubLayer(setClosed: () -> Unit) {
         val before = beforeHubClose
@@ -1721,7 +1732,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun setWallpaperWithSync(wallpaperId: String, target: com.tileshell.core.data.settings.WallpaperSyncTarget) {
         val context = getApplication<Application>()
-        viewModelScope.launch(Dispatchers.IO) {
+        wallpaperSyncScope.launch {
             settingsRepository.setWallpaper(wallpaperId)
             settingsRepository.setWallpaperSyncTarget(target)
             reportWallpaperSync(context, SystemWallpaperSync.apply(
@@ -1749,7 +1760,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
         target: com.tileshell.core.data.settings.WallpaperSyncTarget,
     ) {
         val context = getApplication<Application>()
-        viewModelScope.launch(Dispatchers.IO) {
+        wallpaperSyncScope.launch {
             settingsRepository.setCustomWallpaper(uri, alignX, alignY, zoom)
             settingsRepository.setWallpaperSyncTarget(target)
             reportWallpaperSync(context, SystemWallpaperSync.apply(
@@ -1769,7 +1780,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun applyBingImageWithSync(imageUrl: String, target: com.tileshell.core.data.settings.WallpaperSyncTarget) {
         val context = getApplication<Application>()
-        viewModelScope.launch(Dispatchers.IO) {
+        wallpaperSyncScope.launch {
             val previousUri = settings.value.customWallpaperUri
             settingsRepository.setWallpaperSyncTarget(target)
             com.tileshell.feature.livetiles.BingWallpaperWorker.applyImage(context, imageUrl)
@@ -3461,3 +3472,6 @@ const val EXTRA_ENTER_EDIT = "com.tileshell.extra.ENTER_EDIT"
 
 /** Intent extra: TileShell's home should show the "what's new" card (sent from About's own task). */
 const val EXTRA_SHOW_WHATS_NEW = "com.tileshell.extra.SHOW_WHATS_NEW"
+
+/** Outlives the ViewModel: a hub task finishes right after a wallpaper is chosen, and the push to the system must still complete. */
+private val wallpaperSyncScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)

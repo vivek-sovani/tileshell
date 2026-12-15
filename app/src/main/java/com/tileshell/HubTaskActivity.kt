@@ -54,7 +54,10 @@ class HubTaskActivity : MainActivity() {
         // Finish once the hub has been closed (Back) and has finished shrinking back into its tile, not before.
         lifecycleScope.launch {
             var seenOpen = false
-            startViewModel.anyHubOpen.collect { open ->
+            // A wallpaper still waiting for its crop / "where to apply" chooser keeps the task (and its pick) alive.
+            kotlinx.coroutines.flow.combine(startViewModel.anyHubOpen, startViewModel.wallpaperFlowActive) { hub, wp ->
+                hub || wp
+            }.collect { open ->
                 if (open) {
                     seenOpen = true
                     window.makeOpaqueSoon { startViewModel.anyHubOpen.value }

@@ -636,6 +636,10 @@ fun StartScreen(
     // A landscape photo with 2+ Start pages: asked landscape or portrait before the target chooser.
     var spanChoicePick by remember { mutableStateOf<PendingWallpaperPick.Photo?>(null) }
 
+    // Tells a hub task (personalize) to stay open while a pick waits for its crop / chooser.
+    val wallpaperFlowActive = pendingWallpaperCropUri != null || spanChoicePick != null || pendingWallpaperPick != null
+    LaunchedEffect(wallpaperFlowActive) { viewModel.setWallpaperFlowActive(wallpaperFlowActive) }
+
     // The last photo set as wallpaper, with its framing, so choosing "photo"
     // again after another type brings it back (user-requested).
     LaunchedEffect(settings.customWallpaperUri, settings.wallpaperAlignX, settings.wallpaperAlignY, settings.wallpaperZoom) {
