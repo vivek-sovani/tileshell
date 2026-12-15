@@ -674,8 +674,12 @@ android {
         //   quick-panel toggles. Manifest adds FOREGROUND_SERVICE_HEALTH / _LOCATION and ACCESS_FINE_LOCATION.
         //   5.7.1 (571): the same release as 5.7.0 plus a fix for the quick panel's location toggle
         //   crashing on Android 8 (LocationManager.isLocationEnabled needs Android 9). 570 was not uploaded.
-        versionCode = 571
-        versionName = "5.7.1"
+        //   5.8.0 (580): app list layouts (category pivot, grid and 2 col styles, move apps between
+        //   categories, your own categories, jump list on long pages) plus fixes for the hub-task bug
+        //   class: a picked wallpaper vanishing at the home / lock chooser, "save a snapshot now" and
+        //   "reset start layout" doing nothing from personalize, saves lost as a hub closed.
+        versionCode = 580
+        versionName = "5.8.0"
     }
 
     // Task reminders kill switch (gradle.properties → tileshell.taskReminders).

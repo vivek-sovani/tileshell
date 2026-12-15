@@ -286,6 +286,49 @@ labeled sections — "New features:" and "Bugs fixed:" — each a short bulleted
 "• New: / • Improved: / • Fixed:" per-line style used in every entry before this one (those keep their
 original format as the historical record, unchanged). Still capped at Play's 500-character limit.*
 
+## Release notes (v5.8.0)
+
+*Everything added after 5.7.1 (versionCode 571, live on Play). No manifest, permission or Play declaration changes.*
+
+### Play-facing blurb (500 chars max, 412)
+```
+TileShell 5.8.0
+
+New features:
+• App list layouts: category pivot
+  (all, recent, one page per category),
+  grid and two-column styles
+• Move apps between categories, add,
+  rename and delete your own
+• Jump list on long category pages
+
+Bugs fixed:
+• Wallpaper vanished when choosing
+  home / lock / both
+• Save a snapshot and reset start
+  layout did nothing from personalize
+• Saves lost when a hub closed fast
+```
+
+### Full changelog since 5.7.1
+
+**App list layouts.** Personalize > start > app list style gains a category pivot (a Lumia-style header: all, recent, one page per category with apps, other; switch by tapping a header or swiping sideways, a swipe right off the first page returns to Start), a "grid" style (square icons four to a line with the name under each) and a "2 col" style (two apps to a line). Letter headers, recent, the pivot and the jump grid work in both new styles.
+
+**Categories you control.** Long-press an app > "move to category": a built-in category, your own, "other", "new category..." or "automatic" (undo). Your categories have a page of their own; hold its header to rename or delete it (its apps go back to automatic). A page with more than 12 apps gets letter headers and the jump grid. Tapping the header you are already on opens a full list of every category with its app count.
+
+**Wallpaper.** A photo wallpaper vanished when the "home screen / lock screen / home + lock screen" chooser appeared: personalize runs as its own task, which closed as the crop was confirmed and took the pick with it. It now stays until you choose or cancel, and the push to the system wallpaper finishes even if the screen closes. If the system refuses the wallpaper, a message says why, and the push is retried without the crop framing first. Slideshow wallpaper refusals are logged.
+
+**Personalize.** "save a snapshot now" never saved from personalize (its screenshot came after the screen had closed) and "reset start layout" lost its setup wizard the same way; both now hand over to the main Start screen. A hub that closes right after a save or pin waits for the save to finish before it goes away.
+
+**Internal.** A unit test fails the build when a function closes a hub layer and then opens a wizard, card or snapshot that the closing hub task would take with it.
+
+### Play Console checklist for 5.8.0 (upload day)
+
+Build: `release-out/tileshell-5.8.0-release.aab`, versionCode 580 (571 is live), signed with the upload key.
+
+- [ ] Upload the AAB; no new foreground-service, permission or Data safety answers (unchanged from 5.7.1).
+- [ ] Paste the blurb above into "What's new".
+
 ## Release notes (v5.7.1)
 
 *Everything added after 5.6.0 (versionCode 561, live on Play). Note: 560 was refused by Play Console for the implied `android.hardware.wifi` requirement; 561 declares wifi and location hardware as optional (kept in 5.7.1).*
