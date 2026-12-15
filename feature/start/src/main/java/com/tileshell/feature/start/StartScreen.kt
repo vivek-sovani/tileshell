@@ -860,6 +860,13 @@ fun StartScreen(
     // PersonalizeSheet can dismiss first, then we PixelCopy the bare Start screen.
     var captureRequested by remember { mutableStateOf(false) }
     val activity = context as? android.app.Activity
+    val snapshotFromHubTask by viewModel.snapshotCaptureRequested.collectAsStateWithLifecycle()
+    LaunchedEffect(snapshotFromHubTask) {
+        if (snapshotFromHubTask) {
+            viewModel.consumeSnapshotCapture()
+            captureRequested = true
+        }
+    }
     LaunchedEffect(captureRequested) {
         if (captureRequested && activity != null) {
             delay(380) // wait for sheet dismiss animation (~300ms) to finish
@@ -2282,7 +2289,8 @@ fun StartScreen(
             onSaveSnapshot = {
                 viewModel.closeBackup()
                 viewModel.closePersonalize()
-                captureRequested = true
+                // A hub task is gone before the picture is taken: the main Start does it.
+                if (viewModel.inHubTask) viewModel.handOffSnapshotToMainStart() else captureRequested = true
             },
             onExportBackup = { backupExportLauncher.launch("tileshell-backup.json") },
             onRestoreBackup = { restoreConfirmPending = true },
@@ -10198,8 +10206,9 @@ private fun PersonalizeSheetLayer(
         },
         photoUris = photoUris,
         onPinPhotosTile = {
-            viewModel.closePersonalize()
+            // Pin first: a hub task finishes soon after closing, and the pin runs in its ViewModel.
             viewModel.pinPhotosTile()
+            viewModel.closePersonalize()
         },
         onPickPhotos = {
             photosPicker.launch(

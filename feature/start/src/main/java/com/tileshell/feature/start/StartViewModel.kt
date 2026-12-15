@@ -2112,10 +2112,40 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
         }
     }.filter { it.isNotBlank() }.distinct()
 
+    /** Starts the main Start with [extra] set (a hub task's way of asking it to carry on with something). */
+    private fun handOffToMainStart(extra: String) {
+        val app = getApplication<Application>()
+        val launch = app.packageManager.getLaunchIntentForPackage(app.packageName)
+        if (launch == null || runCatching {
+                app.startActivity(launch.putExtra(extra, true).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            }.isFailure
+        ) {
+            android.widget.Toast.makeText(app, "couldn't open tileshell's start screen", android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private val _snapshotCaptureRequested = MutableStateFlow(false)
+
+    /** Set (by the main Start's intent) when a snapshot with a picture of Start should be taken and saved. */
+    val snapshotCaptureRequested: StateFlow<Boolean> = _snapshotCaptureRequested.asStateFlow()
+
+    fun requestSnapshotCapture() { _snapshotCaptureRequested.value = true }
+
+    fun consumeSnapshotCapture() { _snapshotCaptureRequested.value = false }
+
+    /** "save a snapshot now" from a hub task: the main Start takes the picture and saves it. */
+    fun handOffSnapshotToMainStart() = handOffToMainStart(EXTRA_SAVE_SNAPSHOT)
+
     /** "reset start layout": runs the setup wizard again from its first step. */
     fun openResetSetup(keepPinned: Boolean = false) {
         _backupOpen.value = false
         _personalizeOpen.value = false
+        if (inHubTask) {
+            // Personalize runs in its own hub task, which finishes as it closes and would take the wizard with it:
+            // the main Start runs the setup instead.
+            handOffToMainStart(EXTRA_OPEN_RESET_SETUP)
+            return
+        }
         _setupReset.value = true
         viewModelScope.launch(writeContext) {
             _setupPinnedPackages.value = if (keepPinned) pinnedAppPackages(repository.tiles.first()) else emptyList()
@@ -3472,6 +3502,12 @@ const val EXTRA_ENTER_EDIT = "com.tileshell.extra.ENTER_EDIT"
 
 /** Intent extra: TileShell's home should show the "what's new" card (sent from About's own task). */
 const val EXTRA_SHOW_WHATS_NEW = "com.tileshell.extra.SHOW_WHATS_NEW"
+
+/** A hub task (personalize) asking the main Start to run the "reset start layout" setup (a hub task closes with its hub, taking the wizard along). */
+const val EXTRA_OPEN_RESET_SETUP = "com.tileshell.extra.OPEN_RESET_SETUP"
+
+/** Likewise for "save a snapshot now", which needs the main Start's window for its picture and outlives the hub task. */
+const val EXTRA_SAVE_SNAPSHOT = "com.tileshell.extra.SAVE_SNAPSHOT"
 
 /** Outlives the ViewModel: a hub task finishes right after a wallpaper is chosen, and the push to the system must still complete. */
 private val wallpaperSyncScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)

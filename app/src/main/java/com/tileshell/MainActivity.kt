@@ -249,6 +249,14 @@ open class MainActivity : ComponentActivity() {
             startViewModel.reopenWhatsNew()
             intent.removeExtra(com.tileshell.feature.start.EXTRA_SHOW_WHATS_NEW)
         }
+        if (intent.getBooleanExtra(com.tileshell.feature.start.EXTRA_OPEN_RESET_SETUP, false)) {
+            startViewModel.openResetSetup()
+            intent.removeExtra(com.tileshell.feature.start.EXTRA_OPEN_RESET_SETUP)
+        }
+        if (intent.getBooleanExtra(com.tileshell.feature.start.EXTRA_SAVE_SNAPSHOT, false)) {
+            startViewModel.requestSnapshotCapture()
+            intent.removeExtra(com.tileshell.feature.start.EXTRA_SAVE_SNAPSHOT)
+        }
         // A task reminder's notification / "open" → that task's list.
         intent.getStringExtra(com.tileshell.core.data.reminders.TaskReminders.EXTRA_OPEN_TASK_LIST)?.let { listId ->
             startViewModel.openTasks(listId)
