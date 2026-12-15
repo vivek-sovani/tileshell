@@ -3216,7 +3216,10 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
                     ?: error("could not read backup file")
                 val backup = BackupManager.parseBackup(json)
                 repository.restoreFromBackup(backup.tiles, backup.folders, backup.folderChildren, backup.sections)
-                settingsRepository.restoreSettings(backup.settings)
+                val restoredWallpaper = backup.settings.customWallpaperUri?.let { old ->
+                    BackupPhotos.restore(application, BackupPhotos.WALLPAPER, "wp", listOf(old), backup.photoFiles).firstOrNull() ?: old
+                }
+                settingsRepository.restoreSettings(backup.settings.copy(customWallpaperUri = restoredWallpaper))
                 HiddenApps.replaceAll(application, backup.hiddenApps)
                 feedStore.replaceSourcesAndRegions(
                     backup.feedSources.map { FeedSource(it.url, it.name, it.category, it.enabled) },
@@ -3235,8 +3238,11 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
                         ),
                     ),
                 )
-                PhotosStore.create(application).setUris(backup.photoUris)
-                WallpaperSlideshowStore.create(application).setUris(backup.wallpaperSlideshowUris)
+                // The pictures first (a new install has none of the files the paths point at), then the paths.
+                val photoUris = BackupPhotos.restore(application, BackupPhotos.LIVE_PHOTOS, "p", backup.photoUris, backup.photoFiles)
+                val slideUris = BackupPhotos.restore(application, BackupPhotos.SLIDESHOW, "s", backup.wallpaperSlideshowUris, backup.photoFiles)
+                PhotosStore.create(application).setUris(photoUris)
+                WallpaperSlideshowStore.create(application).setUris(slideUris)
                 UserContentBackup.replace(application, backup.notes, backup.taskLists, backup.tasks)
                 BackupExtras.restore(application, backup.extras)
                 _backupMessage.tryEmit("layout restored")

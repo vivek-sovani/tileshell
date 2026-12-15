@@ -51,6 +51,10 @@ data class BackupData(
     val widgets: List<BackupWidget> = emptyList(),
     val photoUris: List<String> = emptyList(),
     val wallpaperSlideshowUris: List<String> = emptyList(),
+    // The pictures behind photoUris / wallpaperSlideshowUris / an imported photo wallpaper, as base64 JPEG keyed
+    // by the uri they were stored under. Without them a restore on a new install points at files that are gone
+    // (blank tiles). Empty for a file written before this existed, and for layout snapshots.
+    val photoFiles: Map<String, String> = emptyMap(),
     // Named sections + each tile's own sectionId (in `tiles` above) —
     // omitted from a backup written before the sections feature existed, so
     // an older file still restores fine (every tile just lands unsectioned,
@@ -108,6 +112,7 @@ object BackupManager {
         widgets: List<BackupWidget> = emptyList(),
         photoUris: List<String> = emptyList(),
         wallpaperSlideshowUris: List<String> = emptyList(),
+        photoFiles: Map<String, String> = emptyMap(),
         sections: List<SectionEntity> = emptyList(),
         notes: List<NoteEntity>? = null,
         taskLists: List<TaskListEntity>? = null,
@@ -202,6 +207,7 @@ object BackupManager {
         })
         put("photoUris", JSONArray(photoUris))
         put("wallpaperSlideshowUris", JSONArray(wallpaperSlideshowUris))
+        if (photoFiles.isNotEmpty()) put("photoFiles", JSONObject().also { o -> photoFiles.forEach { (k, v) -> o.put(k, v) } })
         notes?.let { list ->
             put("notes", JSONArray().also { arr ->
                 list.forEach { n ->
@@ -459,10 +465,14 @@ object BackupManager {
             o.keys().asSequence().associateWith { o.getString(it) }
         } ?: emptyMap()
 
+        val photoFiles = root.optJSONObject("photoFiles")?.let { o ->
+            o.keys().asSequence().associateWith { o.getString(it) }
+        } ?: emptyMap()
+
         return BackupData(
             tiles, folders, folderChildren, settings,
             hiddenApps, feedSources, feedRegions, widgets, photoUris, wallpaperSlideshowUris,
-            sections, notes, taskLists, tasks, extras,
+            photoFiles, sections, notes, taskLists, tasks, extras,
         )
     }
 }

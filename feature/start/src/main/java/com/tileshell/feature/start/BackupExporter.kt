@@ -29,14 +29,20 @@ object BackupExporter {
         val feed = FeedStore.create(app).read()
         val widgets = WidgetStore.create(app).read().widgets
         val content = UserContentBackup.read(app)
+        val photoUris = PhotosStore.create(app).read().uris
+        val slideUris = WallpaperSlideshowStore.create(app).read().uris
+        // The imported photo wallpaper too (a Bing image is fetched again by its own worker).
+        val wallpaperUri = settings.customWallpaperUri?.takeIf { MediaImport.isImportedWallpaper(app, it) }
+        val photoFiles = BackupPhotos.encode(app, photoUris + slideUris + listOfNotNull(wallpaperUri))
         return BackupManager.buildBackupJson(
             tiles, folders, children, settings,
             hiddenApps = HiddenApps.hidden(app).first(),
             feedSources = feed.sources.map { BackupFeedSource(it.url, it.name, it.category, it.enabled) },
             feedRegions = feed.regions,
             widgets = widgets.map { BackupWidget(it.widgetId, it.heightDp, it.widthDp, it.halfWidth, it.stackId) },
-            photoUris = PhotosStore.create(app).read().uris,
-            wallpaperSlideshowUris = WallpaperSlideshowStore.create(app).read().uris,
+            photoUris = photoUris,
+            wallpaperSlideshowUris = slideUris,
+            photoFiles = photoFiles,
             sections = sections,
             notes = content.notes,
             taskLists = content.taskLists,

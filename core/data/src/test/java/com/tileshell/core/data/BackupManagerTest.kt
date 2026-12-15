@@ -454,4 +454,19 @@ class BackupManagerTest {
         assertEquals(extras, roundTrip(extras = extras).extras)
         assertEquals(emptyMap<String, String>(), roundTrip().extras)
     }
+
+    @Test
+    fun `photo files round trip and an older file has none`() {
+        val json = BackupManager.buildBackupJson(
+            emptyList(), emptyList(), emptyList(), LauncherSettings(),
+            photoUris = listOf("file:///a.jpg"),
+            photoFiles = mapOf("file:///a.jpg" to "QUJD"),
+        )
+        val data = BackupManager.parseBackup(json)
+        assertEquals(mapOf("file:///a.jpg" to "QUJD"), data.photoFiles)
+        val plain = BackupManager.parseBackup(
+            BackupManager.buildBackupJson(emptyList(), emptyList(), emptyList(), LauncherSettings()),
+        )
+        assertEquals(emptyMap<String, String>(), plain.photoFiles)
+    }
 }
