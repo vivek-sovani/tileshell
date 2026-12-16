@@ -177,3 +177,44 @@ fun kmAnnouncement(n: Int, splitMs: Long, totalMs: Long, miles: Boolean): String
 
 /** The time of each full kilometre (mile) from the walking times at the marks. */
 fun splitTimes(splits: List<Long>): List<Long> = splits.mapIndexed { i, t -> t - (splits.getOrNull(i - 1) ?: 0L) }
+
+// --- auto-stop ------------------------------------------------------------------------------------------------------
+
+/** The auto-stop choices in settings, minutes without a step; 0 = off. */
+val AUTO_STOP_CHOICES = listOf(0, 3, 5, 10)
+const val DEFAULT_AUTO_STOP_MIN = 5
+
+/**
+ * When a step-counter event happened, on the `elapsedRealtime` clock. The event's own timestamp is used because a
+ * phone asleep in a pocket hands steps over late, in a batch; a stamp that is missing, in the future or more than ten
+ * minutes old is not trusted and the delivery time ([nowElapsedMs]) stands in.
+ */
+fun stepEventTimeMs(eventNanos: Long, nowElapsedMs: Long): Long {
+    val ms = eventNanos / 1_000_000L
+    return if (ms > 0L && ms in (nowElapsedMs - 600_000L)..nowElapsedMs) ms else nowElapsedMs
+}
+
+/** How long the walker has not stepped: since the last step, or since the walk (re)started when none came yet. */
+fun walkIdleMs(nowElapsedMs: Long, lastStepAtMs: Long, resumedAtMs: Long): Long =
+    (nowElapsedMs - maxOf(lastStepAtMs, resumedAtMs)).coerceAtLeast(0L)
+
+/** A running walk ends by itself once no step came for [autoStopMin] minutes (0 = never). */
+fun shouldAutoStop(idleMs: Long, autoStopMin: Int): Boolean = autoStopMin > 0 && idleMs >= autoStopMin * 60_000L
+
+/**
+ * A walk that ended by itself is cut back to its last step: the standing still is neither walking time nor part of
+ * the walk. Returns the end (wall clock) and the walking time.
+ */
+fun trimmedWalkEnd(nowWallMs: Long, activeMs: Long, idleMs: Long, activeBeforeMs: Long): Pair<Long, Long> =
+    (nowWallMs - idleMs) to (activeMs - idleMs).coerceAtLeast(activeBeforeMs).coerceAtLeast(0L)
+
+/** The notification's warning once the walker has stood still a minute: "no steps for 2 min · ends at 5". */
+fun idleNote(idleMs: Long, autoStopMin: Int): String? {
+    if (autoStopMin <= 0 || idleMs < 60_000L) return null
+    return "no steps for ${idleMs / 60_000L} min · ends at $autoStopMin"
+}
+
+/** The notification left after an automatic end: "walk ended · no steps for 5 min" / "34:10 · 4,210 steps · 2.9 km". */
+fun autoStopSummary(walk: Walk, autoStopMin: Int, distance: String): Pair<String, String> =
+    "walk ended · no steps for $autoStopMin min" to
+        "${clockDuration(walk.activeMs)} · ${String.format(Locale.US, "%,d", walk.steps)} steps · $distance"

@@ -20,6 +20,8 @@ data class HealthSettings(
     val recordRoute: Boolean = true,
     /** Walk details draw OpenStreetMap tiles under the route (fetched when a walk is opened). */
     val mapTiles: Boolean = true,
+    /** A walk ends by itself after this many minutes without a step; 0 = never. */
+    val autoStopMin: Int = DEFAULT_AUTO_STOP_MIN,
 )
 
 /** The health hub's settings, in `tileshell.prefs` (so a backup carries them). */
@@ -32,6 +34,7 @@ object HealthPrefs {
     const val KEY_KM_ALERT = "health_km_alert"
     const val KEY_ROUTE = "health_route"
     const val KEY_MAP = "health_map_tiles"
+    const val KEY_AUTO_STOP = "health_auto_stop_min"
     /** Set once the location question has been put, so a walk never asks twice. */
     const val KEY_ROUTE_ASKED = "health_route_asked"
     const val MIN_GOAL = 1_000
@@ -52,14 +55,14 @@ object HealthPrefs {
     }
 
     fun update(context: Context, transform: (HealthSettings) -> HealthSettings) {
-        val next = transform(current(context)).let { it.copy(goal = it.goal.coerceIn(MIN_GOAL, MAX_GOAL), heightCm = it.heightCm.coerceIn(100, 230), weightKg = it.weightKg.coerceIn(30, 200), bedtimeMinute = it.bedtimeMinute.coerceIn(-1, 1439), kmAlert = it.kmAlert.coerceIn(0, 2)) }
-        prefs(context).edit().putInt(KEY_GOAL, next.goal).putInt(KEY_HEIGHT, next.heightCm).putInt(KEY_WEIGHT, next.weightKg).putInt(KEY_BEDTIME, next.bedtimeMinute).putInt(KEY_KM_ALERT, next.kmAlert).putBoolean(KEY_ROUTE, next.recordRoute).putBoolean(KEY_MAP, next.mapTiles).apply()
+        val next = transform(current(context)).let { it.copy(goal = it.goal.coerceIn(MIN_GOAL, MAX_GOAL), heightCm = it.heightCm.coerceIn(100, 230), weightKg = it.weightKg.coerceIn(30, 200), bedtimeMinute = it.bedtimeMinute.coerceIn(-1, 1439), kmAlert = it.kmAlert.coerceIn(0, 2), autoStopMin = it.autoStopMin.coerceIn(0, 60)) }
+        prefs(context).edit().putInt(KEY_GOAL, next.goal).putInt(KEY_HEIGHT, next.heightCm).putInt(KEY_WEIGHT, next.weightKg).putInt(KEY_BEDTIME, next.bedtimeMinute).putInt(KEY_KM_ALERT, next.kmAlert).putBoolean(KEY_ROUTE, next.recordRoute).putBoolean(KEY_MAP, next.mapTiles).putInt(KEY_AUTO_STOP, next.autoStopMin).apply()
         _settings.value = next
     }
 
     private fun read(context: Context): HealthSettings {
         val p = prefs(context)
-        return HealthSettings(goal = p.getInt(KEY_GOAL, DEFAULT_GOAL), heightCm = p.getInt(KEY_HEIGHT, DEFAULT_HEIGHT_CM), weightKg = p.getInt(KEY_WEIGHT, DEFAULT_WEIGHT_KG), bedtimeMinute = p.getInt(KEY_BEDTIME, -1), kmAlert = p.getInt(KEY_KM_ALERT, 2), recordRoute = p.getBoolean(KEY_ROUTE, true), mapTiles = p.getBoolean(KEY_MAP, true))
+        return HealthSettings(goal = p.getInt(KEY_GOAL, DEFAULT_GOAL), heightCm = p.getInt(KEY_HEIGHT, DEFAULT_HEIGHT_CM), weightKg = p.getInt(KEY_WEIGHT, DEFAULT_WEIGHT_KG), bedtimeMinute = p.getInt(KEY_BEDTIME, -1), kmAlert = p.getInt(KEY_KM_ALERT, 2), recordRoute = p.getBoolean(KEY_ROUTE, true), mapTiles = p.getBoolean(KEY_MAP, true), autoStopMin = p.getInt(KEY_AUTO_STOP, DEFAULT_AUTO_STOP_MIN))
     }
 
     fun routeAsked(context: Context): Boolean = prefs(context).getBoolean(KEY_ROUTE_ASKED, false)

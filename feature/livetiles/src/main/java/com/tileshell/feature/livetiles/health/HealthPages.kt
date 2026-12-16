@@ -180,6 +180,10 @@ fun WalkPage(granted: Boolean, settings: HealthSettings, tokens: ColorTokens, ac
                 Column(modifier = Modifier.padding(top = 10.dp, bottom = 6.dp)) {
                     Text(clockDuration(elapsed), color = tokens.fg, fontSize = 64.sp, fontWeight = FontWeight.ExtraLight)
                     Text(if (state.paused) "paused" else "walking", color = if (state.paused) tokens.fgDim else Green, fontSize = 13.sp)
+                    // Re-read with the ticking timer, so the warning counts up while the walker stands.
+                    if (!state.paused && elapsed >= 0L) idleNote(WalkSession.idleMs(), WalkSession.autoStopMinutes())?.let {
+                        Text(it, color = tokens.fgDim, fontSize = 13.sp)
+                    }
                 }
             }
             val pace = paceText(elapsed, km, Units.isImperial)

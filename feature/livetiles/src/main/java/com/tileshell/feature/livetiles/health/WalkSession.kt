@@ -49,6 +49,8 @@ data class WalkState(
 object WalkSession {
     private const val FILE = "walks.txt"
     private const val MOVING_WINDOW_MS = 8_000L
+    private const val IDLE_CHECK_MS = 15_000L
+    private const val FLUSH_WAIT_MS = 4_000L
     private val _state = MutableStateFlow(WalkState())
     val state: StateFlow<WalkState> = _state.asStateFlow()
     private val _walks = MutableStateFlow<List<Walk>>(emptyList())
@@ -73,6 +75,13 @@ object WalkSession {
     private var wantRoute = false
     private var announcer: WalkAnnouncer? = null
     private var locationListener: LocationListener? = null
+    private var autoStopMin = DEFAULT_AUTO_STOP_MIN
+    private var appContext: Context? = null
+    /** Set once the idle check asked the step sensor to hand over batched steps; the next check decides. */
+    private var flushAsked = false
+    private val idleCheck = object : Runnable {
+        override fun run() = checkIdle()
+    }
 
     fun loadWalks(context: Context) {
         if (walksLoaded) return
@@ -108,6 +117,8 @@ object WalkSession {
         val settings = HealthPrefs.current(app)
         heightCm = settings.heightCm
         kmAlert = settings.kmAlert
+        autoStopMin = settings.autoStopMin
+        appContext = app
         wantRoute = settings.recordRoute && canRoute(app)
         intervalM = if (Units.isImperial) 1609.344 else 1000.0
         nextMarkM = intervalM
@@ -126,6 +137,7 @@ object WalkSession {
         val s = _state.value
         if (!s.running || s.paused) return
         activeBefore += SystemClock.elapsedRealtime() - resumedAt
+        handler.removeCallbacks(idleCheck)
         unregister(context.applicationContext)
         _state.value = s.copy(paused = true, activeMs = activeBefore)
     }
@@ -140,18 +152,64 @@ object WalkSession {
         resumedAt = SystemClock.elapsedRealtime()
         register(app)
         _state.value = s.copy(paused = false)
+        scheduleIdleCheck()
+    }
+
+    /** How long the walker has not stepped (0 while paused or not walking), for the notification's warning. */
+    fun idleMs(): Long {
+        val s = _state.value
+        return if (!s.running || s.paused) 0L else walkIdleMs(SystemClock.elapsedRealtime(), lastStepAt, resumedAt)
+    }
+
+    /** The auto-stop minutes of the walk in progress (0 = off). */
+    fun autoStopMinutes(): Int = autoStopMin
+
+    private fun scheduleIdleCheck() {
+        handler.removeCallbacks(idleCheck)
+        flushAsked = false
+        if (autoStopMin > 0) handler.postDelayed(idleCheck, IDLE_CHECK_MS)
+    }
+
+    /**
+     * Runs on the walk thread every [IDLE_CHECK_MS] while a walk runs unpaused. Past the auto-stop time it first asks
+     * the step counter to hand over any steps it is holding back (a sleeping phone batches them) and decides only on
+     * the next check, so a walk in a pocket is not ended by late steps.
+     */
+    private fun checkIdle() {
+        val s = _state.value
+        val app = appContext
+        if (!s.running || s.paused || app == null || autoStopMin <= 0) return
+        val idle = walkIdleMs(SystemClock.elapsedRealtime(), lastStepAt, resumedAt)
+        if (!shouldAutoStop(idle, autoStopMin)) {
+            flushAsked = false
+            handler.postDelayed(idleCheck, IDLE_CHECK_MS)
+            return
+        }
+        if (!flushAsked) {
+            flushAsked = true
+            listener?.let { l -> runCatching { (app.getSystemService(Context.SENSOR_SERVICE) as? SensorManager)?.flush(l) } }
+            handler.postDelayed(idleCheck, FLUSH_WAIT_MS)
+            return
+        }
+        val walk = stop(app, trimIdleMs = idle) ?: return
+        WalkService.notifyAutoStopped(app, walk, autoStopMin)
     }
 
     /** Ends the walk, saves it (when it counted anything) and lets the service go. */
-    fun stop(context: Context): Walk? {
+    fun stop(context: Context): Walk? = stop(context, trimIdleMs = 0L)
+
+    /** [trimIdleMs] > 0 when the walk ended by itself: that much standing still is cut off its end. */
+    private fun stop(context: Context, trimIdleMs: Long): Walk? {
         val app = context.applicationContext
         val s = _state.value
         if (!s.running) return null
-        val active = if (s.paused) activeBefore else activeBefore + SystemClock.elapsedRealtime() - resumedAt
+        handler.removeCallbacks(idleCheck)
+        val untrimmed = if (s.paused) activeBefore else activeBefore + SystemClock.elapsedRealtime() - resumedAt
         unregister(app)
         announcer?.shutdown()
         announcer = null
-        val end = System.currentTimeMillis()
+        val (end, active) = if (trimIdleMs > 0L) trimmedWalkEnd(System.currentTimeMillis(), untrimmed, trimIdleMs, activeBefore)
+        else System.currentTimeMillis() to untrimmed
         val points = route.points.toList()
         val hasRoute = points.size >= 2
         val walk = Walk(s.startMs, end, active, s.steps, s.floors, s.meters, splits.toList(), hasRoute, s.ascentM)
@@ -215,7 +273,7 @@ object WalkSession {
                         val base = counterBase
                         // The first reading after a start or resume is the starting point; a lower one is a reboot.
                         if (base != null && c >= base) stepsAccum += (c - base).toInt()
-                        if (base != null && c > base) lastStepAt = SystemClock.elapsedRealtime()
+                        if (base != null && c > base) lastStepAt = maxOf(lastStepAt, stepEventTimeMs(event.timestamp, SystemClock.elapsedRealtime()))
                         counterBase = c
                         _state.value = _state.value.copy(steps = stepsAccum)
                         updateDistance()

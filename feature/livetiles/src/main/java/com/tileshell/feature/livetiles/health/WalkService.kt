@@ -79,7 +79,8 @@ class WalkService : Service() {
     private fun build(): Notification {
         val s = WalkSession.state.value
         val km = s.meters / 1000.0
-        val text = "${clockDuration(WalkSession.elapsedMs())} · ${s.steps} steps · ${Units.distance(km)}"
+        val base = "${clockDuration(WalkSession.elapsedMs())} · ${s.steps} steps · ${Units.distance(km)}"
+        val text = idleNote(WalkSession.idleMs(), WalkSession.autoStopMinutes())?.let { "$base\n$it" } ?: base
         val open = packageManager.getLaunchIntentForPackage(packageName)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val openPi = open?.let { PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE) }
         val stopPi = PendingIntent.getService(
@@ -94,6 +95,7 @@ class WalkService : Service() {
             .setSmallIcon(applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_menu_directions)
             .setContentTitle(if (s.paused) "walk paused" else "walking")
             .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(openPi)
@@ -108,5 +110,32 @@ class WalkService : Service() {
         const val ACTION_STOP = "com.tileshell.walk.STOP"
         const val ACTION_PAUSE = "com.tileshell.walk.PAUSE"
         const val ACTION_RESUME = "com.tileshell.walk.RESUME"
+        private const val ENDED_ID = 7422
+
+        /**
+         * Left behind when a walk ended by itself after [minutes] without a step: what was saved, and a tap opens
+         * TileShell. Dismissable, on the same quiet channel as the walk.
+         */
+        fun notifyAutoStopped(context: Context, walk: Walk, minutes: Int) {
+            val app = context.applicationContext
+            val (title, text) = autoStopSummary(walk, minutes, Units.distance(walk.meters / 1000.0))
+            val open = app.packageManager.getLaunchIntentForPackage(app.packageName)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val openPi = open?.let { PendingIntent.getActivity(app, 3, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE) }
+            val saved = walk.steps > 0 || walk.activeMs > 60_000L
+            runCatching {
+                val nm = app.getSystemService(NotificationManager::class.java)
+                nm.createNotificationChannel(NotificationChannel(CHANNEL, "walking", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
+                nm.notify(
+                    ENDED_ID,
+                    Notification.Builder(app, CHANNEL)
+                        .setSmallIcon(app.applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_menu_directions)
+                        .setContentTitle(title)
+                        .setContentText(if (saved) text else "nothing was counted, so it was not saved")
+                        .setAutoCancel(true)
+                        .setContentIntent(openPi)
+                        .build(),
+                )
+            }
+        }
     }
 }

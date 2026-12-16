@@ -487,6 +487,15 @@ private fun HealthSettingsPage(settings: HealthSettings, tokens: ColorTokens, ac
             Text("the time is spoken by the phone's text-to-speech, for example \"2 kilometres, 9 minutes 40 seconds for the last one\".", color = tokens.fgDim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
         }
         Column {
+            Text("end a walk by itself", color = tokens.fg, fontSize = 15.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                AUTO_STOP_CHOICES.forEach { v ->
+                    HubFilter(if (v == 0) "never" else "$v min", settings.autoStopMin == v, tokens, accent) { HealthPrefs.update(context) { it.copy(autoStopMin = v) } }
+                }
+            }
+            Text("after this long without a step the walk is saved as it was at the last step, and a notification says so. a paused walk is never ended. applies from the next walk.", color = tokens.fgDim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+        }
+        Column {
             Text("record the route", color = tokens.fg, fontSize = 15.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
                 listOf(true to "on", false to "off").forEach { (v, label) ->
