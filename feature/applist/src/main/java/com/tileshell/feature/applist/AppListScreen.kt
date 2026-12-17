@@ -184,6 +184,9 @@ fun AppListScreen(
             searchOpen = false
             pivotPage = AppListPivot.ALL
             categoryPickerOpen = false
+            // Dialogs are their own windows: left open they would float over Start.
+            renameCategoryFor = null
+            newCategoryFor = null
         }
     }
 
@@ -236,6 +239,7 @@ fun AppListScreen(
         )
         val veto = com.tileshell.core.design.LocalGestureVeto.current
         val pivotActive = settings.appListPivot && query.isBlank() && visible
+        val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
         androidx.compose.runtime.DisposableEffect(veto) { onDispose { veto?.set("applist-pivot", null) } }
         LaunchedEffect(pivotActive) { if (!pivotActive) veto?.set("applist-pivot", null) }
         Column(
@@ -243,7 +247,7 @@ fun AppListScreen(
                 .weight(1f)
                 .fillMaxHeight()
                 .onGloballyPositioned { if (pivotActive) veto?.set("applist-pivot", it.boundsInRoot()) }
-                .pointerInput(pivotActive, pivotPage) {
+                .pointerInput(pivotActive, pivotPage, rtl) {
                     if (!pivotActive) return@pointerInput
                     // Sideways swipe over the list moves between pivot pages; off the first page's left
                     // end it goes back to Start. (The pager is vetoed over this area, see GestureVeto.)
@@ -254,8 +258,10 @@ fun AppListScreen(
                             val ids = pivotIdsState.value
                             val i = ids.indexOf(pivotPage).coerceAtLeast(0)
                             val threshold = 56.dp.toPx()
-                            if (total < -threshold && i < ids.lastIndex) pivotPage = ids[i + 1]
-                            else if (total > threshold) { if (i > 0) pivotPage = ids[i - 1] else onBack() }
+                            // Toward the next header: left in left-to-right, right in right-to-left.
+                            val toward = if (rtl) -total else total
+                            if (toward < -threshold && i < ids.lastIndex) pivotPage = ids[i + 1]
+                            else if (toward > threshold) { if (i > 0) pivotPage = ids[i - 1] else onBack() }
                         },
                         onHorizontalDrag = { change, amount -> change.consume(); total += amount },
                     )
@@ -381,6 +387,8 @@ fun AppListScreen(
                 AppListPivot.appsFor(pivotCurrent, apps, topApps, overrides, customCats)
             }
             LaunchedEffect(pivotCurrent, pivotOn) { listState.scrollToItem(0) }
+            // The pivot's "recent" page is the recent list: its rows keep the badge and open the notification.
+            val pageRowFor: @Composable (AppEntry) -> Unit = if (pivotOn && pivotCurrent == AppListPivot.RECENT) recentRowFor else appRowFor
             val isGrid = settings.appListStyle == AppListStyle.GRID || settings.appListStyle == AppListStyle.TWO_COLUMNS
             val gridCols = AppListGrid.columnsFor(settings.appListStyle)
             // What the list below shows, and whether it has letter headers (the "all" page and any long
@@ -395,7 +403,7 @@ fun AppListScreen(
             }
             if (pivotOn) {
                 PivotHeader(
-                    pivotPages, pivotCurrent, accent,
+                    pivotPages, pivotCurrent, accent, visible,
                     onRename = { page -> renameCategoryFor = page.label },
                     onDelete = { page ->
                         viewModel.deleteCategory(page.label)
@@ -441,7 +449,7 @@ fun AppListScreen(
                             when (entry) {
                                 is AppListGrid.Item.Header ->
                                     LetterHeader(entry.letter, accent, AppListStyle.TILES) { jumpOpen = true }
-                                is AppListGrid.Item.Cells -> GridRow(entry.apps, gridCols) { appRowFor(it) }
+                                is AppListGrid.Item.Cells -> GridRow(entry.apps, gridCols) { pageRowFor(it) }
                             }
                         }
                     } else {
@@ -455,7 +463,7 @@ fun AppListScreen(
                     ) { index, app ->
                         val newSection = lettered && (index == 0 || listApps[index - 1].letter != app.letter)
                         if (newSection) LetterHeader(app.letter, accent, settings.appListStyle) { jumpOpen = true }
-                        appRowFor(app)
+                        pageRowFor(app)
                     }
                     }
                 }
@@ -469,7 +477,15 @@ fun AppListScreen(
                 placeholder = "new name",
                 initial = name,
                 confirmLabel = "rename",
-                onCreate = { viewModel.renameCategory(name, it); renameCategoryFor = null },
+                taken = settings.appListCustomCategories.toSet() - name,
+                onCreate = {
+                    viewModel.renameCategory(name, it)
+                    // Stay on the page being renamed (its id is the new name).
+                    if (pivotPage == com.tileshell.core.data.settings.LauncherSettings.customCategoryId(name)) {
+                        pivotPage = com.tileshell.core.data.settings.LauncherSettings.customCategoryId(com.tileshell.core.data.settings.LauncherSettings.cleanCategoryName(it))
+                    }
+                    renameCategoryFor = null
+                },
                 onDismiss = { renameCategoryFor = null },
             )
         }
@@ -478,6 +494,7 @@ fun AppListScreen(
                 title = "new category",
                 placeholder = "name for ${app.label}'s category",
                 confirmLabel = "move here",
+                taken = emptySet(),
                 onCreate = { viewModel.moveToNewCategory(app, it); newCategoryFor = null },
                 onDismiss = { newCategoryFor = null },
             )
@@ -609,8 +626,13 @@ private fun NewCategoryDialog(
     onCreate: (String) -> Unit,
     onDismiss: () -> Unit,
     initial: String = "",
+    /** Names of your other categories: a name already used cannot be taken again. */
+    taken: Set<String> = emptySet(),
 ) {
     var name by remember { mutableStateOf(initial) }
+    val cleaned = com.tileshell.core.data.settings.LauncherSettings.cleanCategoryName(name)
+    val clash = cleaned in taken
+    val valid = cleaned.isNotEmpty() && !clash
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -620,11 +642,14 @@ private fun NewCategoryDialog(
                 onValueChange = { name = it.take(com.tileshell.core.data.settings.LauncherSettings.MAX_CATEGORY_NAME) },
                 singleLine = true,
                 placeholder = { Text(placeholder) },
+                isError = clash,
+                supportingText = if (clash) ({ Text("you already have a category with this name") }) else null,
             )
         },
         confirmButton = {
             androidx.compose.material3.TextButton(
-                onClick = { if (name.isNotBlank()) onCreate(name) },
+                enabled = valid,
+                onClick = { if (valid) onCreate(name) },
             ) { Text(confirmLabel) }
         },
         dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("cancel") } },
@@ -703,12 +728,14 @@ private fun PivotHeader(
     pages: List<AppListPivot.Page>,
     current: String,
     accent: Color,
+    visible: Boolean,
     onRename: (AppListPivot.Page) -> Unit,
     onDelete: (AppListPivot.Page) -> Unit,
     onPick: (String) -> Unit,
 ) {
     val tokens = LocalColorTokens.current
     var menuFor by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(visible) { if (!visible) menuFor = null }
     val state = rememberLazyListState()
     val index = pages.indexOfFirst { it.id == current }.coerceAtLeast(0)
     LaunchedEffect(index) { state.animateScrollToItem(index) }
@@ -733,6 +760,8 @@ private fun PivotHeader(
                         .semantics {
                             role = Role.Tab
                             selected = on
+                            // TalkBack's double tap: go to the page (the one you are on opens the list of categories).
+                            onClick(label = if (on) "open all categories" else "open ${page.label}") { onPick(page.id); true }
                             if (custom) {
                                 customActions = listOf(
                                     CustomAccessibilityAction("rename") { onRename(page); true },
@@ -910,8 +939,9 @@ private fun AppRow(
                     customActions = if (isPseudo) {
                         listOf(CustomAccessibilityAction("pin to start") { onPin(); true })
                     } else {
-                        listOf(
+                        listOfNotNull(
                             CustomAccessibilityAction("pin to start") { onPin(); true },
+                            if (categoryMenu != null) CustomAccessibilityAction("move to category") { categoryMenuOpen = true; true } else null,
                             CustomAccessibilityAction("hide") { onHide(); true },
                             CustomAccessibilityAction("uninstall") { onUninstall(); true },
                         )

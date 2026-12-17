@@ -626,7 +626,9 @@ object SettingsCodec {
                 "monochromeIconTint" ->
                     MonochromeIconTint.entries.find { it.name == value }?.let { monochromeIconTint = it }
                 "appListCustomCategories" -> appListCustomCategories = if (value.isEmpty()) emptyList()
-                    else value.split("|").filter { it.isNotBlank() }
+                    // Cleaned and de-duplicated like the names the app itself makes: a hand-edited or foreign
+                    // file with a repeated name would otherwise give two pages with one id (a duplicate lazy key).
+                    else value.split("|").map(LauncherSettings::cleanCategoryName).filter { it.isNotEmpty() }.distinct()
                 "appCategoryOverrides" -> appCategoryOverrides = if (value.isEmpty()) emptyMap()
                     else value.split("|").mapNotNull { e ->
                         val i = e.lastIndexOf('>')
@@ -642,7 +644,9 @@ object SettingsCodec {
                 "edgeStripEnabled" -> edgeStripEnabled = value.toBooleanStrictOrNull() ?: edgeStripEnabled
                 "edgeStripPosition" -> if (value == "bottom" || value == "left") edgeStripPosition = value
                 "edgeStripApps" -> edgeStripApps = if (value.isEmpty()) emptyList()
-                    else value.split("|").filter { it.isNotBlank() }
+                    // Cleaned and de-duplicated like the names the app itself makes: a hand-edited or foreign
+                    // file with a repeated name would otherwise give two pages with one id (a duplicate lazy key).
+                    else value.split("|").map(LauncherSettings::cleanCategoryName).filter { it.isNotEmpty() }.distinct()
                 "edgeStripBg" -> if (value.isNotEmpty()) edgeStripBackgroundId = value
                 "edgeStripHandleSize" -> if (value in setOf("thin", "thick")) edgeStripHandleSize = value
                 "lockLayout" -> lockLayout = value.toBooleanStrictOrNull() ?: lockLayout
@@ -657,9 +661,13 @@ object SettingsCodec {
                 "hubsFollowTiles" -> hubsFollowTiles = value.toBooleanStrictOrNull() ?: hubsFollowTiles
                 "wallpaperSpanPages" -> wallpaperSpanPages = value.toBooleanStrictOrNull() ?: wallpaperSpanPages
                 "quickPanelOrder" -> quickPanelTileOrder = if (value.isEmpty()) emptyList()
-                    else value.split("|").filter { it.isNotBlank() }
+                    // Cleaned and de-duplicated like the names the app itself makes: a hand-edited or foreign
+                    // file with a repeated name would otherwise give two pages with one id (a duplicate lazy key).
+                    else value.split("|").map(LauncherSettings::cleanCategoryName).filter { it.isNotEmpty() }.distinct()
                 "quickPanelSizes" -> quickPanelTileSizes = if (value.isEmpty()) emptyList()
-                    else value.split("|").filter { it.isNotBlank() }
+                    // Cleaned and de-duplicated like the names the app itself makes: a hand-edited or foreign
+                    // file with a repeated name would otherwise give two pages with one id (a duplicate lazy key).
+                    else value.split("|").map(LauncherSettings::cleanCategoryName).filter { it.isNotEmpty() }.distinct()
                 "favOrder" -> favouritesOrder = decodeKeys(value)
                 "favOffTile" -> favouritesOffTile = decodeKeys(value)
                 "taskAutoClearDaily" -> taskAutoClearDaily =

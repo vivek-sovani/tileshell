@@ -90,6 +90,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -318,8 +319,22 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
      * started just before the hub closed (a pin, a wallpaper change, a snapshot).
      */
     suspend fun awaitPendingWrites() {
-        kotlinx.coroutines.withTimeoutOrNull(3_000L) { kotlinx.coroutines.withContext(writeContext) { } }
+        // Joins the write jobs themselves: an empty block on [writeContext] only queued behind a write that was
+        // occupying the dispatcher, and a DataStore / Room write that had suspended no longer does.
+        kotlinx.coroutines.withTimeoutOrNull(3_000L) {
+            pendingWrites.toList().joinAll()
+            kotlinx.coroutines.withContext(writeContext) { }
+        }
     }
+
+    private val pendingWrites = java.util.concurrent.ConcurrentHashMap.newKeySet<kotlinx.coroutines.Job>()
+
+    /** Starts a layout / settings write on [writeContext] and remembers it until it finishes ([awaitPendingWrites]). */
+    private fun launchWrite(block: suspend kotlinx.coroutines.CoroutineScope.() -> Unit): kotlinx.coroutines.Job =
+        viewModelScope.launch(writeContext, block = block).also { job ->
+            pendingWrites.add(job)
+            job.invokeOnCompletion { pendingWrites.remove(job) }
+        }
 
     private val _wallpaperFlowActive = MutableStateFlow(false)
 
@@ -369,7 +384,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
             "clock" -> pinClockHub()
             "sports" -> pinSportsHub()
             "productivity" -> pinProductivityHub()
-            "personalize" -> viewModelScope.launch(writeContext) {
+            "personalize" -> launchWrite {
                 val exists = tiles.value.hasPersonalizeTile()
                 val result = if (!exists && repository.addDefaultTile("personalize", activePageSectionId)) PinResult.PINNED else PinResult.ALREADY_ON_START
                 _pinMessage.tryEmit(pinOutcomeText(result, "home settings"))
@@ -379,7 +394,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
             "markets" -> pinMarketsTile(MarketsTile.INDICES)
             "music", "people", "weather", "calendar", "battery" -> {
                 val label = HubEntries.ALL.firstOrNull { it.id == id }?.label ?: id
-                viewModelScope.launch(writeContext) {
+                launchWrite {
                     // A people tile pinned to one of its pages ("what's new", favourites) is not the hub tile.
                     val exists = tiles.value.any {
                         it is TileModel.App && it.iconKey == id && it.activityName?.contains("hub:") != true
@@ -396,8 +411,8 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
      * existing flashlight tile. One of each.
      */
     fun pinQuickToggle(id: String) {
-        viewModelScope.launch(writeContext) {
-            val label = if (id == "flashlight") "flashlight" else QuickToggleTile.defFor(id)?.label ?: return@launch
+        launchWrite {
+            val label = if (id == "flashlight") "flashlight" else QuickToggleTile.defFor(id)?.label ?: return@launchWrite
             val exists = tiles.value.any {
                 it is TileModel.App && if (id == "flashlight") it.iconKey == "flashlight" else QuickToggleTile.decode(it.activityName) == id
             }
@@ -521,7 +536,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Pin the money hub's own tile. */
     fun pinMoneyHub() {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             val exists = tiles.value.any { it is TileModel.App && it.iconKey == "money" }
             val result = if (!exists && repository.addDefaultTile("money", activePageSectionId)) PinResult.PINNED else PinResult.ALREADY_ON_START
             _pinMessage.tryEmit(pinOutcomeText(result, "money"))
@@ -556,7 +571,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
     fun pinPanchangTile(sectionId: String?) = withPanchangLanguage { pinPanchangTileNow(sectionId) }
 
     private fun pinPanchangTileNow(sectionId: String?) {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             val exists = tiles.value.any {
                 it is TileModel.App && it.iconKey == "calsys" && com.tileshell.core.data.CalendarSystemTile.decode(it.activityName) == com.tileshell.core.data.HINDU_PANCHANG_ID
             }
@@ -570,7 +585,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
      * pin says it is already on Start. Needs a gallery app (the tile binds to the default one).
      */
     fun pinPhotosTile() {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             val exists = tiles.value.any { it is TileModel.App && it.iconKey == "photos" }
             val message = when {
                 exists -> "already on start"
@@ -587,7 +602,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
             pinPanchangTile(activePageSectionId)
             return
         }
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             val exists = tiles.value.any {
                 it is TileModel.App && it.iconKey == "calsys" && com.tileshell.core.data.CalendarSystemTile.decode(it.activityName) == systemId
             }
@@ -604,7 +619,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
     fun pinCountdown() = pinOnce("countdown", "countdown")
 
     private fun pinOnce(iconKey: String, label: String) {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             val exists = tiles.value.any { it is TileModel.App && it.iconKey == iconKey }
             if (exists) {
                 _pinMessage.tryEmit("already on start")
@@ -620,7 +635,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
         fun find() = tiles.value.filterIsInstance<TileModel.App>().lastOrNull {
             it.iconKey == "calsys" && com.tileshell.core.data.CalendarSystemTile.decode(it.activityName) == systemId
         }
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             if (find() == null) {
                 repository.addDefaultTile("calsys", null, com.tileshell.core.data.CalendarSystemTile.encode(systemId))
                 kotlinx.coroutines.delay(1500)
@@ -644,7 +659,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Pin the shopping hub's tile. */
     fun pinShoppingHub() {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             val exists = tiles.value.any { it is TileModel.App && it.iconKey == "shophub" }
             val result = if (!exists && repository.addDefaultTile("shophub", activePageSectionId)) PinResult.PINNED else PinResult.ALREADY_ON_START
             _pinMessage.tryEmit(pinOutcomeText(result, "shopping"))
@@ -666,7 +681,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Pin the health hub's tile. */
     fun pinHealthHub() {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             val exists = tiles.value.any { it is TileModel.App && it.iconKey == "healthhub" }
             val result = if (!exists && repository.addDefaultTile("healthhub", activePageSectionId)) PinResult.PINNED else PinResult.ALREADY_ON_START
             _pinMessage.tryEmit(pinOutcomeText(result, "health"))
@@ -688,7 +703,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Pin the news hub's tile. */
     fun pinNewsHub() {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             val exists = tiles.value.any { it is TileModel.App && it.iconKey == "newshub" }
             val result = if (!exists && repository.addDefaultTile("newshub", activePageSectionId)) PinResult.PINNED else PinResult.ALREADY_ON_START
             _pinMessage.tryEmit(pinOutcomeText(result, "news"))
@@ -710,7 +725,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Pin the clock hub's own tile (next alarm / running timer). */
     fun pinClockHub() {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             val exists = tiles.value.any { it is TileModel.App && (it.iconKey == "clockhub" || it.iconKey == "clock") }
             val result = if (!exists && repository.addDefaultTile("clock", activePageSectionId)) PinResult.PINNED else PinResult.ALREADY_ON_START
             _pinMessage.tryEmit(pinOutcomeText(result, "clock"))
@@ -719,7 +734,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Pin a tile for one saved timer set: start, pause and stop from Start. One tile per set. */
     fun pinTimerSet(setId: String) {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             val exists = tiles.value.any { it is TileModel.App && it.iconKey == "timerset" && com.tileshell.core.data.clock.TimerSetTile.decode(it.activityName) == setId }
             val added = !exists && repository.addDefaultTile("timerset", activePageSectionId, com.tileshell.core.data.clock.TimerSetTile.encode(setId))
             _pinMessage.tryEmit(pinOutcomeText(if (added) PinResult.PINNED else PinResult.ALREADY_ON_START, "timer set"))
@@ -746,7 +761,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
      * One of each kind at most.
      */
     fun pinMarketsTile(kind: String) {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             val exists = tiles.value.any { it is TileModel.App && it.iconKey == "markets" && MarketsTile.decode(it.activityName) == kind }
             val activity = if (kind == MarketsTile.INDICES) null else MarketsTile.encode(kind)
             val result = if (!exists && repository.addDefaultTile("markets", activePageSectionId, activity)) PinResult.PINNED else PinResult.ALREADY_ON_START
@@ -769,7 +784,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Pin the sports hub's own tile. */
     fun pinSportsHub() {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             val exists = tiles.value.any { it is TileModel.App && it.iconKey == "sportshub" }
             val result = if (!exists && repository.addDefaultTile("sportshub", activePageSectionId)) PinResult.PINNED else PinResult.ALREADY_ON_START
             _pinMessage.tryEmit(pinOutcomeText(result, "sports"))
@@ -781,7 +796,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
      * set to that team (no picking), unless one for it is already on Start.
      */
     fun pinSportsTeamTile(team: SportsTile.Selection) {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             val exists = tiles.value.any { tile ->
                 when (tile) {
                     is TileModel.App -> tile.iconKey == "sports" && SportsTile.decode(tile.activityName)?.let { it.leagueSlug == team.leagueSlug && it.teamId == team.teamId } == true
@@ -1212,7 +1227,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) {
             runCatching { com.tileshell.core.data.clock.ClockSessions.dropStaleNotifications(getApplication()) }
         }
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             // A freshly seeded layout starts in multicolour (user-approved
             // default), so its group colours show.
             if (repository.seedIfEmpty()) {
@@ -1258,10 +1273,10 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
         // granted moments later) and the launcher's ViewModel/process is very
         // long-lived, so a one-shot init-only check may never get a second try.
         seedUserNameFromProfileIfBlank()
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             debouncedReorders.collect { repository.reorderTiles(it) }
         }
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             debouncedSettingWrites.collect {
                 // Drain every outstanding key, not just the one that triggered.
                 pendingSettingWrites.keys.toList().forEach { key ->
@@ -1451,12 +1466,12 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
      * with no note yet (freshly added) creates one on the first keystroke and
      * links the tile to it. */
     fun setStickyNoteText(id: String, text: String) {
-        viewModelScope.launch(writeContext) { noteRepository.updateText(stickyNoteIdFor(id), text) }
+        launchWrite { noteRepository.updateText(stickyNoteIdFor(id), text) }
     }
 
     /** The sticky note tile's title — its linked note's title. */
     fun setStickyNoteTitle(id: String, title: String) {
-        viewModelScope.launch(writeContext) { noteRepository.updateTitle(stickyNoteIdFor(id), title) }
+        launchWrite { noteRepository.updateTitle(stickyNoteIdFor(id), title) }
     }
 
     /** The note a sticky tile is linked to, creating and linking one the first
@@ -1484,7 +1499,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Overwrite a Countdown tile's own encoded target date + label. */
     fun setCountdownData(id: String, targetIsoDate: String, label: String) {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             repository.setTileText(id, CountdownTile.encode(targetIsoDate, label))
         }
     }
@@ -1501,7 +1516,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Overwrite a Sports tile's own encoded league + team selection. */
     fun setSportsTeam(id: String, leagueSlug: String, teamId: String, teamLabel: String) {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             repository.setTileText(id, SportsTile.encode(leagueSlug, teamId, teamLabel))
         }
     }
@@ -1518,21 +1533,21 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Overwrite a Stock tile's own encoded single-symbol selection. */
     fun setStockSingle(id: String, symbol: String, displayName: String) {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             repository.setTileText(id, StockTile.encodeSingle(symbol, displayName))
         }
     }
 
     /** Overwrite a Stock tile's own encoded category (sector basket) selection. */
     fun setStockCategory(id: String, categoryId: String, displayName: String) {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             repository.setTileText(id, StockTile.encodeCategory(categoryId, displayName))
         }
     }
 
     /** Overwrite a Stock tile's own encoded custom multi-stock list selection. */
     fun setStockMulti(id: String, symbols: List<Pair<String, String>>, displayName: String) {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             repository.setTileText(id, StockTile.encodeMultiStock(symbols, displayName))
         }
     }
@@ -1549,7 +1564,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Overwrite a Commodity tile's own encoded symbol selection. */
     fun setCommodity(id: String, symbol: String, displayName: String) {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             repository.setTileText(id, CommodityTile.encode(symbol, displayName))
         }
     }
@@ -1567,7 +1582,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
     /** Overwrite a "calendar systems" tile's own encoded system selection. */
     fun setCalendarSystem(id: String, systemId: String) {
         val write = {
-            viewModelScope.launch(writeContext) {
+            launchWrite {
                 repository.setTileText(id, CalendarSystemTile.encode(systemId))
             }
             Unit
@@ -1611,7 +1626,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
     private fun applyWeatherLocation(encoded: String) {
         val target = _weatherLocationTarget.value ?: return
         _weatherLocationTarget.value = null
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             when (target) {
                 is WeatherLocationTarget.NewTile -> repository.addWeatherTile(encoded, target.sectionId)
                 is WeatherLocationTarget.ExistingTile -> repository.setTileText(target.id, encoded)
@@ -1680,7 +1695,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
     fun createFolder(name: String, apps: List<AppEntry>) {
         if (apps.isEmpty()) return
         val folderName = name.trim().ifEmpty { "folder" }
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             repository.createFolder(folderName, apps)
         }
     }
@@ -1717,17 +1732,17 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Remove all wallpaper (shows the theme bg colour). */
     fun clearWallpaper() {
-        viewModelScope.launch(writeContext) { settingsRepository.clearWallpaper() }
+        launchWrite { settingsRepository.clearWallpaper() }
     }
 
     /** Select a bundled gradient wallpaper, clearing any custom photo (FR-7). */
     fun setWallpaper(wallpaperId: String) {
-        viewModelScope.launch(writeContext) { settingsRepository.setWallpaper(wallpaperId) }
+        launchWrite { settingsRepository.setWallpaper(wallpaperId) }
     }
 
     /** Persist a user-picked custom wallpaper URI and its crop alignment/zoom (FR-7). */
     fun setCustomWallpaper(uri: String, alignX: Float = 0.5f, alignY: Float = 0.5f, zoom: Float = 1f) {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             settingsRepository.setCustomWallpaper(uri, alignX, alignY, zoom)
         }
     }
@@ -1823,7 +1838,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Update only the focal-point alignment/zoom of the active custom/Bing wallpaper. */
     fun setWallpaperAlignment(alignX: Float, alignY: Float, zoom: Float = 1f) {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             settingsRepository.setWallpaperAlignment(alignX, alignY, zoom)
         }
     }
@@ -2035,7 +2050,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
      * switch is visually seamless.
      */
     fun setTilePackMode(mode: TilePackMode) {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             if (mode.isAnchored) seedStickySlots(settings.value.columns)
             settingsRepository.setTilePackMode(mode)
         }
@@ -2054,7 +2069,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
      * A user who already customized the radius keeps their own value.
      */
     fun setHomeStyle(style: HomeStyle) {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             if (style == HomeStyle.ICONS && settings.value.cornerRadius == LauncherSettings().cornerRadius) {
                 settingsRepository.setCornerRadius(ICONS_MODE_DEFAULT_CORNER_RADIUS)
             }
@@ -2084,7 +2099,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
         _homeStyleWizardOpen.value = false
         _setupReset.value = false
         _setupPinnedPackages.value = emptyList()
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             val rewrite = reset || custom
             if (rewrite) {
                 val removed = if (custom) defaults - picked else emptySet()
@@ -2122,11 +2137,11 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
     }.filter { it.isNotBlank() }.distinct()
 
     /** Starts the main Start with [extra] set (a hub task's way of asking it to carry on with something). */
-    private fun handOffToMainStart(extra: String) {
+    private fun handOffToMainStart(extra: String, keepPinned: Boolean = false) {
         val app = getApplication<Application>()
         val launch = app.packageManager.getLaunchIntentForPackage(app.packageName)
         if (launch == null || runCatching {
-                app.startActivity(launch.putExtra(extra, true).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                app.startActivity(launch.putExtra(extra, true).putExtra(EXTRA_KEEP_PINNED, keepPinned).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
             }.isFailure
         ) {
             android.widget.Toast.makeText(app, "couldn't open tileshell's start screen", android.widget.Toast.LENGTH_LONG).show()
@@ -2152,11 +2167,11 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
         if (inHubTask) {
             // Personalize runs in its own hub task, which finishes as it closes and would take the wizard with it:
             // the main Start runs the setup instead.
-            handOffToMainStart(EXTRA_OPEN_RESET_SETUP)
+            handOffToMainStart(EXTRA_OPEN_RESET_SETUP, keepPinned)
             return
         }
         _setupReset.value = true
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             _setupPinnedPackages.value = if (keepPinned) pinnedAppPackages(repository.tiles.first()) else emptyList()
             _setupDefaultPackages.value = repository.defaultAppPackages()
             _homeStyleWizardOpen.value = true
@@ -2247,27 +2262,27 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Set the icon mask ICONS home style applies (unused in TILES). */
     fun setIconShape(shape: IconShape) {
-        viewModelScope.launch(writeContext) { settingsRepository.setIconShape(shape) }
+        launchWrite { settingsRepository.setIconShape(shape) }
     }
 
     /** Use each app's themed/monochrome icon in the app list and on live-tile corner badges. */
     fun setThemedIcons(enabled: Boolean) {
-        viewModelScope.launch(writeContext) { settingsRepository.setThemedIcons(enabled) }
+        launchWrite { settingsRepository.setThemedIcons(enabled) }
     }
 
     /** See [LauncherSettings.monochromeIconTint]'s doc comment. */
     fun setMonochromeIconTint(tint: MonochromeIconTint) {
-        viewModelScope.launch(writeContext) { settingsRepository.setMonochromeIconTint(tint) }
+        launchWrite { settingsRepository.setMonochromeIconTint(tint) }
     }
 
     /** See [LauncherSettings.appListPivot]. */
     fun setAppListPivot(enabled: Boolean) {
-        viewModelScope.launch(writeContext) { settingsRepository.setAppListPivot(enabled) }
+        launchWrite { settingsRepository.setAppListPivot(enabled) }
     }
 
     /** See [LauncherSettings.appListStyle]'s doc comment. */
     fun setAppListStyle(style: AppListStyle) {
-        viewModelScope.launch(writeContext) { settingsRepository.setAppListStyle(style) }
+        launchWrite { settingsRepository.setAppListStyle(style) }
     }
 
     /**
@@ -2414,7 +2429,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
                 sectionId = model.sectionId,
             )
         }
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             finalSlots.forEach { (tid, s) -> repository.setTileGridSlot(tid, s) }
         }
     }
@@ -2452,7 +2467,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
                 sectionId = targetSectionId,
             )
         }
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             repository.setTileSection(tileId, targetSectionId)
             finalSlots.forEach { (tid, s) -> repository.setTileGridSlot(tid, s) }
         }
@@ -2506,7 +2521,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
      * not always unsectioned/main).
      */
     fun addLiveTile(appId: String, sectionId: String? = null) {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             // photos/mail/messages need a real app for their role (their live
             // face reads that app's notifications or opens it on tap), so this
             // fails when none is installed. Say so rather than doing nothing.
@@ -2525,7 +2540,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
     fun renameFolder(id: String, name: String) {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return
-        viewModelScope.launch(writeContext) { repository.renameFolder(id, trimmed) }
+        launchWrite { repository.renameFolder(id, trimmed) }
     }
 
     /**
@@ -2534,7 +2549,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
      * disappears) and vanishes when empty.
      */
     fun removeFolderChild(folderId: String, child: FolderChild) {
-        viewModelScope.launch(writeContext) { repository.removeFolderChild(folderId, child) }
+        launchWrite { repository.removeFolderChild(folderId, child) }
     }
 
     /**
@@ -2549,7 +2564,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
     fun pullFolderChildToPosition(folderId: String, child: FolderChild, beforeId: String?) {
         val newTileId = "pin-${child.packageName}-${System.currentTimeMillis()}"
         val reorderedIds = insertBeforeTarget(tiles.value.map { it.id }, newTileId, beforeId)
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             repository.placeFolderChildAtTopLevel(folderId, child, newTileId, reorderedIds = reorderedIds)
         }
     }
@@ -2588,7 +2603,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
                 sectionId = blockSectionId,
             )
         }
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             repository.placeFolderChildAtTopLevel(folderId, child, newTileId, gridSlot = finalSlots[newTileId])
             finalSlots.filterKeys { it != newTileId }.forEach { (id, s) -> repository.setTileGridSlot(id, s) }
         }
@@ -2602,7 +2617,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun pullFolderChildIntoMerge(folderId: String, child: FolderChild, targetId: String) {
         val survivingOrder = tiles.value.map { it.id }
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             repository.mergeFolderChildIntoTile(folderId, child, targetId, survivingOrder)
         }
     }
@@ -2620,7 +2635,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
             columns = settings.value.columns,
         )
         val requireTallCycle = AppCategories.requiresTallTile(child.iconKey)
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             repository.resizeFolderChild(folderId, child, largeAllowed, requireTallCycle)
         }
     }
@@ -2632,7 +2647,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
      * [resizeFolderChild]'s fixed tap cycle.
      */
     fun resizeFolderChildTo(folderId: String, child: FolderChild, size: TileSize) {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             repository.resizeFolderChildTo(folderId, child, size)
         }
     }
@@ -2652,7 +2667,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
     fun convertFolderToStack(folderId: String, size: TileSize) {
         val model = tiles.value.firstOrNull { it.id == folderId }
         val finalSlots = if (model != null) stickyResizeSlots(model, size) else emptyMap()
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             finalSlots.forEach { (movedId, slot) -> repository.setTileGridSlot(movedId, slot) }
             repository.convertFolderToStack(folderId, size)
         }
@@ -2675,7 +2690,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
     fun toggleFolderStack(folderId: String) {
         val model = tiles.value.firstOrNull { it.id == folderId } as? TileModel.Folder ?: return
         if (model.isStack) {
-            viewModelScope.launch(writeContext) { repository.collapseStack(folderId) }
+            launchWrite { repository.collapseStack(folderId) }
             collapseFolder()
         } else {
             val target = model.size.takeIf { it.stackable } ?: TileSize.MEDIUM
@@ -2691,7 +2706,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun unfoldFolder(folderId: String) {
         val folder = tiles.value.firstOrNull { it.id == folderId } as? TileModel.Folder ?: return
-        viewModelScope.launch(writeContext) { repository.unfoldFolder(folderId, folder.children) }
+        launchWrite { repository.unfoldFolder(folderId, folder.children) }
     }
 
     /**
@@ -2700,17 +2715,17 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
      * other removal in this app, this only unpins.
      */
     fun removeFolderAndTiles(folderId: String) {
-        viewModelScope.launch(writeContext) { repository.removeFolderAndChildren(folderId) }
+        launchWrite { repository.removeFolderAndChildren(folderId) }
     }
 
     /** Set or clear a folder child's own accent override (null = follow global, FR-7). */
     fun setFolderChildAccent(child: FolderChild, colorId: String?) {
-        viewModelScope.launch(writeContext) { repository.setFolderChildAccent(child.rowId, colorId) }
+        launchWrite { repository.setFolderChildAccent(child.rowId, colorId) }
     }
 
     /** Persist a new display order for folder children after an in-folder drag. */
     fun reorderFolderChildren(orderedChildren: List<FolderChild>) {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             repository.reorderFolderChildren(orderedChildren.map { it.rowId })
         }
     }
@@ -2830,7 +2845,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             emptyMap()
         }
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             finalSlots.forEach { (movedId, slot) -> repository.setTileGridSlot(movedId, slot) }
             repository.cycleTileSize(id, largeAllowed, requireTallCycle)
         }
@@ -2848,7 +2863,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
         val model = tiles.value.firstOrNull { it.id == id } ?: return
         if (model is TileModel.Folder && model.isStack) return
         val finalSlots = stickyResizeSlots(model, size)
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             finalSlots.forEach { (movedId, slot) -> repository.setTileGridSlot(movedId, slot) }
             repository.setTileSize(id, size)
         }
@@ -2952,12 +2967,12 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Set or clear a tile's per-tile accent override (null = follow global, FR-7). */
     fun setTileColor(id: String, colorId: String?) {
-        viewModelScope.launch(writeContext) { repository.setTileAccent(id, colorId) }
+        launchWrite { repository.setTileAccent(id, colorId) }
     }
 
     /** Set a single app tile's "show as icon"/"show as tile" toggle (ICONS home style only). */
     fun setTileDisplayAsIcon(id: String, displayAsIcon: Boolean) {
-        viewModelScope.launch(writeContext) { repository.setTileDisplayAsIcon(id, displayAsIcon) }
+        launchWrite { repository.setTileDisplayAsIcon(id, displayAsIcon) }
     }
 
     /**
@@ -2979,7 +2994,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
         // A full row gap is never allowed: removing a tile can leave its row
         // fully empty, so close it before the removal lands.
         val collapse = collapseEmptyRowsAfterRemoval(id)
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             collapse.forEach { (movedId, slot) -> repository.setTileGridSlot(movedId, slot) }
             repository.removeTile(id)
         }
@@ -3009,7 +3024,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
      * any reorder incurred during the drag is persisted with the merge.
      */
     fun merge(dragId: String, targetId: String, survivingOrder: List<String>) {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             repository.mergeTiles(dragId, targetId, survivingOrder)
         }
     }
@@ -3020,20 +3035,20 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
     fun createSection(label: String) {
         val trimmed = label.trim()
         if (trimmed.isEmpty()) return
-        viewModelScope.launch(writeContext) { repository.createSection(trimmed) }
+        launchWrite { repository.createSection(trimmed) }
     }
 
     /** Rename a section. Blank names are ignored. */
     fun renameSection(id: String, label: String) {
         val trimmed = label.trim()
         if (trimmed.isEmpty()) return
-        viewModelScope.launch(writeContext) { repository.renameSection(id, trimmed) }
+        launchWrite { repository.renameSection(id, trimmed) }
     }
 
     /** Toggle a section's collapsed/expanded state (its header chevron). */
     fun toggleSectionCollapsed(id: String) {
         val current = sections.value.firstOrNull { it.id == id }?.collapsed ?: return
-        viewModelScope.launch(writeContext) { repository.setSectionCollapsed(id, !current) }
+        launchWrite { repository.setSectionCollapsed(id, !current) }
     }
 
     /**
@@ -3042,22 +3057,22 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
      * existing page the user picked).
      */
     fun mergeSection(id: String, targetSectionId: String? = null) {
-        viewModelScope.launch(writeContext) { repository.mergeSection(id, targetSectionId) }
+        launchWrite { repository.mergeSection(id, targetSectionId) }
     }
 
     /** Remove a page (section) and delete every tile/folder it contains. */
     fun removeSectionAndTiles(sectionId: String) {
-        viewModelScope.launch(writeContext) { repository.removeSectionAndTiles(sectionId) }
+        launchWrite { repository.removeSectionAndTiles(sectionId) }
     }
 
     /** Move a section up (-1) or down (+1) relative to its neighbors. */
     fun moveSection(id: String, direction: Int) {
-        viewModelScope.launch(writeContext) { repository.moveSection(id, direction) }
+        launchWrite { repository.moveSection(id, direction) }
     }
 
     /** Assign (or clear, with null) a tile's section — the "move to section" picker. */
     fun setTileSection(tileId: String, sectionId: String?) {
-        viewModelScope.launch(writeContext) { repository.setTileSection(tileId, sectionId) }
+        launchWrite { repository.setTileSection(tileId, sectionId) }
     }
 
     // One-shot toast messages emitted after an export/import completes (or fails).
@@ -3070,7 +3085,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Pin a contact to Start from quick search's "pin to start" action. */
     fun pinContact(contactId: Long, lookupKey: String, name: String) {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             val result = repository.pinContact(contactId, lookupKey, name, sectionId = activePageSectionId)
             _pinMessage.tryEmit(
                 when (result) {
@@ -3099,14 +3114,14 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Pin a note to Start as a sticky note tile (productivity hub). */
     fun pinNote(noteId: Long) {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             _pinMessage.tryEmit(pinOutcomeText(repository.pinNote(noteId, activePageSectionId), "note"))
         }
     }
 
     /** Pin a task list to Start as a Tasks tile (productivity hub). */
     fun pinTaskList(listId: String) {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             _pinMessage.tryEmit(pinOutcomeText(repository.pinTaskList(listId, activePageSectionId), "task list"))
         }
     }
@@ -3120,7 +3135,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
         tiles.value
             .filter { it is TileModel.App && it.iconKey == "tasks" && TaskListTile.listIdFor(it.id, it.activityName) == listId }
             .forEach { unpin(it.id) }
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             TaskRepository.create(getApplication()).deleteList(listId)
             _pinMessage.tryEmit("list deleted")
         }
@@ -3129,7 +3144,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
     /** Pin the notepad tile (productivity hub's notes page). Only one exists,
      * since every notepad tile shows the same notes. */
     fun pinNotepad() {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             val result = if (tiles.value.hasNotesTile()) {
                 PinResult.ALREADY_ON_START
             } else if (repository.addDefaultTile("notepad", activePageSectionId)) {
@@ -3143,7 +3158,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Pin the productivity hub's own tile. */
     fun pinProductivityHub() {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             val exists = tiles.value.any { it is TileModel.App && it.iconKey == "productivity" }
             val result = if (!exists && repository.addDefaultTile("productivity", activePageSectionId)) PinResult.PINNED else PinResult.ALREADY_ON_START
             _pinMessage.tryEmit(pinOutcomeText(result, "productivity"))
@@ -3157,7 +3172,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Pin the music + videos hub's "apps" page as a tile: video apps on one face, music apps on the other. */
     fun pinMediaApps() {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             val exists = tiles.value.any { it is TileModel.App && it.iconKey == "mediaapps" }
             val result = if (!exists && repository.addDefaultTile("mediaapps", activePageSectionId)) PinResult.PINNED else PinResult.ALREADY_ON_START
             _pinMessage.tryEmit(pinOutcomeText(result, "music + videos apps"))
@@ -3165,7 +3180,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun pinPeopleHubPage(page: String, label: String) {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             val result = repository.pinPeopleHubPage(page, label, activePageSectionId)
             _pinMessage.tryEmit(
                 when (result) {
@@ -3208,7 +3223,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
      * a broken slot.
      */
     fun importBackup(uri: Uri) {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             runCatching {
                 val application = getApplication<Application>()
                 val json = application.contentResolver
@@ -3258,7 +3273,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
         screenshotPath: String? = null,
         label: String = "manual",
     ) {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             runCatching {
                 val (tiles, folders, children, sections) = repository.tilesForBackup()
                 val currentSettings = settingsRepository.settings.first()
@@ -3288,7 +3303,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
      * worker — which has no window to PixelCopy from — can reuse it later.
      */
     fun cacheForegroundScreenshot(path: String) {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             runCatching {
                 val app = getApplication<Application>()
                 val (tiles, folders, children, sections) = repository.tilesForBackup()
@@ -3308,7 +3323,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Restore a layout snapshot from the history. */
     fun restoreFromSnapshot(snapshot: LayoutSnapshot) {
-        viewModelScope.launch(writeContext) {
+        launchWrite {
             runCatching {
                 val backup = BackupManager.parseBackup(snapshot.json)
                 repository.restoreFromBackup(backup.tiles, backup.folders, backup.folderChildren, backup.sections)
@@ -3468,7 +3483,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun prunePackage(packageName: String) {
-        viewModelScope.launch(writeContext) { repository.removeApp(packageName) }
+        launchWrite { repository.removeApp(packageName) }
     }
 
     override fun onCleared() {
@@ -3522,6 +3537,8 @@ const val EXTRA_SHOW_WHATS_NEW = "com.tileshell.extra.SHOW_WHATS_NEW"
 const val EXTRA_OPEN_RESET_SETUP = "com.tileshell.extra.OPEN_RESET_SETUP"
 
 /** Likewise for "save a snapshot now", which needs the main Start's window for its picture and outlives the hub task. */
+/** With [EXTRA_OPEN_RESET_SETUP]: the setup keeps the apps already pinned ("set up start" from the what's-new card). */
+const val EXTRA_KEEP_PINNED = "com.tileshell.extra.KEEP_PINNED"
 const val EXTRA_SAVE_SNAPSHOT = "com.tileshell.extra.SAVE_SNAPSHOT"
 
 /** Outlives the ViewModel: a hub task finishes right after a wallpaper is chosen, and the push to the system must still complete. */

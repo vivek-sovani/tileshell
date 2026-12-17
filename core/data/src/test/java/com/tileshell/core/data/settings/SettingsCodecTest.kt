@@ -77,6 +77,12 @@ class SettingsCodecTest {
     }
 
     @Test
+    fun `a foreign file with repeated or uncleaned category names decodes to clean unique names`() {
+        val back = SettingsCodec.decode("appListCustomCategories=work|work|  Kids  |||" + "x".repeat(40) + "\n")
+        assertEquals(listOf("work", "kids", "x".repeat(LauncherSettings.MAX_CATEGORY_NAME)), back.appListCustomCategories)
+    }
+
+    @Test
     fun `appListStyle defaults to icons, decodes tiles, and a bad value keeps the default`() {
         assertEquals(AppListStyle.ICONS, LauncherSettings().appListStyle)
         // An older save file predates the key — the list must keep showing real icons.

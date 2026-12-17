@@ -250,8 +250,9 @@ open class MainActivity : ComponentActivity() {
             intent.removeExtra(com.tileshell.feature.start.EXTRA_SHOW_WHATS_NEW)
         }
         if (intent.getBooleanExtra(com.tileshell.feature.start.EXTRA_OPEN_RESET_SETUP, false)) {
-            startViewModel.openResetSetup()
+            startViewModel.openResetSetup(intent.getBooleanExtra(com.tileshell.feature.start.EXTRA_KEEP_PINNED, false))
             intent.removeExtra(com.tileshell.feature.start.EXTRA_OPEN_RESET_SETUP)
+            intent.removeExtra(com.tileshell.feature.start.EXTRA_KEEP_PINNED)
         }
         if (intent.getBooleanExtra(com.tileshell.feature.start.EXTRA_SAVE_SNAPSHOT, false)) {
             startViewModel.requestSnapshotCapture()
