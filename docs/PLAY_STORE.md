@@ -286,6 +286,52 @@ labeled sections — "New features:" and "Bugs fixed:" — each a short bulleted
 "• New: / • Improved: / • Fixed:" per-line style used in every entry before this one (those keep their
 original format as the historical record, unchanged). Still capped at Play's 500-character limit.*
 
+## Release notes (v5.8.1)
+
+*Everything added after 5.8.0 (versionCode 580, built, never uploaded; live on Play is 5.7.1, 571, or earlier). 5.8.1 is the build to upload instead of 5.8.0.*
+
+### Play-facing blurb (500 chars max, 406)
+```
+TileShell 5.8.1
+
+New features:
+• A walk ends by itself after minutes
+  without a step (health hub settings)
+• Backups carry live photos, slideshow
+  and wallpaper pictures
+
+Bugs fixed:
+• Android Auto listing and exact task
+  reminders were missing from the
+  build: restored
+• App list category pivot: badges on
+  recent, stale dialogs, rename,
+  right-to-left, TalkBack
+• Saves lost when a hub closed fast
+```
+
+### Full changelog since 5.8.0
+
+**Android Auto and task reminders are back in the build.** The app's manifest switches (`taskReminders`, `androidAuto`, `hubTasks`) replaced each other, so 5.6.0 to 5.8.0 shipped without the Android Auto meta-data (TileShell Music was not offered in the car) and 5.6.0 to 5.8.0 without the exact-alarm permission (task reminders fell back to inexact alarms). All enabled switches now take effect (`app/build.gradle.kts` builds one combined manifest); checked in the merged manifest and the APK with aapt2.
+
+**Walks.** A walk ends by itself after 3 / 5 / 10 minutes without a step (default 5, "never" turns it off; health hub settings). It is saved as it was at the last step, a notification says it ended, and the walk page warns after one idle minute. A paused walk is never ended.
+
+**Backup.** A backup now carries the pictures behind live photos, the slideshow and the photo wallpaper (embedded in the file, at most 60 pictures, re-encoded when over 1.5 MB). A restored backup used to show blank tiles because it held only paths to files the new install did not have. A backup made before this has no pictures: photos whose files are missing are dropped and must be picked again.
+
+**App list.** The pivot's "recent" page keeps notification badges and opens the notification; the category dialogs and a header's menu close when the list is left; renaming the category you are on stays on it; the sideways swipe follows right-to-left layouts; an empty or already used category name cannot be confirmed; a settings file with repeated or unclean category names no longer crashes the list; TalkBack can open each pivot page and move an app to a category.
+
+**Hubs and personalize.** A hub task that closes right after a save waits for the save to finish (it used to wait on the wrong thing). "Reset start layout" handed over from personalize keeps the "keep my pinned apps" choice.
+
+**Internal.** The settings codec tests (`SettingsCodecTest`) had been emptied in 5.8.0's source and are back.
+
+### Play Console checklist for 5.8.1 (upload day)
+
+Build: `release-out/tileshell-5.8.1-release.aab`, versionCode 581, signed with the upload key.
+
+- [ ] Upload the AAB instead of 5.8.0 (580 was never uploaded). Paste the blurb above into "What's new".
+- [ ] The manifest now really has what it was meant to: `SCHEDULE_EXACT_ALARM` (user-granted "Alarms and reminders", declared for task reminders in the 5.0.0 checklist) and the Android Auto meta-data. Check Play Console > App content > Exact alarms and Setup > Advanced settings > Form factors (Android Auto ticked) before releasing, and test TileShell Music on the Desktop Head Unit or a car if one is at hand (never tested).
+- [ ] Nothing else changed: no new foreground-service types, no Health Connect (the switch is off), Data safety unchanged.
+
 ## Release notes (v5.8.0)
 
 *Everything added after 5.7.1 (versionCode 571, live on Play). No manifest, permission or Play declaration changes.*

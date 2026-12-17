@@ -678,8 +678,13 @@ android {
         //   categories, your own categories, jump list on long pages) plus fixes for the hub-task bug
         //   class: a picked wallpaper vanishing at the home / lock chooser, "save a snapshot now" and
         //   "reset start layout" doing nothing from personalize, saves lost as a hub closed.
-        versionCode = 580
-        versionName = "5.8.0"
+        //   5.8.1 (581): the build fix that puts the Android Auto meta-data and SCHEDULE_EXACT_ALARM back
+        //   (the :app manifest switches replaced each other, so 5.7.1 and 5.8.0 shipped without them), a
+        //   backup that carries the live photo, slideshow and wallpaper pictures, a walk that ends by
+        //   itself after minutes without a step, and fixes from a review of 5.8.0 (hub task saves lost on
+        //   a fast close, app list pivot recent badges / stale dialogs / rename / RTL / TalkBack).
+        versionCode = 581
+        versionName = "5.8.1"
     }
 
     // Manifest switches (gradle.properties): tileshell.taskReminders (default on), tileshell.androidAuto
