@@ -682,29 +682,39 @@ android {
         versionName = "5.8.0"
     }
 
-    // Task reminders kill switch (gradle.properties → tileshell.taskReminders).
-    // SCHEDULE_EXACT_ALARM lives in its own manifest, merged into every build type
-    // only while the switch is on — off, the permission is absent from the APK/AAB.
-    val taskReminders = providers.gradleProperty("tileshell.taskReminders").orNull?.toBoolean() ?: true
-    if (taskReminders) {
-        listOf("debug", "release").forEach { type ->
-            sourceSets.getByName(type).manifest.srcFile("src/taskReminders/AndroidManifest.xml")
+    // Manifest switches (gradle.properties): tileshell.taskReminders (default on), tileshell.androidAuto
+    // (default on), tileshell.hubTasks (default off). Each has its own fragment manifest in
+    // src/<switch>/AndroidManifest.xml. A source set takes ONE manifest.srcFile (a second call replaces
+    // the first: before this, only hubTasks survived and 5.7.1 / 5.8.0 shipped without
+    // SCHEDULE_EXACT_ALARM and the Android Auto meta-data), so the enabled fragments are combined into one
+    // generated manifest, which is the debug / release manifest. Library switches (Health Connect) live in
+    // :feature:livetiles instead.
+    val switchFragments = listOf(
+        "taskReminders" to (providers.gradleProperty("tileshell.taskReminders").orNull?.toBoolean() != false),
+        "androidAuto" to (providers.gradleProperty("tileshell.androidAuto").orNull?.toBoolean() != false),
+        "hubTasks" to (providers.gradleProperty("tileshell.hubTasks").orNull?.toBoolean() == true),
+    ).filter { it.second }.map { file("src/${it.first}/AndroidManifest.xml") }
+    if (switchFragments.isNotEmpty()) {
+        val outer = Regex("(?s)<manifest[^>]*>(.*)</manifest>")
+        val appBlock = Regex("(?s)<application[^>]*>(.*?)</application>")
+        val comments = Regex("(?s)<!--.*?-->")
+        val top = StringBuilder()
+        val inApp = StringBuilder()
+        switchFragments.forEach { f ->
+            val inner = outer.find(f.readText())!!.groupValues[1]
+            appBlock.find(inner)?.let { inApp.append(it.groupValues[1]) }
+            top.append(appBlock.replace(inner, ""))
         }
-    }
-
-    // Android Auto switch (gradle.properties → tileshell.androidAuto): the car-listing
-    // meta-data lives in its own manifest, merged only while the switch is on.
-    if (providers.gradleProperty("tileshell.androidAuto").orNull?.toBoolean() != false) {
+        val combined = layout.buildDirectory.file("generated/switchManifest/AndroidManifest.xml").get().asFile
+        combined.parentFile.mkdirs()
+        combined.writeText(
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" +
+                "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n" +
+                comments.replace(top.toString(), "") + "\n    <application>\n" +
+                comments.replace(inApp.toString(), "") + "\n    </application>\n</manifest>\n",
+        )
         listOf("debug", "release").forEach { type ->
-            sourceSets.getByName(type).manifest.srcFile("src/androidAuto/AndroidManifest.xml")
-        }
-    }
-
-    // Hubs as their own tasks switch (gradle.properties → tileshell.hubTasks, default off): the
-    // MusicHubActivity declaration lives in its own manifest, merged only while the switch is on.
-    if (providers.gradleProperty("tileshell.hubTasks").orNull?.toBoolean() == true) {
-        listOf("debug", "release").forEach { type ->
-            sourceSets.getByName(type).manifest.srcFile("src/hubTasks/AndroidManifest.xml")
+            sourceSets.getByName(type).manifest.srcFile(combined)
         }
     }
 
