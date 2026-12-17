@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TileShell health hub with Health Connect (mockup)</title>
+<meta name="claude:search" content="Design mockup of a Windows Phone style Android launcher's health hub with Android Health Connect turned on. Phone frames show the connect flow, the today, walk, sleep and week panorama pages with watch data, Start tiles, and the states when Health Connect is missing or empty. Lumia panorama look: giant light titles, flat text, round-icon app bars, ends with a list of open design questions.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@200;300;400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--g:#1F9E57}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#050506;color:#f6f6f8;font:16px/1.55 'Selawik','Segoe UI','Noto Sans','Open Sans',system-ui,sans-serif;overflow-x:clip}
+a{color:#4fc486}
+header,section,footer{max-width:1240px;margin:0 auto;padding:0 20px}
+header{padding-top:56px;padding-bottom:16px}
+h1{font-weight:200;font-size:clamp(52px,9vw,104px);line-height:.95;letter-spacing:-.03em;margin:0 0 18px}
+h1 b{font-weight:200;color:var(--g)}
+.lede{max-width:68ch;color:#b9b9c2;font-size:17px;margin:0}
+.lede strong{color:#f6f6f8;font-weight:400}
+nav{display:flex;gap:22px;overflow-x:auto;padding:22px 0 6px;font-size:15px}
+nav a{color:#9a9aa4;text-decoration:none;flex:none}nav a:hover{color:#f6f6f8}
+h2{font-weight:200;font-size:clamp(36px,5vw,54px);letter-spacing:-.02em;line-height:1.05;margin:64px 0 6px}
+.sub{color:#9a9aa4;max-width:70ch;margin:0 0 22px}
+.strip{display:flex;gap:34px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 2px 26px}
+.cell{flex:none;width:380px;scroll-snap-align:start}
+.cap{margin:16px 6px 0;font-size:14px;line-height:1.5;color:#a7a7b1}
+.cap b{display:block;color:#f6f6f8;font-weight:400;font-size:16px;margin-bottom:2px}
+.cap i{font-style:normal;color:#4fc486}
+.pano .cell{width:360px;margin-right:-14px}
+.ctl{display:flex;gap:10px;margin:-6px 0 4px}
+.ctl button{font:inherit;font-size:14px;background:none;color:#cfcfd6;border:1.5px solid #3a3a42;width:44px;height:44px;border-radius:50%;cursor:pointer}
+.ctl button:focus-visible{outline:2px solid var(--g)}
+
+/* phone */
+.dev{width:380px;padding:10px;border-radius:44px;background:#151518;box-shadow:0 0 0 1px #26262c,0 30px 60px -30px #000}
+.ph{--bg:#0a0a0d;--fg:#f6f6f8;--dim:rgba(246,246,248,.56);--faint:rgba(246,246,248,.14);--bar:#1b1b20;--acc:#1F9E57;--acct:#3dbb76;
+  position:relative;width:360px;height:740px;overflow:hidden;border-radius:34px;background:var(--bg);color:var(--fg);font-size:15px;line-height:1.35}
+.ph.lt{--bg:#ece9e4;--fg:#14141a;--dim:rgba(20,20,26,.58);--faint:rgba(20,20,26,.13);--bar:#dcd8d1;--acct:#15814a}
+.sb{position:absolute;top:0;left:0;right:0;height:26px;display:flex;justify-content:space-between;align-items:center;padding:4px 22px 0;font-size:12px;font-weight:600;z-index:3}
+.sb span{display:flex;gap:5px;align-items:center}
+.ttl{position:absolute;top:18px;font-weight:200;font-size:96px;line-height:1;letter-spacing:-4px;white-space:nowrap;color:var(--fg)}
+.hd{position:absolute;top:130px;left:18px;font-size:34px;font-weight:300;line-height:1;white-space:nowrap}
+.pk{position:absolute;top:130px;left:334px;font-size:34px;font-weight:300;line-height:1;color:var(--dim);white-space:nowrap}
+.bd{position:absolute;top:184px;left:18px;width:304px;bottom:84px;overflow:hidden;
+  -webkit-mask:linear-gradient(#000 88%,transparent);mask:linear-gradient(#000 88%,transparent)}
+.bd.full{-webkit-mask:none;mask:none}
+.dim{color:var(--dim)}.acc{color:var(--acct)}.sm{font-size:12px}.xs{font-size:11px}
+.n{font-weight:200;line-height:1}
+.src{font-size:11.5px;color:var(--dim);display:flex;gap:5px;align-items:center}
+.src b{font-weight:400;color:var(--fg)}
+.row{display:flex;align-items:center;gap:14px}
+.sp{justify-content:space-between}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}
+.lab{font-size:20px;font-weight:300;margin:18px 0 4px}
+.flt{display:flex;gap:18px;font-size:17px;font-weight:300;color:var(--dim);margin-bottom:12px}
+.flt .on{color:var(--acct)}
+svg{display:block;overflow:visible}
+.ico{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.bar{position:absolute;left:0;right:0;bottom:0;height:84px;background:var(--bar);display:flex;justify-content:center;gap:12px;padding-top:9px}
+.bar .b{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--fg);display:grid;place-items:center}
+.bar .dots{position:absolute;right:0;top:4px;width:52px;height:40px;display:grid;place-items:center;font-weight:700;font-size:18px;letter-spacing:1px}
+.bar.lbl{height:104px}.bar .bw{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;width:56px;text-align:center}
+.nav{position:absolute;bottom:7px;left:50%;width:108px;height:4px;margin-left:-54px;border-radius:2px;background:var(--fg);opacity:.5}
+.hr{height:1px;background:var(--faint);margin:14px 0}
+.tog{flex:none;position:relative;width:44px;height:20px;border:2px solid var(--fg)}
+.tog::before{content:"";position:absolute;inset:3px 3px 3px 3px;background:transparent}
+.tog.on::before{background:var(--acc)}
+.tog::after{content:"";position:absolute;top:-6px;left:-3px;width:11px;height:28px;background:var(--fg)}
+.tog.on::after{left:auto;right:-3px}
+.sr{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0}
+.sr p{margin:0}
+.btn{display:block;text-align:center;padding:11px 0;font-size:15px;border:2px solid var(--fg)}
+.btn.fill{background:var(--acc);border-color:var(--acc);color:#fff}
+.zb{height:12px;background:var(--faint);position:relative}.zb i{position:absolute;left:0;top:0;bottom:0}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}
+.spl{display:grid;grid-template-columns:24px 44px minmax(0,1fr) 30px 34px;gap:8px;align-items:center;font-size:12.5px;padding:3px 0}
+.spl.h{font-size:10.5px;color:var(--dim);padding-bottom:4px}
+.spl .pb{height:8px;position:relative}.spl .pb i{position:absolute;left:0;top:0;bottom:0}
+.spl span:nth-child(4),.spl span:nth-child(5){text-align:right}
+.wo{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:1px 10px;padding:7px 0;border-bottom:1px solid var(--faint)}
+.wo .gi{grid-row:span 3;padding-top:2px}
+.wo .ti{font-size:17px;font-weight:300;line-height:1.15}
+.wo .big{font-size:17px;font-weight:200;text-align:right}
+.wo .ln{grid-column:2/4;font-size:12px;color:var(--dim)}
+.dm{width:100%;min-width:640px;border-collapse:collapse;font-size:14px;margin-top:10px}
+.dm th,.dm td{text-align:left;padding:9px 10px 9px 0;border-bottom:1px solid #222228;vertical-align:top}
+.dm th{font-weight:400;color:#9a9aa4;font-size:13px}
+.dm td:first-child{color:#f6f6f8}.dm td{color:#a7a7b1}.dm code{color:#4fc486;font:13px ui-monospace,Menlo,monospace}
+.dm .y{color:#4fc486}.dm .o{color:#55555e}
+/* start */
+.grid{position:absolute;top:28px;left:3px;right:3px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:68.4px;gap:3px;grid-auto-flow:dense}
+.t{position:relative;overflow:hidden;color:#fff;background:var(--c,#2B78E4)}
+.t .nm{position:absolute;left:7px;bottom:5px;font-size:11.5px;font-weight:400}
+.t .gl{position:absolute;inset:0;display:grid;place-items:center}
+.w2{grid-column:span 2;grid-row:span 2}.w4{grid-column:span 4;grid-row:span 2}
+/* android sheet */
+.hc{font-family:Roboto,'Google Sans','Noto Sans',system-ui,sans-serif;background:#141317;color:#e6e1e6}
+.hc .sw{width:44px;height:26px;border-radius:13px;background:#a8c7fa;position:relative;flex:none}
+.hc .sw::after{content:"";position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#062e6f}
+.hc .sw.off{background:none;border:2px solid #8e9099}.hc .sw.off::after{left:6px;right:auto;top:6px;width:16px;height:16px;background:#8e9099}
+.hc .it{display:flex;justify-content:space-between;align-items:center;padding:2px 0;font-size:14px}
+.hc .gh{font-size:13px;color:#a8c7fa;margin:10px 0 0}
+.hc .pill{border-radius:20px;padding:10px 22px;font-size:14px;font-weight:500}
+/* questions */
+.qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:4px 48px;margin:14px 0 0;padding:0;list-style:none}
+.qs li{padding:18px 0;border-top:1px solid #222228}
+.qs h3{font-weight:300;font-size:21px;line-height:1.25;margin:0 0 6px}
+.qs p{margin:0;color:#a7a7b1;font-size:15px}
+.qs p em{font-style:normal;color:#4fc486}
+footer{color:#6d6d76;font-size:13px;padding:40px 20px 60px}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style></head><body>
+
+<header>
+<h1>health, <b>connected</b></h1>
+<p class="lede">How TileShell's health hub would look with <strong>Android Health Connect</strong> turned on: watch steps, real sleep stages, heart rate, and <strong>every workout</strong> (walks, runs, rides, swims, hikes) with splits, pace, elevation and heart rate, all in the same panorama the hub already has. Nothing here is built; Health Connect needs Play Console declarations first, so this is for judging the design. One sample person on Wednesday 16 December, 4:12 pm, wearing a Pixel Watch (synced by Fitbit).</p>
+<nav class="scroll"><a href="#connect">connecting</a><a href="#hub">the hub, with a watch</a><a href="#detail">workouts in detail</a><a href="#start">on start</a><a href="#states">when it can't</a><a href="#questions">open questions</a></nav>
+</header>
+
+<section id="connect"><h2>connecting</h2><p class="sub">Off by default. One row in the hub's settings, our own plain explanation, then Android's permission screen, then a settings section that says what came from where.</p>
+<div class="strip" id="s1"></div></section>
+
+<section id="hub"><h2>the hub, with a watch</h2><p class="sub">The same panorama as today, with the walk page grown into <strong style="font-weight:400;color:#f6f6f8">workouts</strong> (today, workouts, sleep, air, week, month, apps), laid out in order so the title's parallax and the peeking headers read as one sweep. New data is marked only by a small source line such as "from pixel watch".</p>
+<div class="ctl"><button id="pv" aria-label="previous page">&#8249;</button><button id="nx" aria-label="next page">&#8250;</button></div>
+<div class="strip pano" id="s2"></div></section>
+
+<section id="detail"><h2>workouts, in detail</h2><p class="sub">Tapping a workout opens it inside the workouts page, as a walk does today. Shown here as whole pages, scrolled from top to bottom. Each block appears only when a source supplied its data; nothing is drawn empty.</p>
+<div class="strip" id="s5"></div>
+<h3 style="font-weight:300;font-size:24px;margin:30px 0 0">where each block comes from</h3>
+<p class="sub" style="margin:4px 0 0">Health Connect record types as remembered, to check against current docs before building. A dot means the sample source supplied it; a ring means it is usually missing for that kind of workout, so the block is left out.</p>
+<div class="scroll"><table class="dm" id="dm"></table></div></section>
+
+<section id="start"><h2>on start</h2><p class="sub">The health tile keeps its ring and walk button; with Health Connect it gains a heart line and last night's sleep. The back face takes turns as now (sleep until noon, then the last walk).</p>
+<div class="strip" id="s3"></div></section>
+
+<section id="states"><h2>when it can't</h2><p class="sub">Each state says one thing quietly at the top of the page and the hub carries on with the phone's own step counter and the screen-off sleep estimate, as it does today.</p>
+<div class="strip" id="s4"></div></section>
+
+<section id="questions"><h2>open design questions</h2><p class="sub">Decisions to make before asking Play for the permissions. A suggested answer follows each.</p>
+<ul class="qs" id="qs"></ul></section>
+
+<footer>Sample data throughout. Health Connect record names and what each watch or app writes per workout type are from memory, not checked against current documentation. Health Connect's permission screen is drawn from memory of Android 14 and is approximate. Map style suggests OpenStreetMap; no real map tiles are used.</footer>
+
+<script>
+{
+const I={
+ back:'<path d="M15 6l-6 6 6 6"/>',
+ settings:'<circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+ pin:'<circle cx="12" cy="9" r="4"/><line x1="12" y1="13" x2="12" y2="21"/>',
+ check:'<path d="M5 12l5 5 9-11"/>',
+ plus:'<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+ refresh:'<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/>',
+ heart:'<path d="M12 20s-7-4.5-7-9.5A3.5 3.5 0 0 1 12 7a3.5 3.5 0 0 1 7 3.5C19 15.5 12 20 12 20z"/>',
+ moon:'<path d="M19.5 14.5A7.8 7.8 0 1 1 9.5 4.5a6.2 6.2 0 0 0 10 10z"/>',
+ walk:'<circle cx="13.5" cy="4.5" r="1.8"/><path d="M10 21l2.5-6.5-2.5-2.5 1.2-4.2 3 3 3 1"/><path d="M11.2 7.8L8 10l-1 3.4"/><path d="M12.5 14.5L15.5 21"/>',
+ watch:'<rect x="7" y="7" width="10" height="10" rx="2.6"/><path d="M9 7l.7-4h4.6l.7 4M9 17l.7 4h4.6l.7-4"/>',
+ phone:'<rect x="7" y="3" width="10" height="18" rx="2"/><line x1="11" y1="18" x2="13" y2="18"/>',
+ scale:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8.5 9.5a5 5 0 0 1 7 0"/><line x1="12" y1="9.2" x2="13.3" y2="11.3"/>',
+ fire:'<path d="M12 21a6 6 0 0 1-6-6c0-4 3-5.5 4-9 2 1.5 3 3.5 3 5.5 1-1 1.5-2 1.5-3 2 1.5 3.5 4 3.5 6.5a6 6 0 0 1-6 6z"/>',
+ pulse:'<path d="M3 12h4l2-5 3 10 2-5h7"/>',
+ lock:'<rect x="5" y="11" width="14" height="10" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ store:'<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ weather:'<circle cx="8" cy="9" r="3.2"/><path d="M6.5 18h10.5a3.2 3.2 0 0 0 0-6.4 4.8 4.8 0 0 0-9.2-1"/>',
+ calendar:'<rect x="3" y="5" width="18" height="16" rx="1.5"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="8" y1="3" x2="8" y2="6"/><line x1="16" y1="3" x2="16" y2="6"/>',
+ call:'<path d="M21 16.5v2.6a1.9 1.9 0 0 1-2.1 1.9 18.8 18.8 0 0 1-8.2-2.9 18.5 18.5 0 0 1-5.7-5.7A18.8 18.8 0 0 1 2.1 4.1 1.9 1.9 0 0 1 4 2h2.6a1.9 1.9 0 0 1 1.9 1.6c.12.9.34 1.8.66 2.66a1.9 1.9 0 0 1-.43 2L7.5 9.6a15 15 0 0 0 5.7 5.7l1.36-1.22a1.9 1.9 0 0 1 2-.43c.86.32 1.76.54 2.67.66A1.9 1.9 0 0 1 21 16.5z"/>',
+ messages:'<path d="M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-4 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>',
+ mail:'<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3 7l9 6 9-6"/>',
+ camera:'<rect x="3" y="6.5" width="18" height="13.5" rx="1"/><path d="M8.4 6.5l1.4-2.5h4.4l1.4 2.5"/><circle cx="12" cy="13.2" r="3.4"/>',
+ music:'<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+ people:'<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 6a3 3 0 0 1 0 6M15 14a6 6 0 0 1 6 6"/>',
+ photos:'<rect x="3" y="5" width="18" height="14" rx="1.5"/><circle cx="8" cy="10" r="1.6"/><path d="M3 17l5-4 4 3 4-4 5 5"/>',
+ store2:'<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
+ run:'<circle cx="15" cy="4.5" r="1.8"/><path d="M8 11l3-3 4 1.5 2.5 3.5h3"/><path d="M14.5 9l-3 5 3.5 2.5-1.5 4.5"/><path d="M11.5 14l-2 3.5H5"/>',
+ cycle:'<circle cx="6" cy="16" r="3.8"/><circle cx="18" cy="16" r="3.8"/><path d="M6 16l4-7h6l2 7M10 9l3 7h5M8.5 6h3"/>',
+ swim:'<circle cx="16.5" cy="6" r="1.8"/><path d="M4 12.5l5-3 3 2.5 3-1.5"/><path d="M2 17c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/><path d="M2 21c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/>',
+ hike:'<path d="M2.5 20l6.5-11 4 6.5 3-4 5.5 8.5z"/><circle cx="17" cy="5" r="1.8"/>',
+ yoga:'<circle cx="12" cy="4.5" r="1.8"/><path d="M12 7.5v6.5M5 10l7 2 7-2M7.5 20.5L12 14l4.5 6.5"/>',
+ route:'<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/>',
+ wifi:'<path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r=".8"/>'
+};
+const ic=(k,s=18,c='currentColor',w=1.6)=>`<svg class="ico" width="${s}" height="${s}" viewBox="0 0 24 24" style="stroke:${c};stroke-width:${w}">${I[k]}</svg>`;
+const fmt=n=>n.toLocaleString('en-US');
+
+/* ---------- data (one person, Wed 16 Dec, 4:12 pm) ---------- */
+const HOURS=[0,0,0,0,0,0,180,5480,430,160,220,310,260,140,150,52,30,0,0,0,0,0,0,0];
+const HR_DAY=[62,60,59,58,57,57,56,56,57,58,57,56,58,61,72,128,134,96,82,78,76,75,80,84,79,77,75,74,79,86,81,76,74,72];
+const HR_WALK=[88,96,104,110,114,116,117,118,116,119,121,120,118,117,119,122,124,121,119,120,123,126,130,134,138,141,139,136,131,126,122,119,117,116,118,120,117,113,108,104,100,96];
+const SLEEP=[['l',20],['d',55],['l',30],['r',18],['l',40],['d',29],['l',35],['a',4],['r',28],['l',45],['r',30],['l',38],['a',7],['r',34],['l',30]];
+const STG={a:['awake','#E5645A',0],r:['rem','#6B3FD4',1],l:['light','#1399C6',2],d:['deep','#1452CC',3]};
+const WEEK=[['thu',6980],['fri',10240],['sat',12310],['sun',5140],['mon',9120],['tue',8860],['wed',7412]];
+const RHR=[61,61,60,61,60,60,60,59,60,59,59,59,58,59,58,58,58,59,58,57,58,58,58,57,58,58,58,58];
+const NIGHTS=[['thu',408],['fri',425],['sat',380,1],['sun',482],['mon',460],['tue',415],['wed',432]];
+const series=(a,n,amp,seed)=>Array.from({length:n},(_,i)=>{const t=i/(n-1)*(a.length-1),k=Math.floor(t),f=t-k,b=a[Math.min(k+1,a.length-1)];return a[k]*(1-f)+b*f+amp*(Math.sin(i*1.7+seed)*.6+Math.sin(i*.53+seed*2)*.4)});
+const mmss=sec=>{sec=Math.round(sec);const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),x=String(sec%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
+/* workouts: last 7 days */
+const WORKOUTS=[
+ ['walk','walk','today, 7:02 am','4.1 km','42:18 · 10:19 a km · ↑ 38 m','tileshell',1],
+ ['run','run','tue 15 dec, 6:20 am','10.2 km','55:48 · 5:21 a km · ↑ 84 m','pixel watch'],
+ ['swim','pool swim','mon 14 dec, 7:10 pm','1,500 m','34:50 · 60 laps of 25 m · 2:05 a 100 m','pixel watch'],
+ ['cycle','ride','sun 13 dec, 7:45 am','32.6 km','1:18:22 · 26.9 km/h · ↑ 312 m','samsung health'],
+ ['hike','hike','sat 12 dec, 8:30 am','11.8 km','3:24:10 · ↑ 642 m · ↓ 640 m','pixel watch'],
+ ['yoga','yoga','fri 11 dec, 6:40 pm','35 min','118 kcal · average 92 bpm','pixel watch']
+];
+const chart=o=>{const {v,w,h,lo,hi,col='var(--fg)',area,inv,yl,xl,bands,mk}=o,cl=x=>Math.max(lo,Math.min(hi,x)),Y=x=>inv?(cl(x)-lo)/(hi-lo)*h:h-(cl(x)-lo)/(hi-lo)*h,
+ d=v.map((x,i)=>`${i?'L':'M'}${(i/(v.length-1)*w).toFixed(1)} ${Y(x).toFixed(1)}`).join('');
+ return `<svg width="${w}" height="${h+15}">${(bands||[]).map(([a,b,c,op])=>{const y1=Math.min(Y(a),Y(b)),y2=Math.max(Y(a),Y(b));return y2-y1<.5?'':`<rect x="0" y="${y1}" width="${w}" height="${y2-y1}" fill="${c}" opacity="${op}"/>`}).join('')}${area?`<path d="${d}L${w} ${h}L0 ${h}Z" fill="${col}" opacity=".16"/>`:''}<path d="${d}" fill="none" stroke="${col}" stroke-width="1.6" stroke-linejoin="round"/>${mk?`<circle cx="${mk[0]/(v.length-1)*w}" cy="${Y(v[mk[0]])}" r="3" fill="${col}"/><text x="${mk[0]/(v.length-1)*w+6}" y="${Y(v[mk[0]])-4}" font-size="10" fill="var(--fg)">${mk[1]}</text>`:''}${yl?`<text x="${w}" y="9" font-size="9.5" fill="var(--dim)" text-anchor="end">${yl[0]}</text><text x="${w}" y="${h-3}" font-size="9.5" fill="var(--dim)" text-anchor="end">${yl[1]}</text>`:''}${(xl||[]).map((t,i,a)=>`<text x="${i/(a.length-1)*w}" y="${h+13}" font-size="9.5" fill="var(--dim)" text-anchor="${i===0?'start':i===a.length-1?'end':'middle'}">${t}</text>`).join('')}</svg>`};
+const ZB=[[95,133,'#E2A200',.13],[133,161,'#E5641E',.16],[161,200,'#D6262B',.2]];
+const zones=(z,mx)=>`<div style="margin-top:8px">${[['peak','#D6262B'],['cardio','#E5641E'],['fat burn','#E2A200'],['light','var(--dim)']].map(([a,c],i)=>`<div class="row" style="gap:10px;margin:3px 0"><span class="sm" style="width:58px">${a}</span><div class="zb" style="flex:1;height:10px"><i style="width:${z[i]/mx*100}%;background:${c}"></i></div><span class="sm dim" style="width:46px;text-align:right">${z[i]?z[i]+' min':'—'}</span></div>`).join('')}</div>`;
+const splits=(rows,cols,legend)=>{const full=rows.filter(r=>!r[5]),f=Math.min(...full.map(r=>r[1])),sl=Math.max(...full.map(r=>r[1])),bmn=Math.min(...full.map(r=>r[2])),bmx=Math.max(...full.map(r=>r[2])),W=b=>Math.max(8,Math.min(100,30+70*(b-bmn)/((bmx-bmn)||1)));
+ return `<div class="spl h"><span>${cols[0]}</span><span>${cols[1]}</span><span>${cols[2]}</span><span>${cols[3]}</span><span>${cols[4]}</span></div>${rows.map(([k,t,bar,hr,el,part,disp])=>`<div class="spl"><span class="dim">${k}</span><span>${disp||mmss(t)}</span><div class="pb"><i style="width:${W(bar)}%;background:${part?'var(--faint)':t===f?'var(--acc)':t===sl?'#E5641E':'var(--dim)'};opacity:${part||t===f||t===sl?1:.55}"></i></div><span class="dim">${hr}</span><span class="dim">${el>0?'+':''}${el}</span></div>`).join('')}<p class="xs dim" style="margin:5px 0 0">${legend}</p>`};
+const fig=(a,u,l)=>`<div><div><span class="n" style="font-size:25px">${a}</span> <span class="xs dim">${u}</span></div><div class="xs dim">${l}</div></div>`;
+const blk=(t,k,sname)=>`<div class="row sp" style="margin:22px 0 4px"><span class="lab" style="margin:0">${t}</span>${k?src(k,sname):''}</div>`;
+
+/* ---------- small charts ---------- */
+const ring=(pct,sz,sw,col,track,inner='')=>{const r=(sz-sw)/2,c=2*Math.PI*r;return `<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="${track}" stroke-width="${sw}"/><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-dasharray="${c*pct} ${c}" transform="rotate(-90 ${sz/2} ${sz/2})"/>${inner}</svg>`};
+const hourBars=(w,h,col,dimc,hi=[7,8])=>{const m=Math.max(...HOURS),bw=w/24;return `<svg width="${w}" height="${h+14}">${HOURS.map((v,i)=>{const bh=v?Math.max(2,v/m*h):1;return `<rect x="${i*bw+1}" y="${h-bh}" width="${bw-2}" height="${bh}" fill="${hi.includes(i)?col:dimc}"/>`}).join('')}${['12a','6a','12p','6p'].map((t,i)=>`<text x="${i*6*bw}" y="${h+12}" font-size="9.5" fill="var(--dim)">${t}</text>`).join('')}</svg>`};
+const path=(vals,w,h,lo,hi,n)=>vals.map((v,i)=>`${i?'L':'M'}${(i/((n||vals.length)-1)*w).toFixed(1)} ${(h-(v-lo)/(hi-lo)*h).toFixed(1)}`).join(' ');
+const hrDay=(w,h)=>{const lo=50,hi=140,p=path(HR_DAY,w,h,lo,hi,48),x=(33/47)*w,y=h-(72-lo)/(hi-lo)*h,ry=h-(58-lo)/(hi-lo)*h;
+ return `<svg width="${w}" height="${h+14}"><line x1="0" x2="${w}" y1="${ry}" y2="${ry}" stroke="var(--faint)" stroke-dasharray="2 3"/><text x="${w}" y="${ry-4}" font-size="9.5" fill="var(--dim)" text-anchor="end">resting 58</text><path d="${p}" fill="none" stroke="#E5645A" stroke-width="1.6" stroke-linejoin="round"/><circle cx="${x}" cy="${y}" r="3" fill="#E5645A"/>${['12a','6a','12p','6p'].map((t,i)=>`<text x="${i*w/4}" y="${h+12}" font-size="9.5" fill="var(--dim)">${t}</text>`).join('')}</svg>`};
+const hypno=(w,h)=>{const tot=443,lane=h/4;let t=0;const out=SLEEP.map(([s,m])=>{const x=t/tot*w,bw=m/tot*w,y=STG[s][2]*lane;t+=m;return `<rect x="${x}" y="${y+2}" width="${Math.max(bw-.5,1)}" height="${lane-4}" fill="${STG[s][1]}"/>`}).join('');
+ return `<svg width="${w}" height="${h+16}">${[0,1,2,3].map(i=>`<line x1="0" x2="${w}" y1="${i*lane+lane/2}" y2="${i*lane+lane/2}" stroke="var(--faint)"/>`).join('')}${out}${['12a','2a','4a'].map((s,i)=>`<text x="${(42+i*120)/tot*w}" y="${h+13}" font-size="9.5" fill="var(--dim)">${s}</text>`).join('')}<text x="${w}" y="${h+13}" font-size="9.5" fill="var(--dim)" text-anchor="end">6:41</text></svg>`};
+const walkHr=(w,h)=>{const lo=80,hi=160,y=v=>h-(v-lo)/(hi-lo)*h,bands=[[95,'#E2A200',.13],[133,'#E5641E',.16],[161,'#D6262B',.2]];
+ return `<svg width="${w}" height="${h+14}">${bands.map(([v,c,o],i)=>{const top=Math.min(i<2?bands[i+1][0]:hi,hi),bot=Math.min(v,hi);return bot>=top?'':`<rect x="0" y="${y(top)}" width="${w}" height="${y(bot)-y(top)}" fill="${c}" opacity="${o}"/>`}).join('')}<path d="${path(HR_WALK,w,h,lo,hi)}" fill="none" stroke="var(--fg)" stroke-width="1.6" stroke-linejoin="round"/><circle cx="${25/41*w}" cy="${y(141)}" r="3" fill="var(--fg)"/><text x="${25/41*w+6}" y="${y(141)-3}" font-size="10" fill="var(--fg)">141</text>${['0','10','20','30','40 min'].map((s,i)=>`<text x="${i*10/42*w}" y="${h+12}" font-size="9.5" fill="var(--dim)">${s}</text>`).join('')}</svg>`};
+const weekBars=(w,h,col,dimc)=>{const m=13000,bw=w/7,gy=h-8000/m*h;return `<svg width="${w}" height="${h+16}">${WEEK.map(([d,v],i)=>{const bh=v/m*h;return `<rect x="${i*bw+4}" y="${h-bh}" width="${bw-8}" height="${bh}" fill="${v>=8000?col:dimc}"/><text x="${i*bw+bw/2}" y="${h+13}" font-size="10" fill="var(--dim)" text-anchor="middle">${d}</text>`}).join('')}<line x1="0" x2="${w}" y1="${gy}" y2="${gy}" stroke="var(--fg)" stroke-dasharray="3 3" opacity=".55"/></svg>`};
+const spark=(vals,w,h,lo,hi,col,dots)=>`<svg width="${w}" height="${h}"><path d="${path(vals,w,h,lo,hi)}" fill="none" stroke="${col}" stroke-width="1.6" stroke-linejoin="round"/>${dots?vals.map((v,i)=>`<circle cx="${i/(vals.length-1)*w}" cy="${h-(v-lo)/(hi-lo)*h}" r="2.4" fill="${col}"/>`).join(''):''}</svg>`;
+const map=(w,h,op=1)=>`<svg width="${w}" height="${h}" style="opacity:${op}"><rect width="${w}" height="${h}" fill="#141619"/><path d="M0 ${h*.72}C${w*.3} ${h*.6} ${w*.55} ${h*.95} ${w} ${h*.8}L${w} ${h}L0 ${h}Z" fill="#122033"/><path d="M${w*.55} 0h${w*.3}v${h*.42}h-${w*.3}Z" fill="#15261b"/>${[[0,.3,1,.25],[0,.55,1,.5],[.22,0,.28,1],[.5,0,.47,1],[.78,0,.82,.75],[0,.12,.55,.1]].map(([a,b,c,d],i)=>`<line x1="${a*w}" y1="${b*h}" x2="${c*w}" y2="${d*h}" stroke="#262a30" stroke-width="${i<2?5:3}"/>`).join('')}<path d="M${w*.24} ${h*.62}L${w*.25} ${h*.3}L${w*.48} ${h*.27}L${w*.55} ${h*.1}L${w*.8} ${h*.12}L${w*.8} ${h*.4}L${w*.48} ${h*.48}L${w*.32} ${h*.53}" fill="none" stroke="#1F9E57" stroke-width="3" stroke-linejoin="round"/>${[[.25,.4],[.5,.24],[.8,.25],[.6,.46]].map(([x,y])=>`<circle cx="${x*w}" cy="${y*h}" r="2.3" fill="#fff"/>`).join('')}<circle cx="${w*.24}" cy="${h*.62}" r="4.5" fill="#1F9E57" stroke="#fff" stroke-width="1.5"/><circle cx="${w*.32}" cy="${h*.53}" r="4.5" fill="#D6262B" stroke="#fff" stroke-width="1.5"/><text x="${w-4}" y="${h-4}" font-size="7.5" fill="#666a70" text-anchor="end">© openstreetmap contributors</text></svg>`;
+
+/* ---------- frame pieces ---------- */
+const sb=(lt)=>`<div class="sb"><span>4:12</span><span>${ic('wifi',13)}<svg width="16" height="11"><rect x=".5" y=".5" width="13" height="10" rx="2" fill="none" stroke="currentColor"/><rect x="2" y="2" width="8" height="7" fill="currentColor"/></svg></span></div>`;
+const bar=(btns,labels)=>`<div class="bar${labels?' lbl':''}">${btns.map(([k,l])=>labels?`<div class="bw"><div class="b">${ic(k,18)}</div>${l}</div>`:`<div class="b">${ic(k,18)}</div>`).join('')}<div class="dots">···</div></div><div class="nav"></div>`;
+const HUBBAR=[['back','back'],['settings','settings'],['pin','pin to start']];
+const phone=(inner,cls='',h)=>`<div class="dev"><div class="ph ${cls}"${h?` style="height:${h}px"`:''}>${sb()}${inner}</div></div>`;
+const pano=o=>phone([
+ `<div class="ttl" style="left:${18-o.p*44}px">${o.title||'health'}</div>`,
+ `<div class="hd">${o.head}</div>`,
+ o.next?`<div class="pk">${o.next}</div>`:'',
+ `<div class="bd ${o.full?'full':''}">${o.body}</div>`,
+ bar(o.bar||HUBBAR,o.labels)
+].join(''),o.lt?'lt':'',o.h);
+const settings=(body,btns)=>phone([
+ `<div style="position:absolute;top:44px;left:18px;font-size:13px;font-weight:600;letter-spacing:1px">HEALTH</div>`,
+ `<div style="position:absolute;top:58px;left:15px;font-size:56px;font-weight:300;line-height:1.2">settings</div>`,
+ `<div class="bd" style="top:142px">${body}</div>`,
+ bar(btns||[['back','back']])
+].join(''));
+const cell=(frame,title,text)=>`<div class="cell">${frame}<div class="cap"><b>${title}</b>${text}</div></div>`;
+const src=(k,t)=>`<div class="src">${ic(k,12)}from <b>${t}</b></div>`;
+const tog=on=>`<span class="tog${on?' on':''}"></span>`;
+const sr=(t,s,right)=>`<div class="sr"><div><p>${t}</p>${s?`<p class="sm dim">${s}</p>`:''}</div>${right||''}</div>`;
+
+/* ---------- 1. connect ---------- */
+const s1Settings=settings([
+ `<div class="sm dim" style="margin-bottom:4px">data from other apps</div>`,
+ `<p style="margin:0">health connect</p>`,
+ `<p class="sm dim" style="margin:2px 0 8px">off · read steps, sleep, heart rate and every workout from your watch and other health apps, and share your tileshell walks with them.</p>`,
+ `<p class="acc" style="margin:0 0 4px">connect ›</p>`,
+ `<div class="hr"></div>`,
+ sr('daily goal','8,000 steps',`<span class="acc" style="font-size:24px">− &nbsp;+</span>`),
+ sr('height, for the distance estimate','175 cm',`<span class="acc" style="font-size:24px">− &nbsp;+</span>`),
+ sr('weight, for the calorie estimate','72 kg',`<span class="acc" style="font-size:24px">− &nbsp;+</span>`),
+ sr('bedtime reminder','off',tog(false)),
+ sr('end a walk by itself','after 5 min without a step'),
+ sr('record the route','uses GPS while a walk runs',tog(true))
+].join(''));
+
+const s1Explain=phone([
+ `<div style="position:absolute;top:44px;left:18px;font-size:13px;font-weight:600;letter-spacing:1px">HEALTH CONNECT</div>`,
+ `<div style="position:absolute;top:58px;left:15px;font-size:56px;font-weight:300;line-height:1.2">connect</div>`,
+ `<div class="bd full" style="top:142px;bottom:24px">`,
+ `<p style="margin:0 0 8px;font-size:14px;line-height:1.3">health connect is android's shared store for health data. with it, what your watch and other apps record shows up in the health hub.</p>`,
+ `<div class="sm dim">tileshell reads</div>`,
+ [['pulse','steps','to count the steps your watch saw too'],['moon','sleep','with its stages, in place of the screen-off estimate'],['heart','heart rate','resting, through the day and in workouts'],['run','workouts of every type','walk, run, ride, swim, hike and more, with distance, speed, elevation, laps and calories'],['route','routes','the map of a workout, read only when you open it']].map(([k,a,b])=>`<div class="row" style="gap:12px;padding:3px 0;align-items:flex-start;line-height:1.25"><span style="margin-top:1px">${ic(k,20)}</span><div><div>${a}</div><div class="sm dim">${b}</div></div></div>`).join(''),
+ `<div class="sm dim" style="margin-top:8px">tileshell writes</div>`,
+ `<div class="row" style="gap:12px;padding:3px 0;align-items:flex-start;line-height:1.25"><span>${ic('walk',20,'var(--acct)')}</span><div><div>your walks</div><div class="sm dim">as exercise sessions with their route, so fitbit or samsung health can see them</div></div></div>`,
+ `<p class="xs dim" style="margin:6px 0 0;line-height:1.3">it all stays on this phone. nothing is sent to tileshell or anyone else, and backups leave it out. you choose each kind on the next screen.</p>`,
+ `<div style="position:absolute;left:0;right:0;bottom:2px"><span class="btn fill">continue</span><p class="dim" style="text-align:center;margin:8px 0 0">not now</p></div>`,
+ `</div>`
+].join(''));
+
+const s1Sheet=`<div class="dev"><div class="ph hc">${sb()}<div style="position:absolute;inset:34px 20px 0">
+ <div style="display:flex;justify-content:center;margin:2px 0 8px"><div style="width:42px;height:42px;background:#1F9E57;border-radius:12px;display:grid;place-items:center;color:#fff">${ic('heart',22,'#fff')}</div></div>
+ <div style="font-size:19px;text-align:center;line-height:1.25">Allow TileShell to access Health Connect?</div>
+ <div style="font-size:12.5px;color:#c4c6d0;text-align:center;margin:6px 4px 2px">Choose data you want TileShell to read or write to Health Connect</div>
+ <div class="it"><span>Allow all</span><span class="sw"></span></div>
+ <div class="gh">Allow TileShell to read</div>
+ ${['Steps','Sleep','Heart rate','Exercise','Exercise routes','Distance','Speed','Elevation gained','Total calories burned','Steps cadence'].map(t=>`<div class="it"><span>${t}</span><span class="sw"></span></div>`).join('')}
+ <div class="gh">Allow TileShell to write</div>
+ ${['Exercise','Exercise routes','Distance'].map(t=>`<div class="it"><span>${t}</span><span class="sw"></span></div>`).join('')}
+ <div style="position:absolute;left:0;right:0;bottom:22px;display:flex;justify-content:space-between"><span class="pill" style="border:1px solid #8e9099;color:#a8c7fa">Cancel</span><span class="pill" style="background:#a8c7fa;color:#062e6f">Allow</span></div>
+</div></div></div>`;
+
+const s1Connected=settings([
+ `<div class="sm dim">data from other apps</div>`,
+ `<div class="row sp" style="margin:2px 0 2px"><p style="margin:0">health connect</p><span class="acc sm">${ic('check',14,'var(--acct)')}</span></div>`,
+ `<p class="sm dim" style="margin:0 0 4px">connected · read 2 minutes ago</p>`,
+ `<p class="sm" style="margin:0 0 12px"><span class="acc">open health connect ›</span> &nbsp; <span style="color:#E5645A">disconnect</span></p>`,
+ sr('steps','combined by health connect: fitbit first, then this phone ›',tog(true)),sr('sleep','',tog(true)),sr('heart rate','',tog(true)),
+ sr('workouts','every type, with distance, speed, elevation, laps, calories',tog(true)),
+ sr('routes of other apps\' workouts','read when you open a workout',tog(true)),
+ sr('save my walks','as exercise with route · <span class="acc">send older walks ›</span>',tog(true)),
+ `<div class="sm dim" style="margin-top:10px">found in health connect</div>`,
+ [['watch','fitbit · pixel watch 2','steps, sleep, heart rate, runs, swims, hikes, yoga'],['cycle','samsung health','steps, rides'],['walk','tileshell','your walks, 14 so far']].map(([k,a,b])=>`<div class="row" style="gap:12px;padding:4px 0"><span class="dim">${ic(k,18)}</span><div><div>${a}</div><div class="xs dim">${b}</div></div></div>`).join('')
+].join(''));
+
+document.getElementById('s1').innerHTML=[
+ cell(s1Settings,'1 · the row in settings','Health Connect gets its own small group at the top of the hub\'s settings page, above the existing goal, height and weight rows. Off until the owner taps <i>connect</i>.'),
+ cell(s1Explain,'2 · our explanation first','TileShell\'s own page, in the hub\'s style, says what is read (now including workouts of every type, with distance, speed, elevation, laps, calories and routes) and written, and that it stays on the phone. <i>continue</i> opens Android\'s sheet; <i>not now</i> goes back and changes nothing.'),
+ cell(s1Sheet,'3 · android\'s permission screen','Drawn approximately, with the extra workout types (distance, speed, elevation gained, calories, steps cadence, routes). On Android 14 reading another app\'s route may still need a per-workout consent. On Android 14 and later this is part of the system; on 9 to 13 it is the Health Connect app. The owner can switch off any type here and TileShell works with what is left.'),
+ cell(s1Connected,'4 · connected','One Lumia switch per kind of data, matching what Android granted: steps (combined by Health Connect, with its priority list one tap away), sleep, heart rate, workouts of every type, other apps\' routes, and saving TileShell walks (with a one-time "send older walks"). Below, which apps wrote what. Weight is not read in this version.')
+].join('');
+
+/* ---------- 2. hub ---------- */
+const today=lt=>pano({p:0,head:'today',next:'workouts',lt,body:[
+ `<div class="row" style="gap:18px">`,
+ ring(.927,116,7,'var(--acc)','var(--faint)',`<text x="58" y="58" text-anchor="middle" font-size="26" font-weight="200" fill="var(--fg)">7,412</text><text x="58" y="76" text-anchor="middle" font-size="11" fill="var(--dim)">of 8,000 steps</text>`),
+ `<div><div class="sm dim">most active hour</div><div class="n" style="font-size:30px;margin:2px 0">7 am</div><div class="sm dim">5,480 steps</div><div style="margin-top:10px">${src('watch','pixel watch')}<div class="xs dim" style="margin-top:2px">phone counted 6,880</div></div></div></div>`,
+ `<div class="g2" style="margin-top:18px">`,
+ [['58','bpm','resting heart rate','watch'],['72','bpm','latest, 4:08 pm','watch'],['46','min','active minutes','watch'],['1,842','kcal','calories, 412 active','watch']].map(([a,u,b])=>`<div><div><span class="n" style="font-size:36px">${a}</span> <span class="sm dim">${u}</span></div><div class="sm dim">${b}</div></div>`).join(''),
+ `</div>`,
+ `<div class="row sp" style="margin:16px 0 6px"><span class="sm">heart rate today</span>${src('watch','pixel watch')}</div>`,
+ hrDay(304,46),
+ `<div class="sm" style="margin:14px 0 6px">steps by hour <span class="dim">· walk in green</span></div>`,
+ hourBars(304,38,'var(--acc)','var(--dim)')
+].join('')});
+
+const workouts=pano({p:1,head:'workouts',next:'sleep',body:[
+ `<div class="flt" style="gap:15px"><span class="on">all</span><span>walk</span><span>run</span><span>cycle</span><span>swim</span><span>other</span></div>`,
+ `<div class="row sp" style="align-items:baseline;margin-bottom:2px"><span class="n" style="font-size:30px">7h 10m</span><span class="sm dim">6 workouts · 60.2 km · 7 days</span></div>`,
+ WORKOUTS.map(([k,t,when,big,line,from,own])=>`<div class="wo"><span class="gi">${ic(k,22,own?'var(--acct)':'currentColor')}</span><span class="ti">${t}</span><span class="big">${big}</span><span class="ln">${line}</span><span class="ln" style="display:flex;gap:5px;align-items:center">${when} · ${ic(own?'walk':from==='samsung health'?'phone':'watch',11)}<b style="font-weight:400;color:var(--fg)">${from}</b>${own?` ${ic('check',11,'var(--acct)')}`:''}</span></div>`).join('')
+].join('')});
+
+const sleep=pano({p:2,head:'sleep',next:'air',body:[
+ `<div class="flt"><span class="on">last night</span><span>this week</span></div>`,
+ `<div class="n" style="font-size:52px">7h 12m</div>`,
+ `<div class="sm dim" style="margin:6px 0 4px">asleep 11:18 pm to 6:41 am · 7h 23m in bed</div>`,
+ src('watch','pixel watch'),
+ `<div class="row" style="gap:0;margin-top:14px;align-items:flex-start"><div style="width:44px;padding-top:1px">${['awake','rem','light','deep'].map(s=>`<div class="xs dim" style="height:${72/4}px;line-height:${72/4}px">${s}</div>`).join('')}</div>${hypno(260,72)}</div>`,
+ `<div style="margin-top:14px">`,
+ [['deep','#1452CC','1h 24m',84],['rem','#6B3FD4','1h 50m',110],['light','#1399C6','3h 58m',238],['awake','#E5645A','11m',11]].map(([a,c,t,m])=>`<div class="row" style="gap:10px;margin:6px 0"><span class="sm" style="width:46px">${a}</span><div class="zb" style="flex:1;height:10px"><i style="width:${m/238*100}%;background:${c}"></i></div><span class="sm" style="width:52px;text-align:right">${t}</span><span class="xs dim" style="width:28px;text-align:right">${Math.round(m/432*100)}%</span></div>`).join(''),
+ `</div>`,
+ `<div class="row sp" style="margin:16px 0 4px"><span class="sm">resting heart rate in sleep</span><span><span class="n" style="font-size:22px">54</span> <span class="xs dim">bpm</span></span></div>`,
+ `<div class="hr"></div>`,
+ `<p class="sm dim" style="margin:0">estimate from screen-off: 7h 35m, 11:02 pm to 6:37 am. used on nights the watch has no sleep, marked "estimate".</p>`,
+ `<p class="sm dim" style="margin:8px 0 0">next alarm 6:45 am</p>`
+].join('')});
+
+const week=pano({p:4,head:'week',next:'month',body:[
+ `<div class="flt"><span class="on">last 7 days</span><span>the 7 before</span></div>`,
+ `<div class="row sp"><span><span class="n" style="font-size:34px">8,580</span> <span class="sm dim">steps a day</span></span><span class="sm dim">4 days at goal</span></div>`,
+ weekBars(304,66,'var(--acc)','var(--faint)'),
+ `<div class="row sp" style="margin-top:18px"><span class="lab" style="margin:0">resting heart rate</span>${src('watch','pixel watch')}</div>`,
+ `<div class="row sp" style="align-items:flex-end;margin:2px 0 6px"><span><span class="n" style="font-size:34px">58</span> <span class="sm dim">bpm</span></span><span class="sm dim">61 four weeks ago</span></div>`,
+ spark(RHR,304,40,55,63,'#E5645A',false),
+ `<div class="row sp xs dim" style="margin-top:4px"><span>18 nov</span><span>today</span></div>`
+].join('')});
+
+const air=pano({p:3,head:'air',next:'week',body:[
+ `<div class="n" style="font-size:52px">42</div><div class="sm dim" style="margin:6px 0 2px">air quality · good</div><div class="sm dim">uv 2 now · peak 4 at 1 pm</div>`,
+ `<div class="sm" style="margin:16px 0 4px">best hour for a walk</div><div class="n" style="font-size:30px">5 pm</div>`,
+ `<p class="sm dim" style="margin:18px 0 0">unchanged by health connect, shown so the sweep is complete.</p>`
+].join('')});
+
+const hubCells=[
+ cell(today(false),'today','Watch steps lead, with the phone\'s own count one line under it. Resting and latest heart rate, active minutes and calories come from the watch\'s source. The heart line through the day shows today\'s walk peak; the hourly bars keep today\'s look.'),
+ cell(workouts,'workouts','The walk page becomes workouts: every session in Health Connect, of any type, newest first, with flat text filters (all, walk, run, cycle, swim, other). Each row: type glyph, date, the one figure that matters most, a short line, and the source. TileShell\'s own walks are written back to Health Connect as sessions, but read records from TileShell are skipped, so each walk is listed once (a small green check marks it as also in Health Connect). Tap a row for its detail page.'),
+ cell(sleep,'sleep','Real sleep sessions with stages replace the screen-off estimate as the headline. The estimate stays, labelled, as a quiet line and as the fallback on nights with no watch.'),
+ cell(air,'air','Untouched; here only to keep the order of the panorama.'),
+ cell(week,'week','Steps keep their bars and goal line; resting heart rate joins beneath as a thin line with its source named. Month gets the same two rows over 30 days. (Weight from Health Connect is left for a later release.)'),
+ cell(today(true),'today, light theme','The same page on the light background (#ece9e4). Accent text darkens a little so the green stays readable.')
+];
+document.getElementById('s2').innerHTML=hubCells.join('');
+
+/* ---------- 2b. workout details ---------- */
+const mx=v=>{let i=0;v.forEach((x,j)=>{if(x>v[i])i=j});return i};
+const head=(k,t,when,ownc)=>`<p class="acc" style="margin:0 0 6px">‹ workouts</p><div class="row" style="gap:10px">${ic(k,22,ownc||'currentColor')}<span style="font-size:20px;font-weight:300">${t}</span><span class="sm dim">${when}</span></div>`;
+
+const wHR=HR_WALK, wPace=series([10.7,9.8,10.0,9.55,10.2],41,.18,1), wEl=series([556,560,574,568,560,556,558],41,.6,2), wCad=series([112,126,128,130,124,129,134,126,116],42,2.2,3);
+const walkD=pano({p:1,head:'workouts',next:'sleep',full:1,h:1700,body:[
+ head('walk','walk','this morning, 7:02 am','var(--acct)'),
+ `<div class="n" style="font-size:56px;margin:8px 0 4px">42:18</div>`,
+ `<div class="sm dim">4.10 km · moving 41:05 · 5,320 steps</div>`,
+ `<div class="src" style="margin:6px 0 10px;display:block"><span style="display:inline-block;vertical-align:-2px">${ic('check',12,'var(--acct)')}</span> recorded by <b>tileshell</b>, saved to <b>health connect</b> with route</div>`,
+ map(304,120,.8),
+ `<div class="g3" style="margin-top:16px">${[fig('4.10','km','distance'),fig('41:05','','moving time'),fig('10:01','/km','average pace'),fig('9:33','/km','fastest km'),fig('5.8','km/h','average speed'),fig('7.1','km/h','top speed'),fig('↑ 38','m','ascent'),fig('↓ 36','m','descent'),fig('126','spm','cadence'),fig('5,320','','steps'),fig('214','kcal','calories'),fig('118','bpm','heart rate')].join('')}</div>`,
+ blk('splits','walk','tileshell'),
+ splits([['1',642,642,108,4],['2',588,588,119,14],['3',601,601,124,-12],['4',573,573,121,-6],['0.1',61,610,116,2,1]],['km','time','pace','bpm','m'],'moving time per km · longer bar = slower · green fastest, orange slowest'),
+ blk('pace',0),`<div class="sm dim" style="margin-bottom:6px">average 10:01 a km · best stretch 9:12</div>`,
+ chart({v:wPace,w:304,h:64,lo:9,hi:11.5,inv:1,col:'var(--acct)',yl:['9:00','11:30'],xl:['0','1','2','3','4 km']}),
+ blk('elevation',0),`<div class="sm dim" style="margin-bottom:6px">↑ 38 m · ↓ 36 m · highest 575 m</div>`,
+ chart({v:wEl,w:304,h:56,lo:548,hi:580,area:1,yl:['580 m','550 m'],xl:['0','1','2','3','4 km']}),
+ blk('heart rate','watch','pixel watch'),
+ `<div class="row" style="gap:22px;margin:0 0 6px"><div><span class="n" style="font-size:30px">118</span> <span class="sm dim">average</span></div><div><span class="n" style="font-size:30px">141</span> <span class="sm dim">highest</span></div></div>`,
+ chart({v:wHR,w:304,h:56,lo:80,hi:160,bands:ZB,mk:[mx(wHR),'141'],xl:['0','10','20','30','42 min']}),
+ zones([0,8,27,7],27),
+ blk('cadence','watch','pixel watch'),`<div class="sm dim" style="margin-bottom:6px">126 steps a minute · highest 138</div>`,
+ chart({v:wCad,w:304,h:50,lo:95,hi:145,col:'#1399C6',yl:['145','95'],xl:['0','10','20','30','42 min']})
+].join('')});
+
+const rHR=series([118,138,146,150,153,162,155,156,158,161,176,150],56,2.2,1), rPace=series([5.57,5.37,5.3,5.42,5.68,5.32,5.23,5.33,5.2,4.97,6.08],61,.07,4), rEl=series([560,566,569,565,577,615,593,575,579,567,562,563],61,.8,5), rCad=series([158,166,168,167,162,169,170,169,171,178,160],61,1.5,6);
+const runD=pano({p:1,head:'workouts',next:'sleep',full:1,h:1865,body:[
+ head('run','run','tue 15 dec, 6:20 am'),
+ `<div class="n" style="font-size:56px;margin:8px 0 4px">55:48</div>`,
+ `<div class="sm dim">10.2 km · moving 54:36 · 9,180 steps</div>`,
+ `<div style="margin:6px 0 10px">${src('watch','pixel watch')}</div>`,
+ map(304,120,.8),
+ `<div class="g3" style="margin-top:16px">${[fig('10.2','km','distance'),fig('54:36','','moving time'),fig('5:21','/km','average pace'),fig('4:58','/km','fastest km'),fig('11.2','km/h','average speed'),fig('15.8','km/h','top speed'),fig('↑ 84','m','ascent'),fig('↓ 81','m','descent'),fig('168','spm','cadence'),fig('152','bpm','heart rate'),fig('176','bpm','highest'),fig('742','kcal','calories')].join('')}</div>`,
+ blk('splits','watch','pixel watch'),
+ splits([['1',334,334,138,6],['2',322,322,146,3],['3',318,318,150,-4],['4',325,325,153,12],['5',341,341,161,38],['6',319,319,155,-22],['7',314,314,156,-18],['8',320,320,158,4],['9',312,312,160,-12],['10',298,298,169,-5],['0.2',73,365,158,1,1]],['km','time','pace','bpm','m'],'km 5 is the hill (+38 m) · longer bar = slower · green fastest, orange slowest'),
+ blk('pace',0),`<div class="sm dim" style="margin-bottom:6px">average 5:21 a km · negative split, second half 1:14 faster</div>`,
+ chart({v:rPace,w:304,h:64,lo:4.6,hi:6.3,inv:1,col:'var(--acct)',yl:['4:36','6:18'],xl:['0','2','4','6','8','10 km']}),
+ blk('elevation',0),`<div class="sm dim" style="margin-bottom:6px">↑ 84 m · ↓ 81 m · highest 617 m</div>`,
+ chart({v:rEl,w:304,h:56,lo:550,hi:625,area:1,yl:['620 m','550 m'],xl:['0','2','4','6','8','10 km']}),
+ blk('heart rate',0),
+ `<div class="row" style="gap:22px;margin:0 0 6px"><div><span class="n" style="font-size:30px">152</span> <span class="sm dim">average</span></div><div><span class="n" style="font-size:30px">176</span> <span class="sm dim">highest</span></div></div>`,
+ chart({v:rHR,w:304,h:60,lo:100,hi:185,bands:ZB,mk:[mx(rHR),'176'],xl:['0','10','20','30','40','55 min']}),
+ zones([4,31,17,3],31),
+ blk('cadence',0),`<div class="sm dim" style="margin-bottom:6px">168 steps a minute · highest 182</div>`,
+ chart({v:rCad,w:304,h:50,lo:140,hi:190,col:'#1399C6',yl:['190','140'],xl:['0','2','4','6','8','10 km']})
+].join('')});
+
+const cHR=series([110,128,141,166,124,133,136,138,131,120],78,3,2), cSp=series([18,27.2,23.4,14,31,38,27.5,26.1,25.6,30.9,22],80,2.5,7), cEl=series([560,575,620,690,712,650,590,600,620,640,600,575,562],80,1.5,8);
+const rideD=pano({p:1,head:'workouts',next:'sleep',full:1,h:1570,body:[
+ head('cycle','ride','sun 13 dec, 7:45 am'),
+ `<div class="n" style="font-size:56px;margin:8px 0 4px">1:18:22</div>`,
+ `<div class="sm dim">32.6 km · moving 1:12:40</div>`,
+ `<div style="margin:6px 0 10px">${src('phone','samsung health')}</div>`,
+ map(304,120,.8),
+ `<div class="g3" style="margin-top:16px">${[fig('32.6','km','distance'),fig('1:12:40','','moving time'),fig('26.9','km/h','average speed'),fig('48.3','km/h','top speed'),fig('↑ 312','m','ascent'),fig('↓ 308','m','descent'),fig('134','bpm','heart rate'),fig('168','bpm','highest'),fig('812','kcal','calories')].join('')}</div>`,
+ blk('splits','phone','samsung health'),
+ splits([['5',662,662,128,62,0,'27.2'],['10',768,768,141,148,0,'23.4'],['15',580,580,124,-171,0,'31.0'],['20',655,655,133,52,0,'27.5'],['25',690,690,136,50,0,'26.1'],['30',702,702,138,-96,0,'25.6'],['32.6',303,606,131,-41,1,'30.9']],['km','km/h','time per 5 km','bpm','m'],'every 5 km · longer bar = slower · green fastest, orange slowest'),
+ blk('speed',0),`<div class="sm dim" style="margin-bottom:6px">average 26.9 km/h · top 48.3 on the descent</div>`,
+ chart({v:cSp,w:304,h:64,lo:0,hi:50,col:'var(--acct)',yl:['50 km/h','0'],xl:['0','10','20','32 km']}),
+ blk('elevation',0),`<div class="sm dim" style="margin-bottom:6px">↑ 312 m · ↓ 308 m · highest 714 m</div>`,
+ chart({v:cEl,w:304,h:60,lo:540,hi:730,area:1,yl:['720 m','550 m'],xl:['0','10','20','32 km']}),
+ blk('heart rate','phone','samsung health'),
+ `<div class="row" style="gap:22px;margin:0 0 6px"><div><span class="n" style="font-size:30px">134</span> <span class="sm dim">average</span></div><div><span class="n" style="font-size:30px">168</span> <span class="sm dim">highest</span></div></div>`,
+ chart({v:cHR,w:304,h:56,lo:90,hi:180,bands:ZB,mk:[mx(cHR),'168'],xl:['0','20','40','60','78 min']}),
+ zones([2,24,38,9],38)
+].join('')});
+
+const P100=[118,121,119,122,120,123,119,117,121,120,152,152,132,132,112], PST=['f','f','f','f','f','f','f','f','f','f','b','b','k','k','f'], SC={f:['freestyle','var(--acc)'],b:['breaststroke','#1399C6'],k:['backstroke','#6B3FD4']};
+const LAPS=[[31.2,17],[30.4,16],[29.8,16],[30.6,17],[30.1,16],[29.5,15],[30.9,17],[30.2,16]];
+const sHR=series([96,122,128,131,126,140,151,128,135,118],40,3,3);
+const swimD=pano({p:1,head:'workouts',next:'sleep',full:1,h:1310,body:[
+ head('swim','pool swim','mon 14 dec, 7:10 pm'),
+ `<div class="n" style="font-size:56px;margin:8px 0 4px">34:50</div>`,
+ `<div class="sm dim">1,500 m · 60 laps of a 25 m pool · swimming 31:20</div>`,
+ `<div style="margin:6px 0 4px">${src('watch','pixel watch')}</div>`,
+ `<div class="g3" style="margin-top:16px">${[fig('1,500','m','distance'),fig('60','laps','25 m pool'),fig('31:20','','swimming'),fig('3:30','','resting'),fig('2:05','/100 m','average pace'),fig('1:52','/100 m','fastest 100 m'),fig('128','bpm','heart rate'),fig('47','','average swolf'),fig('356','kcal','calories')].join('')}</div>`,
+ blk('stroke types',0),
+ `<div class="row" style="gap:2px;height:12px">${[['f',1100],['b',200],['k',200]].map(([k,m])=>`<i style="height:12px;flex:${m};background:${SC[k][1]}"></i>`).join('')}</div>`,
+ `<div class="row xs dim" style="gap:14px;margin-top:6px;flex-wrap:wrap">${[['f','1,100 m'],['b','200 m'],['k','200 m']].map(([k,m])=>`<span><span style="color:${SC[k][1]}">■</span> ${SC[k][0]} ${m}</span>`).join('')}</div>`,
+ blk('pace per 100 m',0),`<div class="sm dim" style="margin-bottom:6px">taller bar = slower · fastest 1:52, the last 100 m</div>`,
+ `<svg width="304" height="86">${P100.map((v,i)=>{const bw=304/15,h=(v-95)/(160-95)*66;return `<rect x="${i*bw+2}" y="${66-h}" width="${bw-4}" height="${h}" fill="${SC[PST[i]][1]}" opacity="${i===14?1:.8}"/>`}).join('')}${['100','500','1000','1500 m'].map((t,i,a)=>`<text x="${[0,4,9,14][i]*304/15+(i===3?304/15:0)}" y="82" font-size="9.5" fill="var(--dim)" text-anchor="${i===3?'end':'start'}">${t}</text>`).join('')}</svg>`,
+ blk('laps',0),
+ `<div class="spl h" style="grid-template-columns:30px 50px minmax(0,1fr) 46px 40px"><span>lap</span><span>time</span><span>stroke</span><span>strokes</span><span>swolf</span></div>`,
+ LAPS.map(([t,k],i)=>`<div class="spl" style="grid-template-columns:30px 50px minmax(0,1fr) 46px 40px"><span class="dim">${i+1}</span><span>${t.toFixed(1)} s</span><span class="dim">freestyle</span><span class="dim">${k}</span><span class="dim">${Math.round(t)+k}</span></div>`).join(''),
+ `<p class="acc sm" style="margin:6px 0 0">show all 60 laps ›</p>`,
+ blk('heart rate',0),
+ `<div class="row" style="gap:22px;margin:0 0 6px"><div><span class="n" style="font-size:30px">128</span> <span class="sm dim">average</span></div><div><span class="n" style="font-size:30px">151</span> <span class="sm dim">highest</span></div></div>`,
+ chart({v:sHR,w:304,h:54,lo:85,hi:165,bands:ZB,mk:[mx(sHR),'151'],xl:['0','10','20','35 min']})
+].join('')});
+
+document.getElementById('s5').innerHTML=[
+ cell(walkD,'walk (tileshell, with watch data)','TileShell\'s own walk, richer: totals, splits per km with heart rate and climb, a pace graph (faster is up), the elevation profile with ascent and descent, heart rate with zones, and cadence from the watch. The check line says it went to Health Connect with its route. A walk from another app looks the same, minus the check.'),
+ cell(runD,'run','The same layout for a run from the Pixel Watch: eleven splits (the hill at km 5 is the slowest), pace with the negative split, elevation, heart rate zones, cadence. A hike uses this page too, with ascent leading the figures.'),
+ cell(rideD,'ride','Speed in km/h instead of pace, splits every 5 km, elevation, heart rate. Samsung Health\'s phone-tracked ride has no cadence or power, so those blocks are simply absent; a ride with a power meter would add a power graph and average watts.'),
+ cell(swimD,'pool swim','No map. Laps (time, stroke, strokes, SWOLF), pace per 100 m coloured by stroke, the stroke split, heart rate. Strokes and SWOLF show only if the source writes stroke counts; many do not, and then those two columns and the swolf figure go.')
+].join('');
+
+const DM=[
+ ['distance, time','<code>ExerciseSessionRecord</code>, <code>DistanceRecord</code>','●','●','●','●'],
+ ['moving time, pauses','pause segments in the session','●','●','●','●'],
+ ['splits','worked out by TileShell from the route or distance samples, with heart rate per split','●','●','●','○'],
+ ['pace / speed graph','<code>SpeedRecord</code>, else from the route; swims: per 100 m from the laps','●','●','●','●'],
+ ['elevation profile','altitude in <code>ExerciseRoute</code> points','●','●','●','○'],
+ ['ascent','<code>ElevationGainedRecord</code>, else from the route','●','●','●','○'],
+ ['heart rate, zones','<code>HeartRateRecord</code> during the session; zones worked out by TileShell','●','●','●','●'],
+ ['cadence','<code>StepsCadenceRecord</code>; rides: <code>CyclingPedalingCadenceRecord</code>','●','●','○','○'],
+ ['power','<code>PowerRecord</code> (only with a power meter)','○','○','○','○'],
+ ['route map','<code>ExerciseRoute</code> (per-workout consent for other apps\' routes)','●','●','●','○'],
+ ['laps','<code>ExerciseLap</code> inside the session','○','○','○','●'],
+ ['stroke type, strokes','<code>ExerciseSegment</code> type and repetitions, if written; SWOLF worked out','○','○','○','●'],
+ ['calories','<code>TotalCaloriesBurnedRecord</code>, <code>ActiveCaloriesBurnedRecord</code>','●','●','●','●'],
+ ['steps','<code>StepsRecord</code> in the session\'s time','●','●','○','○']
+];
+document.getElementById('dm').innerHTML=`<tr><th>block</th><th>health connect data</th><th>walk</th><th>run</th><th>ride</th><th>swim</th></tr>`+DM.map(r=>`<tr>${r.map((c,i)=>`<td${i>1?` class="${c==='●'?'y':'o'}"`:''}>${c}</td>`).join('')}</tr>`).join('');
+
+
+/* ---------- 3. start ---------- */
+const tile=(c,cls,k,nm,inner)=>`<div class="t ${cls}" style="--c:${c}">${inner||`<div class="gl">${ic(k,cls?34:26,'#fff',1.4)}</div>`}<span class="nm">${nm}</span></div>`;
+const hWide=`<div style="position:absolute;inset:0;padding:10px 12px;display:flex;gap:12px">${ring(.927,86,6,'#fff','rgba(255,255,255,.25)',`<text x="43" y="47" text-anchor="middle" font-size="17" font-weight="300" fill="#fff">7,412</text><text x="43" y="61" text-anchor="middle" font-size="9" fill="rgba(255,255,255,.75)">steps</text>`)}
+ <div style="flex:1;font-size:12.5px;line-height:1.5;padding-top:6px"><div style="display:flex;gap:6px;align-items:center">${ic('heart',13,'#fff')}72 bpm · resting 58</div><div style="display:flex;gap:6px;align-items:center">${ic('moon',13,'#fff')}7h 12m · deep 1h 24m</div><div style="display:flex;gap:6px;align-items:center">${ic('walk',13,'#fff')}walk 42 min · 7 am</div></div>
+ <div style="position:absolute;right:10px;bottom:8px;width:30px;height:30px;border-radius:50%;border:1.5px solid #fff;display:grid;place-items:center">${ic('walk',15,'#fff')}</div></div>`;
+const hMed=`<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding-top:9px">${ring(.927,66,5,'#fff','rgba(255,255,255,.25)',`<text x="33" y="38" text-anchor="middle" font-size="14" font-weight="300" fill="#fff">7,412</text>`)}
+ <div style="font-size:11px;margin-top:6px;display:flex;gap:4px;align-items:center">${ic('heart',11,'#fff')}72 &nbsp;${ic('moon',11,'#fff')}7h 12m</div>
+ <div style="position:absolute;right:7px;bottom:6px;width:24px;height:24px;border-radius:50%;border:1.3px solid #fff;display:grid;place-items:center">${ic('walk',12,'#fff')}</div></div>`;
+const hBack=`<div style="position:absolute;inset:0;padding:10px">${ic('moon',16,'#fff')}<div style="font-size:24px;font-weight:200;margin-top:4px">7h 12m</div><div style="font-size:10.5px;opacity:.8">deep 1h 24m · last night</div>
+ <svg width="118" height="16" style="margin-top:6px">${(()=>{let t=0;return SLEEP.map(([s,m])=>{const x=t/443*118;t+=m;return `<rect x="${x}" y="${STG[s][2]*3.5}" width="${m/443*118}" height="4" fill="#fff" opacity="${s==='a'?.4:1}"/>`}).join('')})()}</svg></div>`;
+const calT=`<div style="position:absolute;inset:0;padding:10px"><div style="font-size:12px">dentist</div><div style="font-size:11px;opacity:.8">5:30 pm</div><div style="position:absolute;right:10px;bottom:6px;font-size:34px;font-weight:200">16</div></div>`;
+const wxT=`<div style="position:absolute;inset:0;padding:10px">${ic('weather',26,'#fff',1.4)}<div style="font-size:34px;font-weight:200;line-height:1.1;margin-top:4px">19°</div><div style="font-size:11px;opacity:.85">partly cloudy · 22/14</div></div>`;
+const clockT=`<div style="position:absolute;inset:0;padding:10px"><div style="font-size:44px;font-weight:200;line-height:1">4:12</div><div style="font-size:12px;margin-top:4px">wednesday</div><div style="font-size:12px;opacity:.8">16 december</div></div>`;
+const startA=phone(`<div class="grid">${[
+ tile('#2B78E4','w2','','clock',clockT),tile('#1399C6','w2','','weather',wxT),tile('#1452CC','','call','phone'),
+ tile('#7CB518','','messages','messages'),
+ tile('#1F9E57','w4','','health',hWide),tile('#C4287E','','camera','camera'),tile('#D6262B','','calendar','',`<div class="gl" style="font-size:28px;font-weight:200">16</div>`),
+ tile('#5A6B7B','','mail','mail'),tile('#E5641E','w2','','people',`<div class="gl">${ic('people',34,'#fff',1.4)}</div>`),tile('#6B3FD4','w2','','music + videos',`<div class="gl">${ic('music',34,'#fff',1.4)}</div>`),tile('#0F9B9B','','photos','photos'),
+ tile('#3A4554','','store2','store'),tile('#9B6A8F','','settings','settings'),tile('#E2A200','','clock','alarms'),tile('#1452CC','','pulse','fitbit'),tile('#3A4554','w4','','news',`<div style="position:absolute;inset:0;padding:10px 12px;font-size:15px;font-weight:300;line-height:1.3">monsoon review: rainfall ends 4% above normal across the west coast</div>`),tile('#5A6B7B','','phone','files'),tile('#D6262B','','camera','video'),tile('#1399C6','','mail','outlook')
+].join('')}</div><div class="nav"></div>`);
+const startB=phone(`<div class="grid">${[
+ tile('#2B78E4','w2','','clock',clockT),tile('#1F9E57','w2','','health',hMed),tile('#1452CC','','call','phone'),
+ tile('#7CB518','','messages','messages'),
+ tile('#D6262B','w2','','calendar',calT),tile('#1399C6','w2','','weather',wxT),tile('#C4287E','','camera','camera'),tile('#5A6B7B','','mail','mail'),
+ tile('#1F9E57','w2','','health',hBack),tile('#6B3FD4','w2','','music + videos',`<div class="gl">${ic('music',34,'#fff',1.4)}</div>`),tile('#0F9B9B','','photos','photos'),tile('#3A4554','','store2','store'),
+ tile('#E5641E','','people','people'),tile('#9B6A8F','','settings','settings'),tile('#E2A200','','clock','alarms'),tile('#1452CC','','pulse','fitbit'),tile('#5A6B7B','','phone','files'),tile('#3A4554','w4','','news',`<div style="position:absolute;inset:0;padding:10px 12px;font-size:15px;font-weight:300;line-height:1.3">monsoon review: rainfall ends 4% above normal across the west coast</div>`),tile('#C4287E','','camera','video')
+].join('')}</div><div class="nav"></div>`);
+const bigTile=(w,h,inner,nm)=>`<div class="t" style="--c:#1F9E57;width:${w}px;height:${h}px;transform:scale(1.15);transform-origin:0 0;margin:0 0 ${h*.15+20}px">${inner}<span class="nm">${nm}</span></div>`;
+const startC=`<div class="dev"><div class="ph">${sb()}<div style="position:absolute;top:44px;left:18px;right:18px">
+ <div class="sm dim" style="margin-bottom:8px">wide, front</div>${bigTile(278,140,hWide,'health')}
+ <div class="row" style="align-items:flex-start;gap:0"><div><div class="sm dim" style="margin-bottom:8px">medium, front</div>${bigTile(139.8,140,hMed,'health')}</div></div>
+ <div class="sm dim" style="margin-bottom:8px">medium, back (until noon)</div>${bigTile(139.8,140,hBack,'health')}
+</div></div></div>`;
+document.getElementById('s3').innerHTML=[
+ cell(startA,'wide 4×2 in a five-column start','Ring with the watch\'s steps, then three short lines: heart rate with resting, last night\'s sleep with deep, this morning\'s walk. The round walk button still starts and stops a walk from the tile.'),
+ cell(startB,'medium 2×2, front and back','The medium front adds one line under the ring: heart rate and sleep. Shown twice here: front at the top, the back face (sleep, until noon) further down, the way the flip would show it.'),
+ cell(startC,'the three faces, larger','Heart rate on the tile is visible to anyone who looks at the phone, so a "show heart rate on the tile" switch may be wanted (see the questions).')
+].join('');
+
+/* ---------- 4. states ---------- */
+const notInstalled=settings([
+ `<div class="sm dim" style="margin-bottom:4px">data from other apps</div>`,
+ `<p style="margin:0">health connect</p>`,
+ `<p class="sm dim" style="margin:2px 0 10px">not on this phone. on android 9 to 13 it is a separate google app; install it, then come back here to connect.</p>`,
+ `<p class="acc" style="margin:0 0 4px;display:flex;gap:8px;align-items:center">${ic('store',16,'var(--acct)')}get health connect on google play ›</p>`,
+ `<p class="xs dim" style="margin:10px 0 0">until then the hub counts steps with this phone's own sensor and estimates sleep from when the screen was off.</p>`,
+ `<div class="hr"></div>`,
+ sr('daily goal','8,000 steps',`<span class="acc" style="font-size:24px">− &nbsp;+</span>`),
+ sr('height, for the distance estimate','175 cm',`<span class="acc" style="font-size:24px">− &nbsp;+</span>`),
+ sr('weight, for the calorie estimate','72 kg',`<span class="acc" style="font-size:24px">− &nbsp;+</span>`),
+ sr('bedtime reminder','off',tog(false))
+].join(''));
+const denied=pano({p:0,head:'today',next:'workouts',body:[
+ `<div class="src" style="margin-bottom:12px;font-size:12px">${ic('lock',13)}health connect access is off · <span class="acc">allow again ›</span></div>`,
+ `<div class="row" style="gap:18px">`,
+ ring(.86,116,7,'var(--acc)','var(--faint)',`<text x="58" y="58" text-anchor="middle" font-size="26" font-weight="200" fill="var(--fg)">6,880</text><text x="58" y="76" text-anchor="middle" font-size="11" fill="var(--dim)">of 8,000 steps</text>`),
+ `<div><div class="sm dim">most active hour</div><div class="n" style="font-size:30px;margin:2px 0">7 am</div><div class="sm dim">5,210 steps</div><div class="src" style="margin-top:10px">${ic('phone',12)}from <b>this phone</b></div></div></div>`,
+ `<div class="g2" style="margin-top:18px">`,
+ [['5.1','km','distance, estimated'],['44','min','active minutes'],['318','kcal','active, estimated'],['5','days','streak']].map(([a,u,b])=>`<div><div><span class="n" style="font-size:36px">${a}</span> <span class="sm dim">${u}</span></div><div class="sm dim">${b}</div></div>`).join(''),
+ `</div>`,
+ `<div class="sm" style="margin:18px 0 6px">steps by hour</div>`,
+ hourBars(304,38,'var(--acc)','var(--dim)')
+].join('')});
+const empty=pano({p:2,head:'sleep',next:'air',body:[
+ `<div class="flt"><span class="on">last night</span><span>this week</span></div>`,
+ `<div class="n" style="font-size:52px">7h 35m</div>`,
+ `<div class="sm dim" style="margin:6px 0 4px">11:02 pm to 6:37 am</div>`,
+ `<div class="src">${ic('phone',12)}<b>estimate</b>&nbsp;from when the screen was off</div>`,
+ `<div class="hr" style="margin:16px 0"></div>`,
+ `<p style="margin:0 0 4px">no sleep in health connect for last night</p>`,
+ `<p class="sm dim" style="margin:0 0 10px">fitbit is connected but has not shared a night yet. wear the watch to bed, and check that fitbit shares sleep with health connect.</p>`,
+ `<p class="acc" style="margin:0">open health connect ›</p>`,
+ `<div class="sm" style="margin:22px 0 8px">this week</div>`,
+ `<svg width="304" height="84">${NIGHTS.map(([d,m,e],i)=>{const bw=304/7,h=m/540*66;return `<rect x="${i*bw+5}" y="${66-h}" width="${bw-10}" height="${h}" fill="${(e||i===6)?'none':'var(--faint)'}" stroke="${(e||i===6)?'var(--dim)':'none'}" stroke-dasharray="3 2"/><text x="${i*bw+bw/2}" y="80" font-size="10" fill="var(--dim)" text-anchor="middle">${d}</text>`}).join('')}</svg>`,
+ `<p class="xs dim" style="margin:4px 0 0">dashed: estimated nights</p>`
+].join('')});
+document.getElementById('s4').innerHTML=[
+ cell(notInstalled,'not installed (android 9 to 13)','The settings row explains and links to Google Play. On Android 14 and later Health Connect is built in, so this never shows there. On Android 8 the row is hidden: Health Connect does not run below 9.'),
+ cell(denied,'permission denied','The page falls back to the phone\'s own counter, exactly today\'s hub, with one line at the top. "allow again" opens Health Connect\'s page for TileShell, since Android stops asking after two refusals.'),
+ cell(empty,'connected, but no data','Sleep has no session for last night, so the estimate becomes the headline, clearly labelled, with a one-line hint about the watch. The week chart marks estimated nights with a dashed outline.')
+].join('');
+
+/* ---------- questions ---------- */
+const Q=[
+ ['Whose steps count when phone and watch both count?','Health Connect\'s aggregate read already removes overlaps using the app priority list in its own settings. <em>Suggest:</em> use the aggregate by default, show the winning source, and let the owner pin one source as in frame 4.'],
+ ['Not counting TileShell\'s own walks twice','If TileShell writes walks as exercise sessions and later reads exercise back, its own walks return. <em>Suggest:</em> write sessions, route and distance only, never step records, and skip TileShell\'s own records when reading exercise.'],
+ ['Save every walk automatically, or ask?','Auto-write is quieter; asking gives control over each route. <em>Suggest:</em> one switch, on by default once connected, and a "remove from health connect" line on each walk.'],
+ ['Sleep: watch or estimate?','<em>Suggest:</em> the watch\'s session when there is one, the screen-off estimate otherwise, always labelled, and dashed estimated nights in the week chart. Never mix the two in one night.'],
+ ['Heart rate on Start, widgets and backups','Start is visible to anyone near the phone. <em>Suggest:</em> a "show heart rate on the tile" switch (off by default?), nothing from Health Connect in backups or snapshots, and no heart rate on the lock screen.'],
+ ['Which permissions to ask Play for','Each data type needs a written justification in the Play Console health declaration, plus Data safety and privacy policy changes, and review can take weeks. <em>Suggest:</em> start with steps, sleep, heart rate and exercise (read and write); weight is left out of this version.'],
+ ['Reading in the background','Keeping the tile fresh while the hub is closed needs the extra background-read permission and its own declaration. <em>Suggest:</em> read only while Start or the hub is on screen, at the existing live-tile rate.'],
+ ['How far back to read','Health Connect gives 30 days before the grant unless the history permission is also asked. <em>Suggest:</em> 30 days is enough for week and month; skip history.'],
+ ['Calories: source or our estimate?','The watch has a real basal and active figure; the hub has a MET estimate from steps and weight. <em>Suggest:</em> the source\'s figure when connected, ours otherwise, never side by side.'],
+ ['Which extra Health Connect data the workout pages need','Splits, pace and elevation need more than exercise sessions: distance, speed, elevation gained, total calories, steps cadence and exercise routes, each a separate permission with its own line in the Play declaration. <em>Suggest:</em> the smallest useful set is exercise, exercise routes, distance, heart rate and total calories. Splits, pace and the elevation profile can then be worked out from the route. Cut speed, elevation gained, cadence and power at first; that loses cadence graphs, and pace or climb for workouts without a route (treadmill, indoor bike, pool).'],
+ ['Route privacy','A route shows where someone lives and runs, and is the most sensitive thing here. <em>Suggest:</em> read another app\'s route only when its detail page opens, never for the list or the tile; keep it in memory, never in backups, snapshots or auto-export; draw the map only if "map behind the route" is on.'],
+ ['Copy other apps\' workouts, or always read live?','Copies make the list instant and work offline, but duplicate health data and go stale when the other app edits or deletes. <em>Suggest:</em> read live from Health Connect each time the page shows, with a short in-memory cache (a few minutes); store nothing of other apps\' workouts on disk.'],
+ ['Android 8 owners','minSdk is 26 but Health Connect starts at Android 9. <em>Suggest:</em> hide the row on 8 entirely rather than show something that can never work.']
+];
+document.getElementById('qs').innerHTML=Q.map(([h,p])=>`<li><h3>${h}</h3><p>${p}</p></li>`).join('');
+
+/* ---------- strip controls ---------- */
+const s2=document.getElementById('s2');
+const step=d=>s2.scrollBy({left:d*350,behavior:'smooth'});
+document.getElementById('pv').addEventListener('click',()=>step(-1));
+document.getElementById('nx').addEventListener('click',()=>step(1));
+s2.tabIndex=0;s2.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();step(1)}if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}});
+}
+</script>
+</body></html>

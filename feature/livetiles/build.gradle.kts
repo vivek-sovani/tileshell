@@ -24,6 +24,14 @@ android {
     buildFeatures {
         compose = true
     }
+
+    // Health Connect switch (gradle.properties → tileshell.healthConnect): permissions, the Health
+    // Connect package query and the rationale activity, merged only while it is on.
+    if (providers.gradleProperty("tileshell.healthConnect").orNull?.toBoolean() == true) {
+        listOf("debug", "release").forEach { type ->
+            sourceSets.getByName(type).manifest.srcFile("src/healthConnect/AndroidManifest.xml")
+        }
+    }
 }
 
 dependencies {
@@ -37,6 +45,7 @@ dependencies {
     implementation(libs.androidx.datastore)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.media) // MediaBrowserServiceCompat for Android Auto
+    implementation(libs.androidx.health.connect.client) // Health Connect (tileshell.healthConnect switch)
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

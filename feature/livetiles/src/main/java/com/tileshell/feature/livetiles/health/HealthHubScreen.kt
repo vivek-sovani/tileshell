@@ -120,7 +120,11 @@ fun HealthHubScreen(
     val steps = if (granted) rememberStepsToday(visible) else null
 
     var settingsOpen by remember { mutableStateOf(false) }
-    BackHandler(enabled = visible) { if (settingsOpen) settingsOpen = false else onDismiss() }
+    // Health Connect screens inside settings: 0 none, 1 the explanation, 2 connected.
+    var connectPage by remember { mutableStateOf(0) }
+    val hc = rememberHcUi()
+    val closeBack: () -> Unit = { if (connectPage != 0) connectPage = 0 else if (settingsOpen) settingsOpen = false else onDismiss() }
+    BackHandler(enabled = visible, onBack = closeBack)
     // A tap on the tile while a walk runs lands on the walk page.
     val pagerState = rememberPagerState(initialPage = if (WalkSession.state.value.running) 1 else 0, pageCount = { HEALTH_PIVOTS.size })
     var appsEditing by remember { mutableStateOf(false) }
@@ -143,9 +147,15 @@ fun HealthHubScreen(
         ) {
             if (settingsOpen) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("HEALTH", color = tokens.fg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp, modifier = Modifier.padding(start = 18.dp, top = 18.dp))
-                    Text("settings", color = tokens.fg, fontSize = 56.sp, fontWeight = FontWeight.Light, modifier = Modifier.padding(start = 16.dp, bottom = 8.dp))
-                    HealthSettingsPage(s, tokens, accent)
+                    when (connectPage) {
+                        1 -> HcExplainPage(hc, tokens, accent, onDone = { connectPage = if (it) 2 else 0 }, onCancel = { connectPage = 0 })
+                        2 -> HcConnectedPage(hc, tokens, accent, onDisconnected = { connectPage = 0 })
+                        else -> {
+                            Text("HEALTH", color = tokens.fg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp, modifier = Modifier.padding(start = 18.dp, top = 18.dp))
+                            Text("settings", color = tokens.fg, fontSize = 56.sp, fontWeight = FontWeight.Light, modifier = Modifier.padding(start = 16.dp, bottom = 8.dp))
+                            HealthSettingsPage(s, tokens, accent, hc) { connectPage = it }
+                        }
+                    }
                 }
             } else {
                 HubPanorama(
@@ -170,7 +180,7 @@ fun HealthHubScreen(
             // The bar's buttons for a section; the second screen of a split window gets the ones for its own section.
             val barActions: (Int) -> List<HubAppBarAction> = { forPage ->
                 buildList {
-                    add(HubAppBarAction("back", "back") { if (settingsOpen) settingsOpen = false else onDismiss() })
+                    add(HubAppBarAction("back", "back") { closeBack() })
                     if (!settingsOpen && forPage == 3) add(HubAppBarAction("refresh", "refresh air quality", "refresh") { airRefresh++ })
                     if (!settingsOpen && forPage == APPS_PAGE) {
                         add(HubAppBarAction(if (appsEditing) "check" else "edit", "edit apps", if (appsEditing) "done" else "edit apps") { appsEditing = !appsEditing })
@@ -428,7 +438,7 @@ private fun HealthAppsPage(tokens: ColorTokens, accent: Color, editing: Boolean)
 // --- settings ---------------------------------------------------------------------
 
 @Composable
-private fun HealthSettingsPage(settings: HealthSettings, tokens: ColorTokens, accent: Color) {
+private fun HealthSettingsPage(settings: HealthSettings, tokens: ColorTokens, accent: Color, hc: HcUi, onOpenConnect: (Int) -> Unit) {
     val context = LocalContext.current
     var confirmClear by remember { mutableStateOf(false) }
     if (confirmClear) {
@@ -441,6 +451,7 @@ private fun HealthSettingsPage(settings: HealthSettings, tokens: ColorTokens, ac
         )
     }
     Column(modifier = Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        HcSettingsRow(hc, tokens, accent, onOpenConnect)
         Column {
             Text("daily goal", color = tokens.fg, fontSize = 15.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {

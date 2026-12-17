@@ -18,6 +18,9 @@ android {
         val hubEntries = providers.gradleProperty("tileshell.hubEntries").orNull?.toBoolean() ?: false
         buildConfigField("boolean", "HUB_TASKS", hubTasks.toString())
         buildConfigField("boolean", "HUB_ENTRIES", hubEntries.toString())
+        // gradle.properties → tileshell.healthConnect; see HealthConnectFeature.
+        val healthConnect = providers.gradleProperty("tileshell.healthConnect").orNull?.toBoolean() ?: false
+        buildConfigField("boolean", "HEALTH_CONNECT", healthConnect.toString())
     }
 
     buildTypes {
