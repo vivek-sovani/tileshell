@@ -334,8 +334,8 @@ private fun WhatsNewSection(title: String, accent: Color, items: List<String>) {
  * [WHATS_NEW_FIXES] are updated for a new release, or the card will show the
  * previous release's content under the new version's own version-code gate.
  */
-internal const val WHATS_NEW_VERSION_CODE = 571
-private const val WHATS_NEW_VERSION_NAME = "5.7.1"
+internal const val WHATS_NEW_VERSION_CODE = 581
+private const val WHATS_NEW_VERSION_NAME = "5.8.1"
 
 // Started word-for-word in sync with docs/PLAY_STORE.md's "Release notes (v4.5.0)"
 // Play-facing blurb (no character limit here, so each line reads as a full
@@ -345,10 +345,10 @@ private const val WHATS_NEW_VERSION_NAME = "5.7.1"
 // "Also folded into this same versionCode 450" in PLAY_STORE.md instead) —
 // this in-app card reflects what's actually in the build, not that frozen text.
 private val WHATS_NEW_FEATURES = listOf(
-    "walks in the health hub: start, pause and stop from the tile, with your route on a map, a graph of each kilometre's pace, elevation gain, calories (set your weight in the hub's settings) and a beep with the time at each kilometre",
-    "sleep, air quality and steps by the hour in the health hub, with an optional bedtime reminder",
-    "every hub is its own card in android's recents, and hubs can be found and pinned from the app list and quick search",
-    "hold a quick panel toggle (wifi, bluetooth, torch, do not disturb and the others) to pin it to start",
+    "app list layouts: a category pivot (all, recent and a page for each category), a grid style and a two-column style. hold an app to move it to another category or make your own categories",
+    "a walk in the health hub ends by itself after a few minutes without a step (you choose how long, or never)",
+    "backups now carry your live photos, slideshow and wallpaper pictures, so a restored phone is not left with blank tiles",
+    "fixes: a picked wallpaper no longer vanishes at the home / lock choice, snapshots and reset start layout work from personalize, android auto and exact task reminders are back in the build",
 )
 
 /**
