@@ -7085,7 +7085,11 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.tileGest
     onLongPress: () -> Unit,
     onLongPressDrag: (Offset) -> Boolean?,
 ) {
-    val slop = 7.dp.toPx()
+    // 12dp, the same as the pager's sideways threshold. At the prototype's 7 a thumb that slid 7-12dp sideways during
+    // a quick tap was dropped by the tile while neither the pager (12dp) nor the vertical scroll (8dp) took it, so the
+    // tap did nothing at all (seen on the phone: taps ending 10dp away after 40-50 ms). A vertical drag past the
+    // scroll's own slop is still consumed by the list and ends the tap through the isConsumed check below.
+    val slop = 12.dp.toPx()
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
         // true = released early (tap), false = moved past slop (let scroll win),
