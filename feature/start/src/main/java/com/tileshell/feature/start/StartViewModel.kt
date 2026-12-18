@@ -1273,10 +1273,12 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
         // granted moments later) and the launcher's ViewModel/process is very
         // long-lived, so a one-shot init-only check may never get a second try.
         seedUserNameFromProfileIfBlank()
-        launchWrite {
+        // These two collect for the ViewModel's whole life: plain launches, not launchWrite, or awaitPendingWrites
+        // (a closing hub task) would wait for them and always run into its timeout.
+        viewModelScope.launch(writeContext) {
             debouncedReorders.collect { repository.reorderTiles(it) }
         }
-        launchWrite {
+        viewModelScope.launch(writeContext) {
             debouncedSettingWrites.collect {
                 // Drain every outstanding key, not just the one that triggered.
                 pendingSettingWrites.keys.toList().forEach { key ->
