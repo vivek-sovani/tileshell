@@ -26,6 +26,8 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
@@ -470,6 +472,16 @@ internal fun MaskedAppIcon(
  * Start tile. [square] is the app list's tiles style (a square tile, like the other rows in that style);
  * otherwise the plate takes the chosen icon shape in icons home style, else a rounded square.
  */
+/**
+ * Home settings and quick settings both used a sun with rays (the "settings" and "brightness" glyphs), so on a plate
+ * they read the same and like a brightness control. Their plates draw sliders and switches instead.
+ */
+internal fun hubPlateGlyph(glyphKey: String): String = when (glyphKey) {
+    "settings" -> "sliders"
+    "brightness" -> "toggles"
+    else -> glyphKey
+}
+
 @Composable
 fun HubPlate(
     glyphKey: String,
@@ -485,10 +497,14 @@ fun HubPlate(
         homeStyle == HomeStyle.ICONS -> shape.toShape() ?: RoundedCornerShape(percent = 22)
         else -> RoundedCornerShape(percent = 22)
     }
+    // A tinted plate: the hub's colour as a quiet wash with its glyph in that colour (lifted on dark, deepened on light).
+    val accent = TileAccents.forId(colorId)
+    val dark = LocalColorTokens.current.bg.luminance() < 0.5f
+    val glyph = if (dark) lerp(accent, Color.White, 0.3f) else lerp(accent, Color.Black, 0.2f)
     Box(
-        modifier = modifier.size(size).clip(plateShape).background(TileAccents.forId(colorId)),
+        modifier = modifier.size(size).clip(plateShape).background(accent.copy(alpha = if (dark) 0.24f else 0.18f)),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(TileIcons[glyphKey], null, tint = Color.White, modifier = Modifier.size(size * 0.62f))
+        Icon(TileIcons[hubPlateGlyph(glyphKey)], null, tint = glyph, modifier = Modifier.size(size * 0.62f))
     }
 }

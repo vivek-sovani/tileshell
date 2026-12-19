@@ -601,6 +601,22 @@ object TileIcons {
             p("M4 18v-4h4"),
         ))
 
+        // Home settings: three sliders with their knobs (customise), distinct from the sun-like "settings" glyph.
+        put("sliders", vector("sliders",
+            p("M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"),
+            p(circle(15.0, 7.0, 2.0)),
+            p(circle(9.0, 12.0, 2.0)),
+            p(circle(17.0, 17.0, 2.0)),
+        ))
+
+        // Quick settings: two switches, one on and one off.
+        put("toggles", vector("toggles",
+            p(rect(2.0, 5.0, 20.0, 6.0, 3.0)),
+            p(circle(17.0, 8.0, 1.6)),
+            p(rect(2.0, 13.0, 20.0, 6.0, 3.0)),
+            p(circle(7.0, 16.0, 1.6)),
+        ))
+
         put("brightness", vector("brightness",
             p(circle(12.0, 12.0, 4.0)),
             p("M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"),
