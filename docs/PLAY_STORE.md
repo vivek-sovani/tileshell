@@ -290,24 +290,27 @@ original format as the historical record, unchanged). Still capped at Play's 500
 
 *The build formerly called 5.8.1 (581, never uploaded; 581 to 583 were test installs). Everything added after 5.8.0 (versionCode 580, built, never uploaded; live on Play is 5.7.1, 571, or earlier). 5.8.4 is the build to upload instead of 5.8.0.*
 
-### Play-facing blurb (500 chars max, 406)
+### Play-facing blurb (500 chars max, 506)
 ```
 TileShell 5.8.4
 
 New features:
-• A walk ends by itself after minutes
-  without a step (health hub settings)
+• App list layouts: category pivot,
+  grid and two-column styles, move
+  apps between your own categories
+• Walks end by themselves after a
+  few minutes without a step
 • Backups carry live photos, slideshow
   and wallpaper pictures
 
 Bugs fixed:
-• Android Auto listing and exact task
-  reminders were missing from the
-  build: restored
-• App list category pivot: badges on
-  recent, stale dialogs, rename,
-  right-to-left, TalkBack
-• Saves lost when a hub closed fast
+• Android Auto and exact task
+  reminders restored in the build
+• Launcher stalled after closing a hub
+• Taps lost when the finger slid a bit
+• Wallpaper vanished at the home/lock
+  choice; snapshot and reset from
+  home settings
 ```
 
 ### Full changelog since 5.8.0
@@ -321,6 +324,8 @@ Bugs fixed:
 **App list.** The pivot's "recent" page keeps notification badges and opens the notification; the category dialogs and a header's menu close when the list is left; renaming the category you are on stays on it; the sideways swipe follows right-to-left layouts; an empty or already used category name cannot be confirmed; a settings file with repeated or unclean category names no longer crashes the list; TalkBack can open each pivot page and move an app to a category.
 
 **Hubs and personalize.** A hub task that closes right after a save waits for the save to finish (it used to wait on the wrong thing). "Reset start layout" handed over from personalize keeps the "keep my pinned apps" choice.
+
+**Taps.** A quick tap on a tile that slid up to 12 dp (it was 7) now launches; a slide of 7 to 12 dp sideways used to be dropped by the tile and ignored by the page too, so nothing happened.
 
 **Hub close.** A closing hub no longer waits three seconds for saves that never finish (found while testing: the launcher felt frozen after closing a hub).
 
