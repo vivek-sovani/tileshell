@@ -1239,7 +1239,7 @@ internal fun SwipeToDismissRow(tokens: ColorTokens, onDismiss: () -> Unit, conte
             }
         },
     ) {
-        Box(modifier = Modifier.background(tokens.bg)) { content() }
+        Box(modifier = Modifier.hubBackground(tokens.bg)) { content() }
     }
 }
 

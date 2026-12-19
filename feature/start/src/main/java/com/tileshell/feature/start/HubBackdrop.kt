@@ -14,6 +14,7 @@ import com.tileshell.core.data.settings.LauncherSettings
 import com.tileshell.core.design.TileTint
 import com.tileshell.core.design.Wallpapers
 import com.tileshell.core.design.colorTokens
+import com.tileshell.core.design.wallpaperBackground
 
 /**
  * What a hub draws behind its content (personalize › hub background), for `LocalHubBackdrop`; null = plain, the theme's
@@ -29,8 +30,11 @@ fun rememberHubBackdrop(
     wide: Boolean = false,
 ): (@Composable BoxScope.() -> Unit)? {
     val wallpaper = Wallpapers.forId(settings.wallpaperId)
+    // "blur wallpaper" = like the glance page: never the picture, only a gradient of its colours.
+    val photo = settings.customWallpaperUri?.let { rememberWallpaperBitmap(it) }
+    val palette = com.tileshell.feature.start.feed.rememberFeedPalette(photo, wallpaper, accent).first
     return remember(
-        settings.hubBackground, settings.hubBlur, dark, accent, wallpaper, settings.wallpaperId, settings.customWallpaperUri,
+        settings.hubBackground, settings.hubBlur, dark, accent, wallpaper, palette, settings.wallpaperId, settings.customWallpaperUri,
         settings.wallpaperAlignX, settings.wallpaperAlignY, settings.wallpaperZoom, wide,
     ) {
         val mode = settings.hubBackground
@@ -38,7 +42,9 @@ fun rememberHubBackdrop(
         val noWallpaper = settings.wallpaperId == Wallpapers.NONE_ID && settings.customWallpaperUri == null
         val body: @Composable BoxScope.() -> Unit = {
             Box(modifier = Modifier.fillMaxSize().background(tokens.bg))
-            if (!noWallpaper) {
+            if (!noWallpaper && settings.hubBlur) {
+                Box(modifier = Modifier.fillMaxSize().wallpaperBackground(palette, dark))
+            } else if (!noWallpaper) {
                 WallpaperBackground(
                     gradient = wallpaper,
                     customWallpaperUri = settings.customWallpaperUri,
