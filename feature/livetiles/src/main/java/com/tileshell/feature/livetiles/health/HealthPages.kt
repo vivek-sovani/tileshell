@@ -72,7 +72,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private val Green = Color(0xFF7CB518)
+internal val Green = Color(0xFF7CB518)
 
 @Composable
 internal fun HRow(label: String, value: String, tokens: ColorTokens, onClick: (() -> Unit)? = null) {
@@ -85,7 +85,7 @@ internal fun HRow(label: String, value: String, tokens: ColorTokens, onClick: ((
     }
 }
 
-private fun LazyListScope.rows(items: List<Pair<String, String>>, tokens: ColorTokens) {
+internal fun LazyListScope.rows(items: List<Pair<String, String>>, tokens: ColorTokens) {
     items.forEach { (l, v) -> item(key = "row-$l") { HRow(l, v, tokens) } }
 }
 
@@ -95,7 +95,7 @@ internal fun Caption(text: String, tokens: ColorTokens, modifier: Modifier = Mod
 }
 
 @Composable
-private fun FlatButton(label: String, filled: Boolean, accent: Color, tokens: ColorTokens, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun FlatButton(label: String, filled: Boolean, accent: Color, tokens: ColorTokens, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
         modifier = modifier
             .then(if (filled) Modifier.background(accent) else Modifier.border(1.5.dp, tokens.fg))
@@ -155,6 +155,15 @@ fun WalkPage(granted: Boolean, settings: HealthSettings, tokens: ColorTokens, ac
     BackHandler(enabled = selected != null) { selected = null }
     val startWalk = rememberWalkStarter(settings)
     val picked = selected?.let { id -> walks.firstOrNull { it.startMs == id } }
+    var hc by remember { mutableStateOf(HcWorkouts()) }
+    var hcFilter by remember { mutableStateOf(HcWorkoutFilter.ALL) }
+    var hcSelected by remember { mutableStateOf<HcWorkout?>(null) }
+    LaunchedEffect(Unit) { hc = HealthConnectWorkouts.list(context) }
+    BackHandler(enabled = hcSelected != null) { hcSelected = null }
+    hcSelected?.let { w ->
+        HcWorkoutDetailPage(w, hc, settings, tokens, accent, onBack = { hcSelected = null }, onRefresh = { scope -> scope.launch { hc = HealthConnectWorkouts.list(context, force = true) } })
+        return
+    }
     if (picked != null) {
         WalkDetail(picked, settings, tokens, accent, onBack = { selected = null }, onDeleted = { selected = null })
         return
@@ -215,6 +224,7 @@ fun WalkPage(granted: Boolean, settings: HealthSettings, tokens: ColorTokens, ac
         } else {
             walksSection(walks, settings, tokens, accent) { selected = it }
         }
+        if (hc.available) hcWorkoutsSection(hc, hcFilter, { hcFilter = it }, tokens, accent) { hcSelected = it }
         item(key = "note") {
             Text(
                 "steps come from the phone's step sensor. elevation gain uses the barometer (only while you are stepping, small wobbles ignored)${if (hasBaro) "" else ", which this phone does not have, so elevation is not counted"}. the route uses GPS while a walk runs, if location is allowed; distance then comes from it, else from your steps. walks and routes stay on this phone.",

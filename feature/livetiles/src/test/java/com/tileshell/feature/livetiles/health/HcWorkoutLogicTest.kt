@@ -1,0 +1,83 @@
+package com.tileshell.feature.livetiles.health
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class HcWorkoutLogicTest {
+    private fun w(id: String, kind: HcKind, start: Long) = HcWorkout(id, kind, kind.label, start, start + 1000, "p", "App")
+
+    @Test fun onlyWalkingAndRunningCount() {
+        assertEquals(HcKind.WALK, kindOfExerciseType(79))
+        assertEquals(HcKind.RUN, kindOfExerciseType(56))
+        assertEquals(HcKind.RUN, kindOfExerciseType(57))
+        assertNull(kindOfExerciseType(8)) // biking
+    }
+
+    @Test fun filterKeepsKindAndSortsNewestFirst() {
+        val all = listOf(w("a", HcKind.WALK, 1), w("b", HcKind.RUN, 3), w("c", HcKind.WALK, 2))
+        assertEquals(listOf("b", "c", "a"), filterWorkouts(all, HcWorkoutFilter.ALL).map { it.id })
+        assertEquals(listOf("c", "a"), filterWorkouts(all, HcWorkoutFilter.WALKS).map { it.id })
+        assertEquals(listOf("b"), filterWorkouts(all, HcWorkoutFilter.RUNS).map { it.id })
+    }
+
+    @Test fun titleFallsBackToKind() {
+        assertEquals("morning jog", workoutTitle(HcKind.RUN, " Morning Jog "))
+        assertEquals("walk", workoutTitle(HcKind.WALK, " "))
+        assertEquals("run", workoutTitle(HcKind.RUN, null))
+    }
+
+    @Test fun splitsInterpolateWithinARecord() {
+        // 2.5 km in 25 min, even pace: two full 1 km splits of 10 min each.
+        val cum = cumulativeFromSpans(listOf(DistanceSpan(0, 25 * 60_000L, 2500.0)))
+        assertEquals(listOf(600_000L, 600_000L), splitDurations(cum, 1000.0))
+    }
+
+    @Test fun splitsAcrossSeveralRecordsWithChangingPace() {
+        val cum = cumulativeFromSpans(listOf(DistanceSpan(0, 300_000, 1000.0), DistanceSpan(300_000, 900_000, 1000.0)))
+        assertEquals(listOf(300_000L, 600_000L), splitDurations(cum, 1000.0))
+    }
+
+    @Test fun noSplitUnderOneInterval() {
+        assertTrue(splitDurations(cumulativeFromSpans(listOf(DistanceSpan(0, 1000, 400.0))), 1000.0).isEmpty())
+        assertTrue(splitDurations(emptyList(), 1000.0).isEmpty())
+    }
+
+    @Test fun ascentFromAltitudesAndNoneWithout() {
+        val up = (0..60).map { HcRoutePoint(0.0, it * 0.0001, 100.0 + it * 0.5, it * 1000L) }
+        assertTrue(ascentFromRoute(up) in 20..32)
+        assertEquals(0, ascentFromRoute(up.map { it.copy(altitudeM = null) }))
+        assertEquals(0, ascentFromRoute(up.take(1)))
+    }
+
+    @Test fun profileHasAltitudesOnly() {
+        val pts = listOf(HcRoutePoint(0.0, 0.0, 10.0, 0), HcRoutePoint(0.0, 0.001, null, 1), HcRoutePoint(0.0, 0.002, 12.0, 2))
+        val p = elevationProfile(pts)
+        assertEquals(2, p.size)
+        assertEquals(10.0, p[0].second, 0.0)
+    }
+
+    @Test fun speedAndPace() {
+        assertEquals("10.8 km/h", speedText(3.0, false))
+        assertEquals("6.7 mph", speedText(3.0, true))
+        assertEquals("5:33 /km", paceFromMps(3.0, false))
+        assertNull(paceFromMps(0.0, false))
+        assertEquals(2.0, averageMps(1000.0, 500_000)!!, 1e-9)
+        assertNull(averageMps(0.0, 1000))
+    }
+
+    @Test fun speedBucketsAverageAndZeroFill() {
+        val s = listOf(SpeedSample(10, 2.0), SpeedSample(20, 4.0), SpeedSample(90, 5.0))
+        val b = speedBuckets(s, 0, 100, 2)
+        assertEquals(3.0, b[0], 1e-9)
+        assertEquals(5.0, b[1], 1e-9)
+        assertEquals(0.0, speedBuckets(s, 0, 100, 4)[1], 1e-9)
+    }
+
+    @Test fun sourceCaloriesWinElseEstimate() {
+        assertEquals(250 to false, workoutKcal(250.4) { 999 })
+        assertEquals(120 to true, workoutKcal(null) { 120 })
+        assertEquals(120 to true, workoutKcal(0.0) { 120 })
+    }
+}

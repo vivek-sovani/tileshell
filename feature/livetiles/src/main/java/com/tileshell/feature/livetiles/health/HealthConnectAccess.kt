@@ -75,6 +75,12 @@ object HealthConnectAccess {
         return HcType.entries.filter { granted.containsAll(readPermissions(it)) }.toSet()
     }
 
+    /** Every permission granted now, for the pieces (a workout's route or heart rate) that are allowed one by one. */
+    suspend fun grantedPermissions(context: Context): Set<String> {
+        if (availability(context) != HcAvailability.AVAILABLE) return emptySet()
+        return runCatching { HealthConnectClient.getOrCreate(context).permissionController.getGrantedPermissions() }.getOrDefault(emptySet())
+    }
+
     suspend fun writeGranted(context: Context): Boolean {
         if (availability(context) != HcAvailability.AVAILABLE) return false
         val granted = runCatching { HealthConnectClient.getOrCreate(context).permissionController.getGrantedPermissions() }.getOrDefault(emptySet())

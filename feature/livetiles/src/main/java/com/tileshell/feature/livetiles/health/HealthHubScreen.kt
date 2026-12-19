@@ -75,7 +75,7 @@ import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
 
-private val HEALTH_PIVOTS = listOf("today", "walk", "sleep", "air", "week", "month", "apps")
+private val HEALTH_PIVOTS = listOf("today", "walks", "sleep", "air", "week", "month", "apps")
 private const val APPS_PAGE = 6
 private val AtGoal = Color(0xFF7CB518)
 private val GOAL_CHOICES = listOf(5_000, 8_000, 10_000, 12_000, 15_000)
