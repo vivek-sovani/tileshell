@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import com.tileshell.core.design.HubFilter
+import com.tileshell.core.design.hubBackground
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.selected
@@ -433,7 +434,7 @@ fun PersonalizeSheet(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.5f * progress))
+                .background(Color.Black.copy(alpha = if (com.tileshell.core.design.LocalHubBackdrop.current != null) 0f else 0.5f * progress))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -448,7 +449,7 @@ fun PersonalizeSheet(
                 .align(Alignment.BottomCenter)
                 .fillMaxSize()
                 .graphicsLayer { translationY = size.height * (1f - progress) }
-                .background(tokens.bg)
+                .hubBackground(tokens.bg)
                 // Swallow taps so they don't fall through to the scrim.
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },

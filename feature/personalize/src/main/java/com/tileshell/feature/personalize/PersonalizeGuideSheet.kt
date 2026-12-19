@@ -6,6 +6,7 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import com.tileshell.core.design.hubBackground
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -98,7 +99,7 @@ fun PersonalizeGuideSheet(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer { translationY = size.height * (1f - progress) }
-                .background(tokens.bg)
+                .hubBackground(tokens.bg)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})
                 .statusBarsPadding()
                 .navigationBarsPadding(),
