@@ -47,6 +47,8 @@ fun cumulativeFromSpans(spans: List<DistanceSpan>): List<Pair<Long, Double>> {
     val out = mutableListOf<Pair<Long, Double>>()
     spans.filter { it.meters > 0 }.sortedBy { it.startMs }.forEach { s ->
         if (out.isEmpty()) out += s.startMs to 0.0
+        // Nothing is walked between two records: hold the total flat through a gap.
+        else if (s.startMs > out.last().first) out += s.startMs to total
         total += s.meters
         out += s.endMs.coerceAtLeast(s.startMs) to total
     }
@@ -168,4 +170,14 @@ fun bucketValues(samples: List<TimedValue>, startMs: Long, endMs: Long, n: Int =
         counts[i]++
     }
     return (0 until n).map { if (counts[it] == 0) null else sums[it] / counts[it] }
+}
+
+
+/**
+ * Whether distance records are fine enough to time splits from: a record is spread evenly over its span, so a few long
+ * records (one for the whole walk, say) would make every split read the same. Each must cover at most [maxMeters].
+ */
+fun spansFineEnough(spans: List<DistanceSpan>, maxMeters: Double = 500.0): Boolean {
+    val real = spans.filter { it.meters > 0 }
+    return real.size >= 4 && real.all { it.meters <= maxMeters }
 }

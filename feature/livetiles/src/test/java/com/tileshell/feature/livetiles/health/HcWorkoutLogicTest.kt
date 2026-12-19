@@ -95,3 +95,15 @@ class HcSeriesTest {
         org.junit.Assert.assertEquals(8.0, b[9]!!, 1e-9)
     }
 }
+
+class HcSplitsSourceTest {
+    @org.junit.Test fun coarseRecordsAreNotUsed() {
+        org.junit.Assert.assertFalse(spansFineEnough(listOf(DistanceSpan(0, 3_600_000, 5000.0))))
+        org.junit.Assert.assertFalse(spansFineEnough((0 until 5).map { DistanceSpan(it * 600_000L, (it + 1) * 600_000L, 1000.0) }))
+        org.junit.Assert.assertTrue(spansFineEnough((0 until 20).map { DistanceSpan(it * 60_000L, (it + 1) * 60_000L, 250.0) }))
+    }
+    @org.junit.Test fun gapsStayFlat() {
+        val c = cumulativeFromSpans(listOf(DistanceSpan(0, 1000, 10.0), DistanceSpan(5000, 6000, 10.0)))
+        org.junit.Assert.assertEquals(listOf(0.0, 10.0, 10.0, 20.0), c.map { it.second })
+    }
+}
