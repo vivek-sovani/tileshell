@@ -8,6 +8,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.Font
@@ -17,6 +19,39 @@ import androidx.compose.ui.unit.dp
 
 val LocalTileCornerRadius = staticCompositionLocalOf { 0f }
 val LocalTileGradient = staticCompositionLocalOf { false }
+
+/** True while the "tinted" tile style is on: tiles are a wash of their colour with light or deep text of it. */
+val LocalTileTinted = staticCompositionLocalOf { false }
+
+/** Colours of the "tinted" tile style, worked out from a tile's own accent. Pure, so it is unit-tested. */
+object TileTint {
+    private val DarkBase = Color(0xFF16161C)
+    private val LightBase = Color(0xFFF4F2EE)
+    const val MIN_CONTRAST = 4.5f
+
+    /** The tile fill: [accent] washed into the theme's surface, opaque. */
+    fun fill(accent: Color, dark: Boolean): Color =
+        if (dark) lerp(DarkBase, accent, 0.30f) else lerp(LightBase, accent, 0.22f)
+
+    /** Text and glyph colour on [fill]: the accent, pushed light (dark theme) or deep (light) until it reads at 4.5:1. */
+    fun face(accent: Color, dark: Boolean): Color {
+        val bg = fill(accent, dark)
+        val target = if (dark) Color.White else Color.Black
+        var t = if (dark) 0.35f else 0.3f
+        var c = lerp(accent, target, t)
+        while (contrast(c, bg) < MIN_CONTRAST && t < 1f) {
+            t = (t + 0.05f).coerceAtMost(1f)
+            c = lerp(accent, target, t)
+        }
+        return c
+    }
+
+    fun contrast(a: Color, b: Color): Float {
+        val la = a.luminance()
+        val lb = b.luminance()
+        return (maxOf(la, lb) + 0.05f) / (minOf(la, lb) + 0.05f)
+    }
+}
 val LocalTileFont = staticCompositionLocalOf<FontFamily> { FontFamily.Default }
 
 // Static-weight files (not variable fonts). Variable fonts apply the requested

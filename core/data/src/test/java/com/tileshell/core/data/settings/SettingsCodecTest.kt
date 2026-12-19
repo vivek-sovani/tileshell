@@ -36,6 +36,14 @@ class SettingsCodecTest {
     }
 
     @Test
+    fun `tintedTiles round-trips and bad value keeps default`() {
+        val on = LauncherSettings(tintedTiles = true)
+        assertEquals(true, SettingsCodec.decode(SettingsCodec.encode(on)).tintedTiles)
+        assertEquals(false, SettingsCodec.decode("tintedTiles=maybe").tintedTiles)
+        assertEquals(false, SettingsCodec.decode("").tintedTiles)
+    }
+
+    @Test
     fun `borderlessTiles decodes and bad value keeps default`() {
         assertEquals(true, SettingsCodec.decode("borderlessTiles=true").borderlessTiles)
         assertEquals(

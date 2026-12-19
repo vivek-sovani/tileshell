@@ -60,7 +60,7 @@ class SettingsRepository(private val store: DataStore<LauncherSettings>) {
     suspend fun setGlass(glass: Boolean) {
         store.updateData {
             if (glass) {
-                it.copy(glass = true, tiledWallpaper = false, borderlessTiles = false)
+                it.copy(glass = true, tiledWallpaper = false, borderlessTiles = false, tintedTiles = false)
             } else {
                 it.copy(glass = false)
             }
@@ -77,9 +77,20 @@ class SettingsRepository(private val store: DataStore<LauncherSettings>) {
     suspend fun setBorderlessTiles(on: Boolean) {
         store.updateData {
             if (on) {
-                it.copy(borderlessTiles = true, glass = false, tiledWallpaper = false)
+                it.copy(borderlessTiles = true, glass = false, tiledWallpaper = false, tintedTiles = false)
             } else {
                 it.copy(borderlessTiles = false)
+            }
+        }
+    }
+
+    /** Toggle the "tinted" tile style; mutually exclusive with the other tile surface styles. */
+    suspend fun setTintedTiles(on: Boolean) {
+        store.updateData {
+            if (on) {
+                it.copy(tintedTiles = true, glass = false, tiledWallpaper = false, borderlessTiles = false)
+            } else {
+                it.copy(tintedTiles = false)
             }
         }
     }
@@ -251,7 +262,7 @@ class SettingsRepository(private val store: DataStore<LauncherSettings>) {
     suspend fun setTiledWallpaper(on: Boolean) {
         store.updateData {
             if (on) {
-                it.copy(tiledWallpaper = true, glass = false, borderlessTiles = false)
+                it.copy(tiledWallpaper = true, glass = false, borderlessTiles = false, tintedTiles = false)
             } else {
                 it.copy(tiledWallpaper = false)
             }

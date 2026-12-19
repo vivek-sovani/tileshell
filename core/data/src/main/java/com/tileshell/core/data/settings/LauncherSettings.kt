@@ -236,6 +236,11 @@ data class LauncherSettings(
      */
     val borderlessTiles: Boolean = false,
     /**
+     * "tinted" tile style: each tile is a quiet wash of its own colour (not the solid colour), with its glyph and text
+     * in a light or deep shade of that colour. Mutually exclusive with [glass], [tiledWallpaper] and [borderlessTiles].
+     */
+    val tintedTiles: Boolean = false,
+    /**
      * Whether a tile draws its 1dp hairline outline. Only [glass] and
      * [tiledWallpaper] draw one at all (a solid accent tile and a
      * [borderlessTiles] tile never do), so this only has a visible effect in
@@ -456,6 +461,7 @@ object SettingsCodec {
         append("wallpaperSyncTarget=").append(settings.wallpaperSyncTarget.name).append('\n')
         append("tiledWallpaper=").append(settings.tiledWallpaper).append('\n')
         append("borderlessTiles=").append(settings.borderlessTiles).append('\n')
+        append("tintedTiles=").append(settings.tintedTiles).append('\n')
         append("tileOutline=").append(settings.tileOutline).append('\n')
         append("feedEnabled=").append(settings.feedEnabled).append('\n')
         append("wallAlignX=").append(settings.wallpaperAlignX).append('\n')
@@ -525,6 +531,7 @@ object SettingsCodec {
         var wallpaperSyncTarget = d.wallpaperSyncTarget
         var tiledWallpaper = d.tiledWallpaper
         var borderlessTiles = d.borderlessTiles
+        var tintedTiles = d.tintedTiles
         var tileOutline = d.tileOutline
         var feedEnabled = d.feedEnabled
         var wallpaperAlignX = d.wallpaperAlignX
@@ -596,6 +603,7 @@ object SettingsCodec {
                     WallpaperSyncTarget.entries.find { it.name == value }?.let { wallpaperSyncTarget = it }
                 "tiledWallpaper" -> tiledWallpaper = value.toBooleanStrictOrNull() ?: tiledWallpaper
                 "borderlessTiles" -> borderlessTiles = value.toBooleanStrictOrNull() ?: borderlessTiles
+                "tintedTiles" -> tintedTiles = value.toBooleanStrictOrNull() ?: tintedTiles
                 "tileOutline" -> tileOutline = value.toBooleanStrictOrNull() ?: tileOutline
                 "feedEnabled" -> feedEnabled = value.toBooleanStrictOrNull() ?: feedEnabled
                 "wallAlignX" -> value.toFloatOrNull()?.let { wallpaperAlignX = it.coerceIn(0f, 1f) }
@@ -698,6 +706,7 @@ object SettingsCodec {
             wallpaperSyncTarget = wallpaperSyncTarget,
             tiledWallpaper = tiledWallpaper,
             borderlessTiles = borderlessTiles,
+            tintedTiles = tintedTiles,
             tileOutline = tileOutline,
             feedEnabled = feedEnabled,
             wallpaperAlignX = wallpaperAlignX,

@@ -1952,6 +1952,10 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Switch tiles to the "borderless" style (no fill, no outline). */
+    fun setTintedTiles(on: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) { settingsRepository.setTintedTiles(on) }
+    }
+
     fun setBorderlessTiles(on: Boolean) {
         viewModelScope.launch(Dispatchers.IO) { settingsRepository.setBorderlessTiles(on) }
     }

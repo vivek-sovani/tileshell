@@ -1262,6 +1262,7 @@ fun StartScreen(
         LocalAccent provides (wallpaperAccent?.takeIf { settings.hubsFollowTiles } ?: accent),
         LocalTileCornerRadius provides settings.cornerRadius,
         LocalTileGradient provides (settings.tileFill == TileFill.GRADIENT),
+        com.tileshell.core.design.LocalTileTinted provides settings.tintedTiles,
         LocalTileFont provides tileFont,
         LocalTextStyle provides baseTextStyle.copy(fontFamily = tileFont),
         LocalTileFaceColor provides Glass.faceTextColor(
@@ -5639,6 +5640,10 @@ internal fun TileView(
     // computed here, not passed in, so every tile (including each stack member
     // / folder cell below) tints by its own colour rather than one shared value.
     val glassFill = if (glass) Glass.fill(darkTheme, transparency, accent) else null
+    // "tinted" tile style: the fill is a wash of this tile's own colour and the face text a light / deep shade of it.
+    val tinted = com.tileshell.core.design.LocalTileTinted.current && !glass && !tiledWallpaper && !borderless
+    val tintFill = if (tinted) com.tileshell.core.design.TileTint.fill(accent, darkTheme) else null
+    val tintFace = if (tinted) com.tileshell.core.design.TileTint.face(accent, darkTheme) else null
     // A widget stack owns its own tap/long-press (tap = launch current member,
     // long-press = enter edit mode), so the outer tile gesture is suppressed for it;
     // in edit mode the grid drag owns interaction for every tile. That only holds
@@ -5740,6 +5745,7 @@ internal fun TileView(
                     // .raisedCardFill), with the drop shadow above providing
                     // the actual sense of elevation this time.
                     borderless -> Modifier.background(Glass.raisedCardFill(darkTheme, transparency))
+                    tintFill != null -> Modifier.background(tintFill)
                     else -> if (glassFill != null) {
                         Modifier.background(if (useTileGradient) tileGradientBrush(glassFill) else SolidColor(glassFill))
                     } else if (useTileGradient) {
@@ -5832,7 +5838,10 @@ internal fun TileView(
                 }
             },
     ) {
-        CompositionLocalProvider(LocalTileFlipHost provides flipHost) {
+        CompositionLocalProvider(
+            LocalTileFlipHost provides flipHost,
+            LocalTileFaceColor provides (tintFace ?: LocalTileFaceColor.current),
+        ) {
             when {
                 tile is TileModel.Folder && isExpanded -> FolderExpandedPlaceholder(
                     name = tile.name,
@@ -8864,6 +8873,8 @@ private fun FolderTileContent(
                             // exactly the "tile surface" this style removes.
                             borderless -> Modifier
                             glass -> Modifier.background(Glass.fill(darkTheme, transparency, cellBg))
+                            // Tinted style: each cell is a wash of its own colour too.
+                            com.tileshell.core.design.LocalTileTinted.current -> Modifier.background(com.tileshell.core.design.TileTint.fill(cellBg, darkTheme))
                             else -> Modifier.background(cellBg)
                         }
                         Box(
@@ -9212,11 +9223,21 @@ private fun StackTileContent(
                                 memberGlassFill != null -> Modifier.background(
                                     if (useTileGradient) tileGradientBrush(memberGlassFill) else SolidColor(memberGlassFill),
                                 )
+                                com.tileshell.core.design.LocalTileTinted.current -> Modifier.background(com.tileshell.core.design.TileTint.fill(memberAccent, darkTheme))
                                 useTileGradient -> Modifier.background(tileGradientBrush(memberAccent))
                                 else -> Modifier.background(memberAccent)
                             },
                         ),
                 ) {
+                    CompositionLocalProvider(
+                        LocalTileFaceColor provides (
+                            if (com.tileshell.core.design.LocalTileTinted.current && !glass && !tiledWallpaper && !borderless) {
+                                com.tileshell.core.design.TileTint.face(memberAccent, darkTheme)
+                            } else {
+                                LocalTileFaceColor.current
+                            }
+                        ),
+                    ) {
                     AppTileContent(
                         tile = TileModel.App(
                             id = tile.id + "#" + child.rowId,
@@ -9240,6 +9261,7 @@ private fun StackTileContent(
                         commodityRefreshRate = commodityRefreshRate,
                         sportsRefreshRate = sportsRefreshRate,
                     )
+                    }
                     // Per-member notification count — top-right, same corner as a
                     // plain app tile's badge (AppIconCorner, when a live face draws
                     // one, sits top-left, so there's no collision). Lets you tell
@@ -9271,7 +9293,7 @@ private fun StackTileContent(
                     .width(3.dp)
                     .fillMaxHeight(0.5f)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.18f)),
+                    .background(LocalTileFaceColor.current.copy(alpha = 0.18f)),
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     if (safeIndex > 0) Spacer(Modifier.weight(safeIndex.toFloat()))
@@ -9280,7 +9302,7 @@ private fun StackTileContent(
                             .weight(1f)
                             .fillMaxWidth()
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.92f)),
+                            .background(LocalTileFaceColor.current.copy(alpha = 0.92f)),
                     )
                     val below = count - 1 - safeIndex
                     if (below > 0) Spacer(Modifier.weight(below.toFloat()))
@@ -10150,6 +10172,8 @@ private fun PersonalizeSheetLayer(
         onTiledWallpaperChange = viewModel::setTiledWallpaper,
         borderlessTiles = settings.borderlessTiles,
         onBorderlessTilesChange = viewModel::setBorderlessTiles,
+        tintedTiles = settings.tintedTiles,
+        onTintedTilesChange = viewModel::setTintedTiles,
         tileOutline = settings.tileOutline,
         onTileOutlineChange = viewModel::setTileOutline,
         feedEnabled = settings.feedEnabled,

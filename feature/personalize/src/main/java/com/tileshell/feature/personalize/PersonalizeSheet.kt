@@ -149,14 +149,16 @@ private fun currentWallpaperType(
 /** Swatches per row in the stock-wallpaper picker grid. */
 private const val WALLPAPER_GRID_COLUMNS = 3
 
-private enum class TileBackgroundStyle { NONE, TRANSPARENT, BEHIND_TILES, BORDERLESS }
+private enum class TileBackgroundStyle { NONE, TRANSPARENT, BEHIND_TILES, BORDERLESS, TINTED }
 
 /** Which [TileBackgroundStyle] is active, derived from the same three mutually exclusive flags. */
 private fun currentTileBackgroundStyle(
     glass: Boolean,
     tiledWallpaper: Boolean,
     borderlessTiles: Boolean,
+    tintedTiles: Boolean = false,
 ): TileBackgroundStyle = when {
+    tintedTiles -> TileBackgroundStyle.TINTED
     tiledWallpaper -> TileBackgroundStyle.BEHIND_TILES
     glass -> TileBackgroundStyle.TRANSPARENT
     borderlessTiles -> TileBackgroundStyle.BORDERLESS
@@ -212,6 +214,8 @@ fun PersonalizeSheet(
     onTiledWallpaperChange: (Boolean) -> Unit,
     borderlessTiles: Boolean,
     onBorderlessTilesChange: (Boolean) -> Unit,
+    tintedTiles: Boolean = false,
+    onTintedTilesChange: (Boolean) -> Unit = {},
     tileOutline: Boolean,
     onTileOutlineChange: (Boolean) -> Unit,
     feedEnabled: Boolean,
@@ -798,7 +802,7 @@ fun PersonalizeSheet(
                         // shape/spacing + gradient fill + reset) ----
                         SettingGroup(label = "tile style", tokens.fgDim) {
                             val currentBackground =
-                                currentTileBackgroundStyle(glass, tiledWallpaper, borderlessTiles)
+                                currentTileBackgroundStyle(glass, tiledWallpaper, borderlessTiles, tintedTiles)
 
                             // Same pattern as the wallpaper type selector above: picking an option
                             // applies it immediately (the two are already mutually exclusive at the
@@ -811,10 +815,12 @@ fun PersonalizeSheet(
                                         onGlassChange(false)
                                         onTiledWallpaperChange(false)
                                         onBorderlessTilesChange(false)
+                                        onTintedTilesChange(false)
                                     }
                                     TileBackgroundStyle.TRANSPARENT -> onGlassChange(true)
                                     TileBackgroundStyle.BEHIND_TILES -> onTiledWallpaperChange(true)
                                     TileBackgroundStyle.BORDERLESS -> onBorderlessTilesChange(true)
+                                    TileBackgroundStyle.TINTED -> onTintedTilesChange(true)
                                 }
                             }
 
@@ -834,6 +840,7 @@ fun PersonalizeSheet(
                                     TileBackgroundStyle.TRANSPARENT to "transparent",
                                     TileBackgroundStyle.BEHIND_TILES to "behind tiles",
                                     TileBackgroundStyle.BORDERLESS to "widget cards",
+                                    TileBackgroundStyle.TINTED to "tinted",
                                 )
                                 labels.chunked(2).forEachIndexed { index, row ->
                                     if (index > 0) HorizontalDivider(color = tokens.tileLine)
@@ -848,6 +855,7 @@ fun PersonalizeSheet(
                                                 selectBackground(style)
                                             }
                                         }
+                                        if (row.size < 2) Spacer(Modifier.weight(1f))
                                     }
                                 }
                             }
