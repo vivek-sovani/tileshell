@@ -332,6 +332,7 @@ fun AppListScreen(
                 onPinSlideshow = if (app.role == AppCategories.ROLE_GALLERY) onPinPhotos else null,
                 categoryMenu = categoryMenuFor(app),
                 hubPins = HubEntries.idOf(app)?.let(HubEntries::mainMenuPinsFor).orEmpty(),
+                hubMorePins = HubEntries.idOf(app)?.let(HubEntries::morePinsFor).orEmpty(),
                 onPinHubItem = onPinHubItem,
                     )
             }
@@ -377,6 +378,7 @@ fun AppListScreen(
                         onPinSlideshow = if (app.role == AppCategories.ROLE_GALLERY) onPinPhotos else null,
                         categoryMenu = categoryMenuFor(app),
                         hubPins = HubEntries.idOf(app)?.let(HubEntries::mainMenuPinsFor).orEmpty(),
+                hubMorePins = HubEntries.idOf(app)?.let(HubEntries::morePinsFor).orEmpty(),
                         onPinHubItem = onPinHubItem,
                     )
             }
@@ -876,6 +878,8 @@ private fun AppRow(
     categoryMenu: CategoryMenu? = null,
     // A hub entry's other pins ("moon phase", "stocks"…), one "pin …" row each in the main menu.
     hubPins: List<HubEntries.HubPin> = emptyList(),
+    // The rest of the hub's pins, under "more pins ›".
+    hubMorePins: List<HubEntries.HubPin> = emptyList(),
     onPinHubItem: (String) -> Unit = {},
 ) {
     // Long-press opens a WP-style context menu: pin the app to Start, hide it
@@ -893,6 +897,7 @@ private fun AppRow(
     var siblingsMenuOpen by remember { mutableStateOf(false) }
     var categoryMenuOpen by remember { mutableStateOf(false) }
     var widgetsMenuOpen by remember { mutableStateOf(false) }
+    var hubPinsMenuOpen by remember { mutableStateOf(false) }
     // App shortcuts (e.g. a camera app's "selfie"/"video" quick actions) and
     // home-screen widgets are both real system calls per package, so unlike
     // [siblings] (already loaded for free from the in-memory catalogue) they're
@@ -1097,6 +1102,12 @@ private fun AppRow(
                     onClick = { menuOpen = false; onPinHubItem(pin.id) },
                 )
             }
+            if (hubMorePins.isNotEmpty()) {
+                DropdownMenuItem(
+                    text = { Text("more pins ›") },
+                    onClick = { menuOpen = false; hubPinsMenuOpen = true },
+                )
+            }
             if (onPinSlideshow != null) {
                 DropdownMenuItem(
                     text = { Text("pin photo slideshow") },
@@ -1129,6 +1140,15 @@ private fun AppRow(
                 DropdownMenuItem(
                     text = { Text("uninstall") },
                     onClick = { menuOpen = false; onUninstall() },
+                )
+            }
+        }
+
+        DropdownMenu(expanded = hubPinsMenuOpen, onDismissRequest = { hubPinsMenuOpen = false }) {
+            hubMorePins.forEach { pin ->
+                DropdownMenuItem(
+                    text = { Text("pin ${pin.label}") },
+                    onClick = { hubPinsMenuOpen = false; onPinHubItem(pin.id) },
                 )
             }
         }

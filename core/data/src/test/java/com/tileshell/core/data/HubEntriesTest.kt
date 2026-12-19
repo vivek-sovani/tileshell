@@ -122,4 +122,14 @@ class HubEntriesTest {
         org.junit.Assert.assertEquals(listOf("toggle:flashlight", "toggle:wifi", "toggle:dnd"), HubEntries.mainMenuPinsFor("quicksettings").map { it.id })
         org.junit.Assert.assertTrue(HubEntries.mainMenuPinsFor("clock").isEmpty())
     }
+
+    @org.junit.Test
+    fun everyPinIsInTheMenuOrUnderMorePins() {
+        for (hub in listOf("calendar", "markets", "quicksettings", "people", "music", "productivity", "clock")) {
+            val all = HubEntries.pinsFor(hub).map { it.id }.sorted()
+            val split = (HubEntries.mainMenuPinsFor(hub) + HubEntries.morePinsFor(hub)).map { it.id }.sorted()
+            org.junit.Assert.assertEquals(hub, all, split)
+        }
+        org.junit.Assert.assertEquals(listOf("markets:crypto"), HubEntries.morePinsFor("markets").map { it.id })
+    }
 }

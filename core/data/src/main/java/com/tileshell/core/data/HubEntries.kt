@@ -131,6 +131,12 @@ object HubEntries {
         return all.take(MAIN_MENU_PINS)
     }
 
+    /** The pins of [pinsFor] not shown in the menu itself: they sit under its "more pins ›" row. */
+    fun morePinsFor(hubId: String): List<HubPin> {
+        val shown = mainMenuPinsFor(hubId).map { it.id }.toSet()
+        return pinsFor(hubId).filter { it.id !in shown }
+    }
+
     /**
      * TileShell's own home-screen widgets (provider class simple names, in `:feature:livetiles` `.widget`) that belong
      * to a hub, offered under a "widgets" row in its long-press menu like a real app's widgets.
