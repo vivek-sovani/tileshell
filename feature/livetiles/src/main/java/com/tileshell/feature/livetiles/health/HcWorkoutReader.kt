@@ -45,6 +45,8 @@ data class HcWorkoutDetail(
     val ascentM: Int = 0,
     val heart: List<TimedValue> = emptyList(),
     val kcalSeries: List<TimedValue> = emptyList(),
+    /** What Health Connect answered about the route, for the page to say plainly. */
+    val routeInfo: String = "",
 )
 
 /**
@@ -154,16 +156,19 @@ object HealthConnectWorkouts {
         // The route is read only now, with its session, and only held here.
         var route = emptyList<HcRoutePoint>()
         var state = RouteState.NONE
+        var routeInfo = ""
         run {
-            val session = runCatching { client.readRecord(ExerciseSessionRecord::class, w.id).record }.getOrNull()
+            val read = runCatching { client.readRecord(ExerciseSessionRecord::class, w.id).record }
+            val session = read.getOrNull()
             when (val result = session?.exerciseRouteResult) {
                 is ExerciseRouteResult.Data -> {
+                    routeInfo = "health connect gave the route"
                     route = result.exerciseRoute.route.map { HcRoutePoint(it.latitude, it.longitude, it.altitude?.inMeters, it.time.toEpochMilli()) }
                     state = if (route.size >= 2) RouteState.SHOWN else RouteState.NONE
                 }
-                is ExerciseRouteResult.ConsentRequired -> state = RouteState.NEEDS_ACCESS
-                is ExerciseRouteResult.NoData -> state = RouteState.NONE
-                null -> state = RouteState.UNREADABLE
+                is ExerciseRouteResult.ConsentRequired -> { state = RouteState.NEEDS_ACCESS; routeInfo = "health connect needs your consent for this route" }
+                is ExerciseRouteResult.NoData -> { state = RouteState.NONE; routeInfo = "${w.source} saved no route with this workout" }
+                null -> { state = RouteState.UNREADABLE; routeInfo = "the workout record could not be read back (${read.exceptionOrNull()?.message ?: "no reason given"})" }
                 else -> state = RouteState.NONE
             }
         }
@@ -184,6 +189,7 @@ object HealthConnectWorkouts {
             ascentM = ascentFromRoute(route),
             heart = heartSamples,
             kcalSeries = kcalSeries,
+            routeInfo = routeInfo,
         )
     }
 }

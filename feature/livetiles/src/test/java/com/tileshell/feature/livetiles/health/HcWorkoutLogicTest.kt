@@ -107,3 +107,17 @@ class HcSplitsSourceTest {
         org.junit.Assert.assertEquals(listOf(0.0, 10.0, 10.0, 20.0), c.map { it.second })
     }
 }
+
+class HcWalkWriteLogicTest {
+    @org.junit.Test fun routeKeepsOnlyPointsInsideTheSession() {
+        val pts = listOf(RoutePoint(1.0, 1.0, 50), RoutePoint(1.0, 1.1, 150), RoutePoint(1.0, 1.2, 120), RoutePoint(1.0, 1.3, 400))
+        val r = routeForSession(pts, 100, 300)
+        org.junit.Assert.assertEquals(listOf(120L, 150L), r.map { it.timeMs })
+        org.junit.Assert.assertTrue(routeForSession(pts, 100, 130).isEmpty())
+    }
+    @org.junit.Test fun idIsStable() { org.junit.Assert.assertEquals("tileshell-walk-5", hcClientId(5)) }
+    @org.junit.Test fun emptyWalkNotSent() {
+        org.junit.Assert.assertFalse(walkWorthSending(Walk(10, 10, 0, 5, 0)))
+        org.junit.Assert.assertTrue(walkWorthSending(Walk(10, 5000, 4000, 0, 0, meters = 20)))
+    }
+}

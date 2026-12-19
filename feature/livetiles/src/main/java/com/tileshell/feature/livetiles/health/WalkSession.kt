@@ -83,6 +83,10 @@ object WalkSession {
         override fun run() = checkIdle()
     }
 
+    /** The saved walks read straight from their file (for a one-off send, where waiting for the async load is not safe). */
+    fun savedWalksNow(context: Context): List<Walk> =
+        runCatching { decodeWalks(File(context.applicationContext.filesDir, FILE).readText()) }.getOrDefault(emptyList())
+
     fun loadWalks(context: Context) {
         if (walksLoaded) return
         walksLoaded = true
@@ -228,6 +232,8 @@ object WalkSession {
                     runCatching { routeFile(app.filesDir, walk.startMs).writeText(encodeRoute(points)) }
                 }
                 dropped.forEach { runCatching { routeFile(app.filesDir, it.startMs).delete() } }
+                // Health Connect (when connected and "save my walks" is on): session, distance and route, never steps.
+                if (next.any { it.startMs == walk.startMs }) HealthConnectWalkWriter.saveLater(app, walk, points)
             }
         }
         return walk

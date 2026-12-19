@@ -140,7 +140,7 @@ internal fun HcExplainPage(ui: HcUi, tokens: ColorTokens, accent: Color, onDone:
         )
         if (blocked) {
             Text("android did not show its permission screen (it stops asking after a few refusals). open health connect and allow tileshell there.", color = Amber, fontSize = 13.sp)
-            Text("open health connect ›", color = accent, fontSize = 15.sp, modifier = Modifier.clickable { HealthConnectAccess.openSettings(context) }.padding(vertical = 4.dp))
+        Text("open health connect ›", color = accent, fontSize = 15.sp, modifier = Modifier.clickable { HealthConnectAccess.openSettings(context) }.padding(vertical = 4.dp))
         }
         Box(
             modifier = Modifier.fillMaxWidth().background(accent).clickable {
@@ -199,6 +199,19 @@ internal fun HcConnectedPage(ui: HcUi, tokens: ColorTokens, accent: Color, onDis
                 if (on && !ui.writeGranted) request.launch(HealthConnectAccess.writePermissions)
             }
         }
+            var olderSent by remember { mutableStateOf(HealthConnectWalkWriter.olderSentAlready(context)) }
+        var olderNote by remember { mutableStateOf<String?>(null) }
+        if (choices.saveWalks && ui.writeGranted && !olderSent) {
+            Text("send my older walks ›", color = accent, fontSize = 15.sp, modifier = Modifier.clickable {
+                scope.launch {
+                    val n = HealthConnectWalkWriter.sendOlder(context)
+                    olderSent = true
+                    olderNote = if (n == 0) "no older walks to send" else "sent $n walk${if (n == 1) "" else "s"}"
+                }
+            }.padding(vertical = 4.dp))
+            Text("once only: every walk saved on this phone goes to health connect with its distance and route. sending again would only replace the same walks.", color = tokens.fgDim, fontSize = 12.sp)
+        }
+        olderNote?.let { Text(it, color = tokens.fgDim, fontSize = 13.sp) }
         Text("open health connect ›", color = accent, fontSize = 15.sp, modifier = Modifier.clickable { HealthConnectAccess.openSettings(context) }.padding(vertical = 4.dp))
         Text("disconnect", color = Red, fontSize = 15.sp, modifier = Modifier.clickable {
             scope.launch {

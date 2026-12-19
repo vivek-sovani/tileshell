@@ -136,8 +136,8 @@ internal fun HcWorkoutDetailPage(
                         Text("this workout has a route. Health Connect asks you to share it for this workout; tileshell reads it only while this page is open and never saves it.", color = tokens.fgDim, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
                         FlatButton("share this route", false, accent, tokens, Modifier.fillMaxWidth()) { ask.launch(w.id) }
                     }
-                    RouteState.UNREADABLE -> Text("the route could not be read", color = tokens.fgDim, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
-                    RouteState.NONE -> Text("this workout has no route", color = tokens.fgDim, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+                    RouteState.UNREADABLE -> Text("the route could not be read${if (d.routeInfo.isNotEmpty()) ": ${d.routeInfo}" else ""}", color = tokens.fgDim, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+                    RouteState.NONE -> Text("this workout has no route${if (d.routeInfo.isNotEmpty()) ": ${d.routeInfo}" else ""}", color = tokens.fgDim, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
                 }
             }
         }
