@@ -45,6 +45,11 @@ data class HcReading(
     val hours: Map<Long, Int> = emptyMap(),
     val sleepOn: Boolean = false,
     val sleep: List<HcSleep> = emptyList(),
+    /** The newest heart rate in the last 6 hours (bpm) and when it was taken; shown only on a tile that asked for it. */
+    val heartBpm: Int? = null,
+    val heartAtMs: Long = 0L,
+    /** Whose steps count: "combined" (Health Connect's merge) or the pinned app's name. */
+    val stepsSource: String = "combined",
 ) {
     enum class Mode { LOADING, OFF, ON }
 
@@ -87,7 +92,8 @@ object HealthConnectReader {
         val granted = HealthConnectAccess.grantedTypes(context)
         val stepsOn = hcStepsOn(HealthConnectFeature.ENABLED, availability, granted, choices.types)
         val sleepOn = hcSleepOn(HealthConnectFeature.ENABLED, availability, granted, choices.types)
-        if (!stepsOn && !sleepOn) return HcReading(HcReading.Mode.OFF)
+        val heartOn = HealthConnectFeature.ENABLED && HcType.HEART_RATE in granted && HcType.HEART_RATE in choices.types
+        if (!stepsOn && !sleepOn && !heartOn) return HcReading(HcReading.Mode.OFF)
         val client = runCatching { HealthConnectClient.getOrCreate(context) }.getOrNull() ?: return HcReading(HcReading.Mode.OFF)
         val zone = ZoneId.systemDefault()
         val pinned = choices.pinnedStepsSource.takeIf { it.isNotBlank() }?.let { setOf(DataOrigin(it)) } ?: emptySet()
@@ -129,7 +135,19 @@ object HealthConnectReader {
                 }
             }.getOrDefault(emptyList())
         }
+        var heart: Int? = null
+        var heartAt = 0L
+        if (heartOn) runCatching {
+            val rs = client.readRecords(
+                ReadRecordsRequest(androidx.health.connect.client.records.HeartRateRecord::class, TimeRangeFilter.between(Instant.now().minus(Duration.ofHours(6)), Instant.now().plusSeconds(60)), ascendingOrder = false, pageSize = 20),
+            ).records
+            val latest = rs.flatMap { it.samples }.maxByOrNull { it.time }
+            if (latest != null) { heart = latest.beatsPerMinute.toInt(); heartAt = latest.time.toEpochMilli() }
+        }
+        val pinnedPkg = choices.pinnedStepsSource.takeIf { it.isNotBlank() }
+        val source = pinnedPkg?.let { pkg -> runCatching { context.packageManager.getApplicationLabel(context.packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrElse { fallbackLabel(pkg) } } ?: "combined"
         return HcReading(
+            heartBpm = heart, heartAtMs = heartAt, stepsSource = source,
             mode = if (stepsOn) HcReading.Mode.ON else HcReading.Mode.OFF,
             stepsToday = today,
             days = days,

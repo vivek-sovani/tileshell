@@ -64,3 +64,31 @@ internal fun decodeTypes(raw: String?): Set<HcType> {
     if (raw == null) return HcType.entries.toSet()
     return raw.split(',').mapNotNull { name -> HcType.entries.firstOrNull { it.name == name } }.toSet()
 }
+
+
+/**
+ * Which health tiles show the heart rate line (decision 5: a per-tile switch, off by default, because the tile is
+ * visible to anyone who looks at the phone). Kept with the other Health Connect choices, so not in backups.
+ */
+object HealthTileHeart {
+    private const val PREFS = "tileshell.healthconnect"
+    private const val KEY = "heart_tiles"
+    private val _ids = MutableStateFlow<Set<String>?>(null)
+
+    fun ids(context: Context): StateFlow<Set<String>?> {
+        if (_ids.value == null) _ids.value = read(context)
+        return _ids.asStateFlow()
+    }
+
+    fun isOn(context: Context, tileId: String): Boolean = tileId in (_ids.value ?: read(context).also { _ids.value = it })
+
+    fun toggle(context: Context, tileId: String) {
+        val now = _ids.value ?: read(context)
+        val next = if (tileId in now) now - tileId else now + tileId
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putStringSet(KEY, next).apply()
+        _ids.value = next
+    }
+
+    private fun read(context: Context): Set<String> =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet(KEY, emptySet()).orEmpty().toSet()
+}

@@ -77,8 +77,9 @@ private val WalkGreen = Color(0xFF1F9E57)
  * actions and the hub use too. Air comes from the cache only: the tile never fetches it.
  */
 @Composable
-fun HealthTileFace(size: TileSize, active: Boolean, modifier: Modifier = Modifier) {
+fun HealthTileFace(size: TileSize, active: Boolean, modifier: Modifier = Modifier, tileId: String = "") {
     val context = LocalContext.current
+    val heartTiles by HealthTileHeart.ids(context).collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { HealthStore.ensureLoaded(context); WalkSession.loadWalks(context); BatteryLog.ensureStarted(context) }
     val settings by HealthPrefs.settings(context).collectAsStateWithLifecycle()
     val localHistory by HealthStore.history.collectAsStateWithLifecycle()
@@ -192,7 +193,12 @@ fun HealthTileFace(size: TileSize, active: Boolean, modifier: Modifier = Modifie
             { WalkSavedFace(ui.walk, walkKm(ui.walk, s.heightCm)) }
         }
         else -> {
-            { StepsFront(kind, steps, s, hours, walks, sleep, air, history, today, startWalk) }
+            {
+                val heartLine = if (tileId in heartTiles.orEmpty() && hcReading.heartBpm != null) {
+                    "${hcReading.heartBpm} bpm · ${java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(hcReading.heartAtMs))}"
+                } else null
+                StepsFront(kind, steps, s, hours, walks, sleep, air, history, today, startWalk, heartLine, if (hcReading.stepsOn) hcReading.stepsSource else null)
+            }
         }
     }
     FlipTile(
@@ -271,6 +277,7 @@ private fun LabelButton(label: String, filled: Boolean, onClick: () -> Unit, mod
 private fun StepsFront(
     kind: HealthTileKind, steps: Int?, s: HealthSettings, hours: List<Int>, walks: List<Walk>,
     sleep: SleepEstimate?, air: AirSnapshot?, history: List<DaySteps>, today: Long, onStart: () -> Unit,
+    heartLine: String? = null, stepsSource: String? = null,
 ) {
     val color = LocalTileFaceColor.current
     val goal = s.goal
@@ -292,7 +299,11 @@ private fun StepsFront(
                 }
                 HourStrip(hours, Modifier.padding(top = 8.dp).fillMaxWidth().height(14.dp))
             }
-            Text("health", color = color, fontSize = 12.sp, modifier = Modifier.align(Alignment.BottomStart))
+            Column(modifier = Modifier.align(Alignment.BottomStart)) {
+                stepsSource?.let { FaceText("steps: $it", 10, dim = true) }
+                heartLine?.let { FaceText(it.substringBefore(" ·"), 11) }
+                if (heartLine == null && stepsSource == null) Text("health", color = color, fontSize = 12.sp)
+            }
             RoundButton("steps", false, color, onStart, Modifier.align(Alignment.BottomEnd))
         }
         HealthTileKind.WIDE -> Box(modifier = Modifier.fillMaxSize().padding(10.dp)) {
@@ -303,7 +314,9 @@ private fun StepsFront(
                 }
                 Column {
                     FaceText("${(progress * 100).toInt()}% of ${String.format(Locale.US, "%,d", goal)}", 14)
+                    heartLine?.let { FaceText("heart $it", 12) }
                     sleep?.let { FaceText("slept ${hm(it.durationMs)}", 12, dim = true) }
+                    stepsSource?.let { FaceText("steps: $it", 11, dim = true) }
                     air?.usAqi?.let { aqi -> FaceText("air $aqi" + (air.uvNow?.let { " · uv ${it.toInt()}" } ?: ""), 12, dim = true) }
                     if (s.waterOn) FaceText(waterLine(ReminderStore.glassesToday(LocalContext.current), s.waterGoal, s.glassMl), 12, dim = true)
                     lastWalk?.let { w -> FaceText("walk ${Units.distance(walkKm(w, s.heightCm))}" + if (walkAscentM(w) > 0) " · ${Units.elevation(walkAscentM(w))} up" else "", 12, dim = true) }
@@ -320,6 +333,7 @@ private fun StepsFront(
                         Text(number, color = color, fontSize = 15.sp, maxLines = 1)
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        InfoLine("heart", heartLine)
                         InfoLine("moon", sleep?.let { hm(it.durationMs) })
                         InfoLine("cloud", air?.usAqi?.let { "aqi $it" })
                         InfoLine("brightness", air?.uvNow?.let { "uv ${it.toInt()}" })
@@ -334,7 +348,7 @@ private fun StepsFront(
                     listOf("12a", "6a", "12p", "6p", "12a").forEach { FaceText(it, 9, dim = true) }
                 }
                 Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FaceText("health", 12)
+                    FaceText(if (stepsSource != null) "steps: $stepsSource" else "health", 12)
                     Spacer(Modifier.weight(1f))
                     LabelButton("start walk", false, onStart)
                 }

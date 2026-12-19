@@ -286,6 +286,34 @@ labeled sections — "New features:" and "Bugs fixed:" — each a short bulleted
 "• New: / • Improved: / • Fixed:" per-line style used in every entry before this one (those keep their
 original format as the historical record, unchanged). Still capped at Play's 500-character limit.*
 
+## Health Connect: what must exist before `tileshell.healthConnect` is turned on for Play
+
+The switch is `false` in `gradle.properties`, so a Play build has no health permissions. Turning it on adds the permissions below to the APK, and Play then blocks the release until the first three items exist. Weight, cadence, elevation gained, other workout types and the longer-history and background-read permissions are deliberately **not** declared (owner decisions 6, 7, 9, 11, 12).
+
+**Final permission set (all in `feature/livetiles/src/healthConnect/AndroidManifest.xml`):**
+
+| Permission | Used for |
+|---|---|
+| READ_STEPS | today's count, 30 days, steps by hour (Health Connect's merged count, or one app's) |
+| READ_SLEEP | last night and the week, in place of the screen-off estimate |
+| READ_HEART_RATE | heart rate in a workout's detail; the latest value on a health tile that was switched on |
+| READ_EXERCISE | walks and runs other apps recorded (list and detail) |
+| READ_EXERCISE_ROUTES | the map of a workout, asked per workout, read only when its page opens, never kept |
+| READ_DISTANCE, READ_SPEED, READ_TOTAL_CALORIES_BURNED | a workout's distance, splits, speed and calories |
+| WRITE_EXERCISE, WRITE_EXERCISE_ROUTE, WRITE_DISTANCE | saving TileShell's own walks (never steps) |
+
+Also in the merged manifest: the `<queries>` entry for `com.google.android.apps.healthdata`, `HealthRationaleActivity` (`ACTION_SHOW_PERMISSIONS_RATIONALE`) and the `ViewPermissionUsageActivity` alias for Android 14. Verify with `aapt2 dump permissions` on a `-Ptileshell.healthConnect=true` release APK that nothing else health-related is in it.
+
+**1. Play Console: Health Connect declaration (App content > Health apps / Health Connect).** One entry per permission above, each with a one-line purpose from the table, and for each "user-facing feature": the health hub (today, walks, sleep, week, month pages) and the health tile. State that data is read only while the hub or a tile is on screen, is held in memory, and is never sent off the phone. Expect a review; Play may ask for a screen recording of the permission screen and the pages using each type.
+
+**2. Privacy policy.** `docs/PRIVACY_POLICY.md` and the hosted `docs/index.html` need a Health Connect section: what is read (the list above), that it stays on the phone and in memory only, that nothing from Health Connect goes into backups, layout snapshots or auto-export, that TileShell writes walks (session, distance, route, no steps) only when "save my walks" is on, that routes are read one workout at a time and not kept, that heart rate on a tile is off by default and per tile, and how to revoke (Health Connect settings, or "disconnect" in the hub). The markdown is not updated for Health Connect yet; the hosted page must be published before the declaration is submitted.
+
+**3. Data safety.** Declare Health info (heart rate, sleep) and Fitness info (steps, exercise, distance, speed, calories), and precise location for routes (already declared for walks). Collected: no (processed on device only, not sent to the developer or third parties). Shared: no. Optional: yes. Encrypted in transit: not applicable. Deletion: nothing is stored off the phone.
+
+**4. In the app.** The connect screen already lists what is read and why (decision list in `design/mockups/health-connect/`); check its wording matches the declaration. Health Connect is hidden below Android 9; on 9 to 13 the install link shows.
+
+**5. Before upload.** Raise versionCode above the current Play build (584 at the time of writing, then 590 to 597 were test installs); build the AAB with `-Ptileshell.healthConnect=true`; check the Play pre-launch report for the permission screen; confirm the declaration is approved before rolling out beyond internal testing.
+
 ## Release notes (v5.8.4)
 
 *The build formerly called 5.8.1 (581, never uploaded; 581 to 583 were test installs). Everything added after 5.8.0 (versionCode 580, built, never uploaded; live on Play is 5.7.1, 571, or earlier). 5.8.4 is the build to upload instead of 5.8.0.*

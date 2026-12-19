@@ -4727,6 +4727,8 @@ private fun StartPage(
                     }
                 }
             }
+            val heartCtx = androidx.compose.ui.platform.LocalContext.current
+            val heartIds by com.tileshell.feature.livetiles.health.HealthTileHeart.ids(heartCtx).collectAsState()
             TileColorPicker(
                 tileRect = if (sizeTileTop.isNaN() || sizeTileBottom.isNaN() || pickerTileLeft.isNaN() || pickerTileRight.isNaN()) {
                     null
@@ -4751,6 +4753,14 @@ private fun StartPage(
                 onRemoveFolderAndTiles = {
                     colorPickerFor = null
                     confirmRemoveFolderId = pickId
+                },
+                heartToggleLabel = if (app?.iconKey == "healthhub" && com.tileshell.core.data.HealthConnectFeature.ENABLED) {
+                    val on = heartIds.orEmpty()
+                    if (pickId in on) "hide heart rate on this tile" else "show heart rate on this tile"
+                } else null,
+                onToggleHeart = {
+                    com.tileshell.feature.livetiles.health.HealthTileHeart.toggle(heartCtx, pickId)
+                    colorPickerFor = null
                 },
                 iconToggleLabel = iconToggle?.first,
                 iconToggleIconKey = iconToggle?.second,
@@ -5147,6 +5157,9 @@ private fun BoxScope.TileColorPicker(
     stackToggleLabel: String? = null,
     stackToggleIconKey: String? = null,
     onToggleStack: () -> Unit = {},
+    // The health tile's heart rate line (off by default; visible to anyone who looks at the phone).
+    heartToggleLabel: String? = null,
+    onToggleHeart: () -> Unit = {},
     // "unfold folder" (dissolve, every child stays pinned as its own tile)
     // and "remove folder & tiles" (unpin the folder and every child at
     // once) — a real folder only (null hides each row), same as the stack
@@ -5340,6 +5353,26 @@ private fun BoxScope.TileColorPicker(
                 )
                 Spacer(Modifier.width(12.dp))
                 Text(stackToggleLabel, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            }
+        }
+        if (heartToggleLabel != null) {
+            if (showColorOptions) {
+                Spacer(Modifier.height(16.dp))
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.15f)))
+            }
+            Spacer(Modifier.height(16.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color.White.copy(alpha = 0.12f))
+                    .clickable(onClick = onToggleHeart)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            ) {
+                Icon(imageVector = TileIcons["heart"], contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(12.dp))
+                Text(heartToggleLabel, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             }
         }
         if (unfoldFolderLabel != null) {
@@ -7978,7 +8011,7 @@ private fun AppTileContent(
                 )
                 return
             }
-            "healthhub" -> { com.tileshell.feature.livetiles.health.HealthTileFace(size = tile.size, active = liveActive, modifier = Modifier.fillMaxSize()); return }
+            "healthhub" -> { com.tileshell.feature.livetiles.health.HealthTileFace(size = tile.size, active = liveActive, modifier = Modifier.fillMaxSize(), tileId = tile.id); return }
             "battery" -> { BatterySmallFace(modifier = Modifier.fillMaxSize()); return }
             "flashlight" -> { FlashlightSmallFace(interactive = interactive, modifier = Modifier.fillMaxSize()); return }
             "qtoggle" -> { com.tileshell.feature.livetiles.QuickToggleSmallFace(id = com.tileshell.feature.livetiles.QuickToggleTile.decode(tile.activityName), interactive = interactive, modifier = Modifier.fillMaxSize()); return }
@@ -8152,7 +8185,7 @@ private fun AppTileContent(
             return
         }
         LiveFace.HEALTHHUB -> {
-            com.tileshell.feature.livetiles.health.HealthTileFace(size = tile.size, active = liveActive, modifier = Modifier.fillMaxSize())
+            com.tileshell.feature.livetiles.health.HealthTileFace(size = tile.size, active = liveActive, modifier = Modifier.fillMaxSize(), tileId = tile.id)
             return
         }
         LiveFace.TIMERSET -> {
