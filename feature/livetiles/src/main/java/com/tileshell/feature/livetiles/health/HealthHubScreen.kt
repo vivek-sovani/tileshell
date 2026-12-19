@@ -1,5 +1,6 @@
 package com.tileshell.feature.livetiles.health
 
+import com.tileshell.core.design.hubBackground
 import android.Manifest
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -140,7 +141,7 @@ fun HealthHubScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .hubReveal(hubOrigin) { progress }
-                .background(tokens.bg)
+                .hubBackground(tokens.bg)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})
                 .statusBarsPadding()
                 .navigationBarsPadding(),

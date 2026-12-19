@@ -79,6 +79,10 @@ fun SheetStage(
             }
         }
         Box(modifier = panel) {
+            // A panorama hub's chosen backdrop (wallpaper or tinted glass), under its content.
+            if (spanHinge) {
+                LocalHubBackdrop.current?.let { backdrop -> Box(modifier = Modifier.matchParentSize(), content = backdrop) }
+            }
             CompositionLocalProvider(LocalHinge provides if (keepsHinge) hinge else null) {
                 content()
             }

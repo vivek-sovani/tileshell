@@ -1,5 +1,6 @@
 package com.tileshell.feature.livetiles.shopping
 
+import com.tileshell.core.design.hubBackground
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -150,7 +151,7 @@ fun ShoppingHubScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .hubReveal(hubOrigin) { progress }
-                .background(tokens.bg)
+                .hubBackground(tokens.bg)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})
                 .statusBarsPadding()
                 .navigationBarsPadding(),

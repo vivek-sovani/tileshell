@@ -1,5 +1,6 @@
 package com.tileshell.feature.livetiles
 
+import com.tileshell.core.design.hubBackground
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -203,7 +204,7 @@ fun SportsHubScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .hubReveal(hubOrigin) { progress }
-                .background(tokens.bg)
+                .hubBackground(tokens.bg)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,

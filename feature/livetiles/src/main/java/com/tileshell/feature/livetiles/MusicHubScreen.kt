@@ -1,5 +1,6 @@
 package com.tileshell.feature.livetiles
 
+import com.tileshell.core.design.hubBackground
 import com.tileshell.core.design.HubPanorama
 import com.tileshell.core.design.HubAppBarAction
 import com.tileshell.core.design.HubAppBar
@@ -234,7 +235,7 @@ fun MusicHubScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .hubReveal(hubOrigin) { progress }
-                .background(tokens.bg)
+                .hubBackground(tokens.bg)
                 // Swallows every tap on this screen, same as every other
                 // sheet's own content column (see AboutSheet) — without
                 // this, a tap that misses a specific button falls through

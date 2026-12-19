@@ -293,6 +293,8 @@ fun PersonalizeSheet(
     unitSystem: com.tileshell.core.data.settings.UnitSystem = com.tileshell.core.data.settings.UnitSystem.AUTO,
     onUnitSystemChange: (com.tileshell.core.data.settings.UnitSystem) -> Unit = {},
     hubsFollowTiles: Boolean = true,
+    hubBackground: com.tileshell.core.data.settings.HubBackground = com.tileshell.core.data.settings.HubBackground.PLAIN,
+    onHubBackgroundChange: (com.tileshell.core.data.settings.HubBackground) -> Unit = {},
     onHubsFollowTilesChange: (Boolean) -> Unit = {},
     /** How many Start pages there are; the photo's landscape / portrait choice shows with 2 or more. */
     startPageCount: Int = 1,
@@ -594,6 +596,24 @@ fun PersonalizeSheet(
                                 )
                             }
                         }
+                        SettingGroup(label = "hub background", tokens.fgDim) {
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                listOf(
+                                    com.tileshell.core.data.settings.HubBackground.PLAIN to "plain",
+                                    com.tileshell.core.data.settings.HubBackground.WALLPAPER to "wallpaper",
+                                    com.tileshell.core.data.settings.HubBackground.GLASS to "tinted glass",
+                                ).forEach { (mode, label) ->
+                                    SegCell(label, selected = hubBackground == mode, accent = accent, fg = tokens.fg) {
+                                        onHubBackgroundChange(mode)
+                                    }
+                                }
+                            }
+                            Text(
+                                text = "what is behind a hub: the plain theme colour, your wallpaper under a veil, or the wallpaper under tinted glass",
+                                color = tokens.fgDim,
+                                fontSize = 12.sp,
+                            )
+                        }
                         // ---- typography ----
                         SettingGroup(label = "typography", tokens.fgDim) {
                             Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -869,7 +889,8 @@ fun PersonalizeSheet(
                             // adjacent tiles read as one continuous surface (most noticeable
                             // in "behind tiles" at a small tile gap).
                             if (currentBackground == TileBackgroundStyle.TRANSPARENT ||
-                                currentBackground == TileBackgroundStyle.BEHIND_TILES
+                                currentBackground == TileBackgroundStyle.BEHIND_TILES ||
+                                currentBackground == TileBackgroundStyle.TINTED
                             ) {
                                 Spacer(Modifier.height(14.dp))
                                 ToggleRow("tile outline", on = tileOutline, accent = accent, tokens, onTileOutlineChange)

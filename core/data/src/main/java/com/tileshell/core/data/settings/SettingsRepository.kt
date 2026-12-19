@@ -309,6 +309,11 @@ class SettingsRepository(private val store: DataStore<LauncherSettings>) {
         store.updateData { it.copy(hubsFollowTiles = enabled) }
     }
 
+    /** See [LauncherSettings.hubBackground]. */
+    suspend fun setHubBackground(mode: HubBackground) {
+        store.updateData { it.copy(hubBackground = mode) }
+    }
+
     /** See [LauncherSettings.tileDepth]. */
     suspend fun setTileDepth(depth: TileDepth) {
         store.updateData { it.copy(tileDepth = depth) }

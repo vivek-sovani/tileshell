@@ -82,6 +82,9 @@ enum class AppListStyle { ICONS, TILES, GRID, TWO_COLUMNS }
 /** Measuring units for weather, battery and health labels; AUTO follows the phone's region. */
 enum class UnitSystem { AUTO, METRIC, IMPERIAL }
 
+/** See [LauncherSettings.hubBackground]. */
+enum class HubBackground { PLAIN, WALLPAPER, GLASS }
+
 /** See [LauncherSettings.tileDepth]'s doc comment. */
 enum class TileDepth { OFF, TILT, LIGHTING }
 
@@ -374,6 +377,11 @@ data class LauncherSettings(
      * (the same lean with a light edge, shade and sliding highlight on the plate, and the face floating a few px above it).
      */
     val tileDepth: TileDepth = TileDepth.TILT,
+    /**
+     * What a hub draws behind its content: [HubBackground.PLAIN] (the theme's flat colour, as always), the wallpaper under
+     * a dimming veil, or [HubBackground.GLASS] (the wallpaper under a wash of the accent, with a sheen).
+     */
+    val hubBackground: HubBackground = HubBackground.PLAIN,
     /** °C / km/h / km, or °F / mph / miles; [UnitSystem.AUTO] picks by the phone's region. */
     val unitSystem: UnitSystem = UnitSystem.AUTO,
     /**
@@ -504,6 +512,7 @@ object SettingsCodec {
         append("doubleTapLock=").append(settings.doubleTapLock).append('\n')
         append("peoplePhotoFlip=").append(settings.peoplePhotoFlip).append('\n')
         append("tileDepth=").append(settings.tileDepth.name).append('\n')
+        append("hubBackground=").append(settings.hubBackground.name).append('\n')
         append("unitSystem=").append(settings.unitSystem.name).append('\n')
         append("hubsFollowTiles=").append(settings.hubsFollowTiles).append('\n')
         append("wallpaperSpanPages=").append(settings.wallpaperSpanPages).append('\n')
@@ -574,6 +583,7 @@ object SettingsCodec {
         var doubleTapLock = d.doubleTapLock
         var peoplePhotoFlip = d.peoplePhotoFlip
         var tileDepth = d.tileDepth
+        var hubBackground = d.hubBackground
         var unitSystem = d.unitSystem
         var hubsFollowTiles = d.hubsFollowTiles
         var wallpaperSpanPages = d.wallpaperSpanPages
@@ -671,6 +681,7 @@ object SettingsCodec {
                 "peoplePhotoFlip" -> peoplePhotoFlip = value.toBooleanStrictOrNull() ?: peoplePhotoFlip
                 "unitSystem" -> UnitSystem.entries.find { it.name == value }?.let { unitSystem = it }
                 "tileDepth" -> TileDepth.entries.find { it.name == value }?.let { tileDepth = it }
+                "hubBackground" -> HubBackground.entries.find { it.name == value }?.let { hubBackground = it }
                 "hubsFollowTiles" -> hubsFollowTiles = value.toBooleanStrictOrNull() ?: hubsFollowTiles
                 "wallpaperSpanPages" -> wallpaperSpanPages = value.toBooleanStrictOrNull() ?: wallpaperSpanPages
                 "quickPanelOrder" -> quickPanelTileOrder = if (value.isEmpty()) emptyList()
@@ -751,6 +762,7 @@ object SettingsCodec {
             doubleTapLock = doubleTapLock,
             peoplePhotoFlip = peoplePhotoFlip,
             tileDepth = tileDepth,
+            hubBackground = hubBackground,
             unitSystem = unitSystem,
             hubsFollowTiles = hubsFollowTiles,
             wallpaperSpanPages = wallpaperSpanPages,

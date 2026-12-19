@@ -1,5 +1,6 @@
 package com.tileshell.feature.livetiles
 
+import com.tileshell.core.design.hubBackground
 import com.tileshell.core.design.HubPanorama
 import com.tileshell.core.design.HubAppBarAction
 import com.tileshell.core.design.HubAppBar
@@ -215,7 +216,7 @@ fun ProductivityHubScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .hubReveal(hubOrigin) { progress }
-                .background(tokens.bg)
+                .hubBackground(tokens.bg)
                 // Swallows every tap so none falls through to a Start tile
                 // underneath (see WeatherHubScreen's doc comment).
                 .clickable(

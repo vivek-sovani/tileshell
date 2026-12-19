@@ -36,6 +36,15 @@ class SettingsCodecTest {
     }
 
     @Test
+    fun `hubBackground round-trips, defaults to plain, and a bad value keeps the default`() {
+        assertEquals(HubBackground.PLAIN, SettingsCodec.decode("").hubBackground)
+        for (mode in HubBackground.entries) {
+            assertEquals(mode, SettingsCodec.decode(SettingsCodec.encode(LauncherSettings(hubBackground = mode))).hubBackground)
+        }
+        assertEquals(HubBackground.PLAIN, SettingsCodec.decode("hubBackground=nonsense").hubBackground)
+    }
+
+    @Test
     fun `tintedTiles round-trips and bad value keeps default`() {
         val on = LauncherSettings(tintedTiles = true)
         assertEquals(true, SettingsCodec.decode(SettingsCodec.encode(on)).tintedTiles)

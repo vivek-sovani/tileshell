@@ -1,5 +1,6 @@
 package com.tileshell.feature.livetiles
 
+import com.tileshell.core.design.hubBackground
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -256,7 +257,7 @@ fun NewsHubScreen(
                 .fillMaxSize()
                 // Only while sliding in or out: a layer left on the hub keeps the embedded video black.
                 .then(if (progress < 1f) Modifier.hubReveal(hubOrigin) { progress } else Modifier)
-                .background(tokens.bg)
+                .hubBackground(tokens.bg)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})
                 .statusBarsPadding()
                 .navigationBarsPadding()
