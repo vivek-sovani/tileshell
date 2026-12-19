@@ -96,6 +96,29 @@ object HubEntries {
         return query.isNotEmpty() && hub.keywords.any { it.contains(query, ignoreCase = true) }
     }
 
+    /** One thing that can be pinned from inside a hub, offered in its app-list entry's long-press menu. [id] is passed back to the pin handler. */
+    data class HubPin(val id: String, val label: String)
+
+    /**
+     * What else a hub lets you pin to Start besides its own tile, so the long-press menu offers the same pins
+     * as the hub's own screens. Only pins that need no choice made inside the hub (a note, a contact, a team and a
+     * timer set are picked in the hub itself).
+     */
+    fun pinsFor(hubId: String): List<HubPin> = when (hubId) {
+        "markets" -> WATCH_KINDS.map { HubPin("markets:$it", it) }
+        "calendar" -> listOf(HubPin("moonphase", "moon phase"), HubPin("countdown", "countdown")) +
+            CALENDAR_SYSTEMS.map { HubPin("calsys:${it.id}", it.displayName.lowercase()) }
+        "people" -> listOf(HubPin("people:what's new", "what's new"), HubPin("people:favourites", "favourites"), HubPin("people:apps", "apps"))
+        "music" -> listOf(HubPin("mediaapps", "music + videos apps"))
+        "productivity" -> listOf(HubPin("notepad", "notes"))
+        // The panel's toggles (ids as in QuickToggleTile.DEFS, plus the flashlight).
+        "quicksettings" -> listOf(
+            "wifi" to "wifi", "bluetooth" to "bluetooth", "location" to "location", "airplane" to "airplane",
+            "rotation_lock" to "rotation lock", "dnd" to "dnd", "screen_timeout" to "screen timeout", "flashlight" to "flashlight",
+        ).map { (id, label) -> HubPin("toggle:$id", label) }
+        else -> emptyList()
+    }
+
     /** The recent-list key a launch of hub [id] is stored under (same shape as [AppEntry.key]). */
     fun recentKey(id: String): String = "/$PREFIX$id"
 

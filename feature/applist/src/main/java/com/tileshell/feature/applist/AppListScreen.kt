@@ -139,6 +139,8 @@ fun AppListScreen(
     onOpenHub: (hubId: String) -> Unit = {},
     // "pin to start" on a hub entry: pins that hub's own tile.
     onPinHub: (hubId: String) -> Unit = {},
+    // A pin offered under a hub's long-press menu (HubEntries.pinsFor), by its pin id.
+    onPinHubItem: (pinId: String) -> Unit = {},
     // "pin photo slideshow" on the gallery app's menu: the photos live tile (the photos themselves are chosen in personalize).
     onPinPhotos: () -> Unit = {},
     onAddWidget: (android.appwidget.AppWidgetProviderInfo) -> Unit = {},
@@ -329,6 +331,8 @@ fun AppListScreen(
                 onPinWidget = onAddWidget,
                 onPinSlideshow = if (app.role == AppCategories.ROLE_GALLERY) onPinPhotos else null,
                 categoryMenu = categoryMenuFor(app),
+                hubPins = HubEntries.idOf(app)?.let(HubEntries::pinsFor).orEmpty(),
+                onPinHubItem = onPinHubItem,
                     )
             }
             // One row of the "recent" section: opens a pending notification first, like a Start tile.
@@ -372,6 +376,8 @@ fun AppListScreen(
                         onPinWidget = onAddWidget,
                         onPinSlideshow = if (app.role == AppCategories.ROLE_GALLERY) onPinPhotos else null,
                         categoryMenu = categoryMenuFor(app),
+                        hubPins = HubEntries.idOf(app)?.let(HubEntries::pinsFor).orEmpty(),
+                        onPinHubItem = onPinHubItem,
                     )
             }
 
@@ -868,6 +874,9 @@ private fun AppRow(
     onPinSlideshow: (() -> Unit)? = null,
     // "move to category" (the category pivot): null = not offered.
     categoryMenu: CategoryMenu? = null,
+    // A hub entry's other pins ("moon phase", "stocks"…), shown as a submenu.
+    hubPins: List<HubEntries.HubPin> = emptyList(),
+    onPinHubItem: (String) -> Unit = {},
 ) {
     // Long-press opens a WP-style context menu: pin the app to Start, hide it
     // from the list, or uninstall it (the system uninstall dialog). A quick tap
@@ -884,6 +893,7 @@ private fun AppRow(
     var siblingsMenuOpen by remember { mutableStateOf(false) }
     var categoryMenuOpen by remember { mutableStateOf(false) }
     var widgetsMenuOpen by remember { mutableStateOf(false) }
+    var hubPinsMenuOpen by remember { mutableStateOf(false) }
     // App shortcuts (e.g. a camera app's "selfie"/"video" quick actions) and
     // home-screen widgets are both real system calls per package, so unlike
     // [siblings] (already loaded for free from the in-memory catalogue) they're
@@ -1071,6 +1081,12 @@ private fun AppRow(
                 text = { Text("pin to start") },
                 onClick = { menuOpen = false; onPin() },
             )
+            if (hubPins.isNotEmpty()) {
+                DropdownMenuItem(
+                    text = { Text("more pins ›") },
+                    onClick = { menuOpen = false; hubPinsMenuOpen = true },
+                )
+            }
             if (onPinSlideshow != null) {
                 DropdownMenuItem(
                     text = { Text("pin photo slideshow") },
@@ -1103,6 +1119,15 @@ private fun AppRow(
                 DropdownMenuItem(
                     text = { Text("uninstall") },
                     onClick = { menuOpen = false; onUninstall() },
+                )
+            }
+        }
+
+        DropdownMenu(expanded = hubPinsMenuOpen, onDismissRequest = { hubPinsMenuOpen = false }) {
+            hubPins.forEach { pin ->
+                DropdownMenuItem(
+                    text = { Text(pin.label) },
+                    onClick = { hubPinsMenuOpen = false; onPinHubItem(pin.id) },
                 )
             }
         }
