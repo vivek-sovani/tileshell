@@ -16,9 +16,9 @@ class AppListPivotTest {
     private val apps = listOf(mail, music, plain)
 
     @Test
-    fun `pages list all, recent when present, then categories that have apps, then other`() {
+    fun `pages list recent when present, all, then categories that have apps, then other`() {
         assertEquals(
-            listOf("all", "recent", "communication", "entertainment", "other"),
+            listOf("recent", "all", "communication", "entertainment", "other"),
             AppListPivot.pages(apps, hasRecent = true).map { it.id },
         )
         assertEquals(

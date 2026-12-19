@@ -168,13 +168,16 @@ fun AppListScreen(
     val scope = rememberCoroutineScope()
     var jumpOpen by remember { mutableStateOf(false) }
     var searchOpen by remember { mutableStateOf(false) }
-    var pivotPage by remember { mutableStateOf(AppListPivot.ALL) }
+    // The list opens on "recent" (the first page) when there is one, else on "all".
+    var pivotPage by remember { mutableStateOf(AppListPivot.RECENT) }
     // The apps the jump grid is for right now (the list, or a long pivot page); empty when not lettered.
     val jumpApps = remember { mutableStateOf<List<AppEntry>>(emptyList()) }
     var categoryPickerOpen by remember { mutableStateOf(false) }
     val pickerEntries = remember { mutableStateOf<List<Pair<AppListPivot.Page, Int>>>(emptyList()) }
     var renameCategoryFor by remember { mutableStateOf<String?>(null) }
     var newCategoryFor by remember { mutableStateOf<AppEntry?>(null) }
+    // The "+" at the end of the pivot header: a new, empty category.
+    var addCategoryOpen by remember { mutableStateOf(false) }
     val pivotIdsState = remember { mutableStateOf(listOf(AppListPivot.ALL)) }
 
     // Clear the search whenever the list is left (back press, swipe back to
@@ -184,11 +187,12 @@ fun AppListScreen(
         if (!visible) {
             viewModel.resetQuery()
             searchOpen = false
-            pivotPage = AppListPivot.ALL
+            pivotPage = AppListPivot.RECENT
             categoryPickerOpen = false
             // Dialogs are their own windows: left open they would float over Start.
             renameCategoryFor = null
             newCategoryFor = null
+            addCategoryOpen = false
         }
     }
 
@@ -413,6 +417,7 @@ fun AppListScreen(
                 PivotHeader(
                     pivotPages, pivotCurrent, accent, visible,
                     onRename = { page -> renameCategoryFor = page.label },
+                    onAdd = { addCategoryOpen = true },
                     onDelete = { page ->
                         viewModel.deleteCategory(page.label)
                         if (pivotPage == page.id) pivotPage = AppListPivot.ALL
@@ -495,6 +500,16 @@ fun AppListScreen(
                     renameCategoryFor = null
                 },
                 onDismiss = { renameCategoryFor = null },
+            )
+        }
+        if (addCategoryOpen) {
+            NewCategoryDialog(
+                title = "new category",
+                placeholder = "category name",
+                confirmLabel = "add",
+                taken = settings.appListCustomCategories.toSet(),
+                onCreate = { name -> viewModel.addCategory(name) { id -> if (id != null) pivotPage = id }; addCategoryOpen = false },
+                onDismiss = { addCategoryOpen = false },
             )
         }
         newCategoryFor?.let { app ->
@@ -739,6 +754,7 @@ private fun PivotHeader(
     visible: Boolean,
     onRename: (AppListPivot.Page) -> Unit,
     onDelete: (AppListPivot.Page) -> Unit,
+    onAdd: () -> Unit,
     onPick: (String) -> Unit,
 ) {
     val tokens = LocalColorTokens.current
@@ -799,6 +815,19 @@ private fun PivotHeader(
                     DropdownMenuItem(text = { Text("delete") }, onClick = { menuFor = null; onDelete(page) })
                 }
             }
+        }
+        // A last "+": a way to add your own category without first moving an app.
+        item(key = "__add_category") {
+            Text(
+                text = "+",
+                color = accent,
+                fontSize = 30.sp,
+                fontWeight = FontWeight.ExtraLight,
+                modifier = Modifier
+                    .clickable(onClick = onAdd)
+                    .padding(horizontal = 6.dp)
+                    .semantics { role = Role.Button; contentDescription = "new category" },
+            )
         }
     }
 }

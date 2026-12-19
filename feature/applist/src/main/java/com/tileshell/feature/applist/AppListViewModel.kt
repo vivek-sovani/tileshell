@@ -277,6 +277,11 @@ class AppListViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /** Adds an empty custom pivot category named [name]; [onCreated] gets its page id (null when the name was refused). */
+    fun addCategory(name: String, onCreated: (String?) -> Unit) {
+        viewModelScope.launch { onCreated(settingsRepository.addCustomCategory(name)) }
+    }
+
     fun renameCategory(name: String, newName: String) {
         viewModelScope.launch { settingsRepository.renameCustomCategory(name, newName) }
     }

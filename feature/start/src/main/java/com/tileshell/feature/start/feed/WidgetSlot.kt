@@ -1220,6 +1220,14 @@ private fun BoxScope.WidgetEditOverlay(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 extraActions()
+                // Half / full width by button, besides dragging the right edge; the current one is filled.
+                val isHalf = currentHalfWidth()
+                EditPill("half", if (isHalf) accent else Color(0xFF5A6B7B)) {
+                    if (!isHalf) { liveWidth = halfWidthDp; onResize(liveHeight, true) }
+                }
+                EditPill("full", if (!isHalf) accent else Color(0xFF5A6B7B)) {
+                    if (isHalf) { liveWidth = fullWidthDp; onResize(liveHeight, false) }
+                }
                 if (info != null && info.configure != null) EditPill("edit", accent) { onEdit(info) }
                 if (removable) EditPill("remove", Color(0xFFD6262B)) { onRemove() }
             }
