@@ -5773,7 +5773,7 @@ internal fun TileView(
                     )
                     // Tinted: a fine edge in the tile's own colour, so a pale tile still stands off a pale page.
                     tintFill != null -> Modifier.border(
-                        1.dp, accent.copy(alpha = if (darkTheme) 0.40f else 0.55f),
+                        1.dp, accent.copy(alpha = if (darkTheme) 0.40f else 0.70f),
                         RoundedCornerShape(tileCornerRadius.dp),
                     )
                     else -> Modifier

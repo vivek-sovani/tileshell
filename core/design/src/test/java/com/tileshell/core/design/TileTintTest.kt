@@ -21,7 +21,7 @@ class TileTintTest {
     fun fillStaysDarkInDarkAndPaleInLight() {
         for (a in accents) {
             assertTrue(TileTint.fill(a, true).luminance() < 0.25f)
-            assertTrue(TileTint.fill(a, false).luminance() > 0.35f)
+            assertTrue(TileTint.fill(a, false).luminance() > 0.2f)
         }
     }
 

@@ -34,18 +34,27 @@ object TileTint {
 
     /**
      * The tile fill: [accent] washed into the theme's surface, opaque. [strength] 0..1 (0.5 = default) moves the
-     * share of accent from about 14% to 50% (dark) and 18% to 60% (light, which needs more to stand off a pale page).
+     * share of accent from about 14% to 50% (dark) and 30% to 80% (light, which needs more to stand off a pale page).
      */
     fun fill(accent: Color, dark: Boolean, strength: Float = 0.5f): Color {
         val s = strength.coerceIn(0f, 1f)
-        return if (dark) lerp(DarkBase, accent, 0.14f + 0.36f * s) else lerp(LightBase, accent, 0.18f + 0.42f * s)
+        return if (dark) lerp(DarkBase, accent, 0.14f + 0.36f * s) else lerp(LightBase, accent, 0.30f + 0.50f * s)
     }
 
     /** Text and glyph colour on [fill]: the accent, pushed light (dark theme) or deep (light) until it reads at 4.5:1. */
     fun face(accent: Color, dark: Boolean, strength: Float = 0.5f): Color {
         val bg = fill(accent, dark, strength)
-        val target = if (dark) Color.White else Color.Black
-        var t = if (dark) 0.35f else 0.3f
+        val first = if (dark) Color.White else Color.Black
+        val second = if (dark) Color.Black else Color.White
+        // Pushed towards the theme's usual end first; a strong wash can be so deep that only the other end reads.
+        val a = pushed(accent, bg, first, if (dark) 0.35f else 0.3f)
+        if (contrast(a, bg) >= MIN_CONTRAST) return a
+        val b = pushed(accent, bg, second, 0.35f)
+        return if (contrast(b, bg) > contrast(a, bg)) b else a
+    }
+
+    private fun pushed(accent: Color, bg: Color, target: Color, start: Float): Color {
+        var t = start
         var c = lerp(accent, target, t)
         while (contrast(c, bg) < MIN_CONTRAST && t < 1f) {
             t = (t + 0.05f).coerceAtMost(1f)
