@@ -221,6 +221,16 @@ internal fun HcWorkoutDetailPage(
                     series.filter { it.name in on }.forEach { sr ->
                         Text("${sr.name}: ${sr.rangeText}", color = sr.color, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
                     }
+                    if (series.none { it.name == "elevation" }) {
+                        Text(
+                            when {
+                                d.routeState == RouteState.NEEDS_ACCESS -> "no elevation line: share this workout's route above, elevation comes from it."
+                                d.route.isEmpty() -> "no elevation line: this workout has no route."
+                                else -> "no elevation line: the app did not record altitude in this route."
+                            },
+                            color = tokens.fgDim, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
                     Text("each line is scaled to its own range, so they can overlap. tap a name to show or hide it.", color = tokens.fgDim, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
                 }
             }
@@ -248,6 +258,5 @@ private fun workoutSeries(d: HcWorkoutDetail, w: HcWorkout, imperial: Boolean): 
         build("speed", Color(0xFF2B78E4), d.speed.map { TimedValue(it.timeMs, it.mps) }) { lo, hi -> "${speedText(lo, imperial)} to ${speedText(hi, imperial)}" },
         build("heart rate", Color(0xFFD6262B), d.heart) { lo, hi -> "${lo.toInt()} to ${hi.toInt()} bpm" },
         build("elevation", Color(0xFF7CB518), elev) { lo, hi -> "${Units.elevation(lo.toInt())} to ${Units.elevation(hi.toInt())}" },
-        build("calories", Color(0xFFE5641E), d.kcalSeries) { _, hi -> "${hi.toInt()} kcal in total" },
     )
 }
