@@ -98,9 +98,8 @@ internal fun HcWorkoutDetailPage(
     var detail by remember(w.id) { mutableStateOf<HcWorkoutDetail?>(null) }
     var reload by remember(w.id) { mutableStateOf(0) }
     LaunchedEffect(w.id, reload) { detail = HealthConnectWorkouts.detail(context, w, HealthConnectWorkouts.list(context)) }
-    val ask = rememberLauncherForActivityResult(HealthConnectAccess.requestContract()) {
-        HealthConnectWorkouts.forget()
-        onRefresh(scope)
+    // A route is shared one workout at a time: Health Connect shows its own consent screen for this session.
+    val ask = rememberLauncherForActivityResult(androidx.health.connect.client.contracts.ExerciseRouteRequestContract()) {
         reload++
     }
     val d = detail
@@ -134,8 +133,8 @@ internal fun HcWorkoutDetailPage(
                         )
                     }
                     RouteState.NEEDS_ACCESS -> {
-                        Text("tileshell may read this route, but needs your permission first. it is read only while this page is open and never saved.", color = tokens.fgDim, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
-                        FlatButton("allow reading routes", false, accent, tokens, Modifier.fillMaxWidth()) { ask.launch(setOf(HealthConnectAccess.READ_EXERCISE_ROUTES)) }
+                        Text("this workout has a route. Health Connect asks you to share it for this workout; tileshell reads it only while this page is open and never saves it.", color = tokens.fgDim, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
+                        FlatButton("share this route", false, accent, tokens, Modifier.fillMaxWidth()) { ask.launch(w.id) }
                     }
                     RouteState.UNREADABLE -> Text("the route could not be read", color = tokens.fgDim, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
                     RouteState.NONE -> Text("this workout has no route", color = tokens.fgDim, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))

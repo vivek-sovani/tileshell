@@ -154,7 +154,7 @@ object HealthConnectWorkouts {
         // The route is read only now, with its session, and only held here.
         var route = emptyList<HcRoutePoint>()
         var state = RouteState.NONE
-        if (info.routeGranted) {
+        run {
             val session = runCatching { client.readRecord(ExerciseSessionRecord::class, w.id).record }.getOrNull()
             when (val result = session?.exerciseRouteResult) {
                 is ExerciseRouteResult.Data -> {
@@ -166,8 +166,6 @@ object HealthConnectWorkouts {
                 null -> state = RouteState.UNREADABLE
                 else -> state = RouteState.NONE
             }
-        } else {
-            state = RouteState.NEEDS_ACCESS
         }
         val cumulative = cumulativeFromSpans(spans).takeIf { it.size >= 2 } ?: cumulativeFromRoute(route)
         val dist = distance ?: cumulative.lastOrNull()?.second
