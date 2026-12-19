@@ -47,6 +47,17 @@
         <receiver
             android:name=".health.SleepReminderReceiver"
             android:exported="false" />
+        <!-- Water and movement reminders (off by default): the water alarm, the notification buttons, re-arming. -->
+        <receiver android:name=".health.WaterReminderReceiver" android:exported="false" />
+        <receiver android:name=".health.ReminderActionReceiver" android:exported="false" />
+        <receiver
+            android:name=".health.ReminderBootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
         <receiver
             android:name=".health.SleepReminderBootReceiver"
             android:exported="true">

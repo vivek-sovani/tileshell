@@ -140,7 +140,7 @@ fun HealthHubScreen(
         if (hcReading.stepsOn) overlayHourly(localHourly, hcReading.hours, setOf(LocalDate.now().toEpochDay())) else localHourly
     }
     val walks by WalkSession.walks.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { WalkSession.loadWalks(context); SleepReminder.sync(context) }
+    LaunchedEffect(Unit) { WalkSession.loadWalks(context); SleepReminder.sync(context); HealthReminders.syncAll(context) }
     val s = settings ?: HealthSettings()
 
     SheetStage(rightHalf = rightHalf, spanHinge = true, modifier = modifier) {
@@ -293,6 +293,22 @@ private fun TodayPage(
                         Text(label, color = tokens.fg, fontSize = 15.sp, fontWeight = FontWeight.Light)
                         Text(value, color = tokens.fgDim, fontSize = 15.sp)
                     }
+                }
+            }
+        }
+        if (settings.waterOn) item(key = "water") {
+            val context = LocalContext.current
+            val glasses by ReminderStore.glasses(context).collectAsStateWithLifecycle()
+            val count = glasses.coerceAtLeast(0)
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Box(modifier = Modifier.fillMaxWidth().height(0.5.dp).background(tokens.sheetLine))
+                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("water", color = tokens.fg, fontSize = 15.sp, fontWeight = FontWeight.Light)
+                        Text(waterLine(count, settings.waterGoal, settings.glassMl), color = tokens.fgDim, fontSize = 13.sp)
+                    }
+                    Text("−", color = accent, fontSize = 26.sp, modifier = Modifier.clickable { ReminderStore.addGlass(context, -1) }.padding(horizontal = 14.dp))
+                    Text("+1 glass", color = accent, fontSize = 15.sp, modifier = Modifier.clickable { ReminderStore.addGlass(context, 1) }.padding(horizontal = 6.dp, vertical = 8.dp))
                 }
             }
         }
@@ -496,6 +512,7 @@ private fun HealthSettingsPage(settings: HealthSettings, tokens: ColorTokens, ac
             }
             Text("a notification at that time each day, to wind down for the sleep estimate. off by default.", color = tokens.fgDim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
         }
+        RemindersGroup(settings, tokens, accent)
         Column {
             Text("sound at each ${if (com.tileshell.feature.livetiles.Units.isImperial) "mile" else "kilometre"} of a walk", color = tokens.fg, fontSize = 15.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
@@ -565,5 +582,82 @@ private fun HealthSettingsPage(settings: HealthSettings, tokens: ColorTokens, ac
             "steps, walks and the sleep estimate come from your phone's own sensors and usage, and stay on this phone; they are not in backups. distance, calories (from your weight, pace and climb), active minutes and sleep are estimates. air quality is read from open-meteo for the weather's place.",
             color = tokens.fgDim, fontSize = 12.sp,
         )
+    }
+}
+
+private fun minuteLabel(min: Int): String {
+    val h = min / 60
+    return "${if (h % 12 == 0) 12 else h % 12} ${if (h < 12) "am" else "pm"}"
+}
+
+/** Water and movement reminders (off by default), with the active hours they share. */
+@Composable
+private fun RemindersGroup(settings: HealthSettings, tokens: ColorTokens, accent: Color) {
+    val context = LocalContext.current
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    fun turnedOn() {
+        if (android.os.Build.VERSION.SDK_INT >= 33) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+    fun change(transform: (HealthSettings) -> HealthSettings) {
+        HealthPrefs.update(context, transform)
+        HealthReminders.syncAll(context)
+    }
+    val sensorOk = rememberPermissionGranted(Manifest.permission.ACTIVITY_RECOGNITION)
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column {
+            Text("water reminder", color = tokens.fg, fontSize = 15.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                listOf(false to "off", true to "on").forEach { (v, label) ->
+                    HubFilter(label, settings.waterOn == v, tokens, accent) { if (v) turnedOn(); change { it.copy(waterOn = v) } }
+                }
+            }
+            if (settings.waterOn) {
+                Text("every", color = tokens.fgDim, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                    WATER_INTERVAL_CHOICES.forEach { v ->
+                        HubFilter(if (v % 60 == 0) "${v / 60} h" else "${v / 60}.5 h", settings.waterIntervalMin == v, tokens, accent) { change { it.copy(waterIntervalMin = v) } }
+                    }
+                }
+                Text("daily goal, in glasses", color = tokens.fgDim, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                    GLASS_GOAL_CHOICES.forEach { v -> HubFilter("$v", settings.waterGoal == v, tokens, accent) { change { it.copy(waterGoal = v) } } }
+                }
+                Text("one glass", color = tokens.fgDim, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                    GLASS_ML_CHOICES.forEach { v -> HubFilter("$v ml", settings.glassMl == v, tokens, accent) { change { it.copy(glassMl = v) } } }
+                }
+            }
+            Text("a notification inside your active hours until you reach the goal, with a button to log a glass. the glasses are kept on this phone only, not in health connect.", color = tokens.fgDim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+        }
+        Column {
+            Text("movement reminder", color = tokens.fg, fontSize = 15.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                listOf(false to "off", true to "on").forEach { (v, label) ->
+                    HubFilter(label, settings.moveOn == v, tokens, accent) { if (v) turnedOn(); change { it.copy(moveOn = v) } }
+                }
+            }
+            if (settings.moveOn) {
+                Text("after no steps for", color = tokens.fgDim, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                    IDLE_CHOICES.forEach { v -> HubFilter("$v min", settings.idleMin == v, tokens, accent) { change { it.copy(idleMin = v) } } }
+                }
+            }
+            Text(
+                "checked about every 15 minutes from the phone's step counter, inside your active hours; quiet during a walk and while snoozed." +
+                    if (settings.moveOn && !sensorOk) " needs physical activity access (allow it on the today page)." else "",
+                color = tokens.fgDim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+        if (settings.waterOn || settings.moveOn) Column {
+            Text("active hours", color = tokens.fg, fontSize = 15.sp)
+            Text("from", color = tokens.fgDim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                listOf(6, 7, 8, 9, 10).forEach { h -> HubFilter(minuteLabel(h * 60), settings.activeStartMin == h * 60, tokens, accent) { change { it.copy(activeStartMin = h * 60) } } }
+            }
+            Text("until", color = tokens.fgDim, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                listOf(20, 21, 22, 23).forEach { h -> HubFilter(minuteLabel(h * 60), settings.activeEndMin == h * 60, tokens, accent) { change { it.copy(activeEndMin = h * 60) } } }
+            }
+        }
     }
 }

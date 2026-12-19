@@ -305,6 +305,7 @@ private fun StepsFront(
                     FaceText("${(progress * 100).toInt()}% of ${String.format(Locale.US, "%,d", goal)}", 14)
                     sleep?.let { FaceText("slept ${hm(it.durationMs)}", 12, dim = true) }
                     air?.usAqi?.let { aqi -> FaceText("air $aqi" + (air.uvNow?.let { " · uv ${it.toInt()}" } ?: ""), 12, dim = true) }
+                    if (s.waterOn) FaceText(waterLine(ReminderStore.glassesToday(LocalContext.current), s.waterGoal, s.glassMl), 12, dim = true)
                     lastWalk?.let { w -> FaceText("walk ${Units.distance(walkKm(w, s.heightCm))}" + if (walkAscentM(w) > 0) " · ${Units.elevation(walkAscentM(w))} up" else "", 12, dim = true) }
                 }
             }
@@ -322,6 +323,7 @@ private fun StepsFront(
                         InfoLine("moon", sleep?.let { hm(it.durationMs) })
                         InfoLine("cloud", air?.usAqi?.let { "aqi $it" })
                         InfoLine("brightness", air?.uvNow?.let { "uv ${it.toInt()}" })
+                        if (s.waterOn) FaceText(waterLine(ReminderStore.glassesToday(LocalContext.current), s.waterGoal, s.glassMl), 12, dim = true)
                         InfoLine("steps", lastWalk?.takeIf { walkAscentM(it) > 0 }?.let { "${Units.elevation(walkAscentM(it))} up" })
                     }
                 }
