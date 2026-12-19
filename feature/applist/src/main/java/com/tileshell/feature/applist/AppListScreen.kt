@@ -874,7 +874,7 @@ private fun AppRow(
     onPinSlideshow: (() -> Unit)? = null,
     // "move to category" (the category pivot): null = not offered.
     categoryMenu: CategoryMenu? = null,
-    // A hub entry's other pins ("moon phase", "stocks"…), shown as a submenu.
+    // A hub entry's other pins ("moon phase", "stocks"…), one "pin …" row each in the main menu.
     hubPins: List<HubEntries.HubPin> = emptyList(),
     onPinHubItem: (String) -> Unit = {},
 ) {
@@ -893,7 +893,6 @@ private fun AppRow(
     var siblingsMenuOpen by remember { mutableStateOf(false) }
     var categoryMenuOpen by remember { mutableStateOf(false) }
     var widgetsMenuOpen by remember { mutableStateOf(false) }
-    var hubPinsMenuOpen by remember { mutableStateOf(false) }
     // App shortcuts (e.g. a camera app's "selfie"/"video" quick actions) and
     // home-screen widgets are both real system calls per package, so unlike
     // [siblings] (already loaded for free from the in-memory catalogue) they're
@@ -1091,10 +1090,11 @@ private fun AppRow(
                 text = { Text("pin to start") },
                 onClick = { menuOpen = false; onPin() },
             )
-            if (hubPins.isNotEmpty()) {
+            // The hub's other pins sit in this menu itself, one row each (no submenu).
+            hubPins.forEach { pin ->
                 DropdownMenuItem(
-                    text = { Text("more pins ›") },
-                    onClick = { menuOpen = false; hubPinsMenuOpen = true },
+                    text = { Text("pin ${pin.label}") },
+                    onClick = { menuOpen = false; onPinHubItem(pin.id) },
                 )
             }
             if (onPinSlideshow != null) {
@@ -1129,15 +1129,6 @@ private fun AppRow(
                 DropdownMenuItem(
                     text = { Text("uninstall") },
                     onClick = { menuOpen = false; onUninstall() },
-                )
-            }
-        }
-
-        DropdownMenu(expanded = hubPinsMenuOpen, onDismissRequest = { hubPinsMenuOpen = false }) {
-            hubPins.forEach { pin ->
-                DropdownMenuItem(
-                    text = { Text(pin.label) },
-                    onClick = { hubPinsMenuOpen = false; onPinHubItem(pin.id) },
                 )
             }
         }
