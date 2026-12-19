@@ -183,37 +183,46 @@ internal fun HcWorkoutDetailPage(
                 }
             }
         }
-        val buckets = speedBuckets(d.speed, w.startMs, w.endMs)
-        if (buckets.any { it > 0 }) {
-            item(key = "speed") {
-                val top = buckets.max().coerceAtLeast(0.1)
+        val series = workoutSeries(d, w, imperial)
+        if (series.isNotEmpty()) {
+            item(key = "chart") {
+                var on by remember(w.id) { mutableStateOf(series.map { it.name }.toSet()) }
                 Column(modifier = Modifier.fillMaxWidth().padding(top = 18.dp)) {
-                    Caption("SPEED", tokens)
-                    Row(modifier = Modifier.fillMaxWidth().height(70.dp).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
-                        buckets.forEach { v -> Box(modifier = Modifier.weight(1f).height((62 * (v / top)).coerceAtLeast(if (v > 0) 2.0 else 0.0).dp).background(accent.copy(alpha = 0.75f))) }
-                    }
-                    Text("through the workout, top ${speedText(top, imperial)}", color = tokens.fgDim, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
-                }
-            }
-        }
-        val profile = elevationProfile(d.route)
-        if (profile.size >= 2) {
-            item(key = "elevation") {
-                val lo = profile.minOf { it.second }
-                val hi = profile.maxOf { it.second }
-                val len = profile.last().first.coerceAtLeast(1.0)
-                Column(modifier = Modifier.fillMaxWidth().padding(top = 18.dp)) {
-                    Caption("ELEVATION", tokens)
-                    Canvas(modifier = Modifier.fillMaxWidth().height(80.dp).padding(top = 8.dp)) {
-                        val path = Path()
-                        profile.forEachIndexed { i, (x, y) ->
-                            val px = (x / len).toFloat() * size.width
-                            val py = size.height - ((y - lo) / (hi - lo).coerceAtLeast(1.0)).toFloat() * size.height
-                            if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+                    Caption("OVER THE WORKOUT", tokens)
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(top = 8.dp)) {
+                        series.forEach { sr ->
+                            val active = sr.name in on
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.clickable { on = if (active) on - sr.name else on + sr.name }.padding(vertical = 4.dp),
+                            ) {
+                                Box(modifier = Modifier.width(10.dp).height(10.dp).background(if (active) sr.color else sr.color.copy(alpha = 0.25f)))
+                                Text(sr.name, color = if (active) tokens.fg else tokens.fgDim, fontSize = 13.sp, modifier = Modifier.padding(start = 5.dp))
+                            }
                         }
-                        drawPath(path, accent, style = Stroke(width = 2.dp.toPx()))
                     }
-                    Text("${Units.elevation(lo.toInt())} to ${Units.elevation(hi.toInt())}", color = tokens.fgDim, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+                    Canvas(modifier = Modifier.fillMaxWidth().height(150.dp).padding(top = 8.dp).background(tokens.sheetLine.copy(alpha = 0.12f))) {
+                        for (g in 1..3) drawLine(tokens.sheetLine.copy(alpha = 0.4f), Offset(0f, size.height * g / 4), Offset(size.width, size.height * g / 4), 1f)
+                        series.filter { it.name in on }.forEach { sr ->
+                            val lo = sr.values.filterNotNull().min()
+                            val hi = sr.values.filterNotNull().max()
+                            val span = (hi - lo).coerceAtLeast(1e-6)
+                            var path = Path()
+                            var open = false
+                            val n = sr.values.size
+                            sr.values.forEachIndexed { i, v ->
+                                if (v == null) { open = false; return@forEachIndexed }
+                                val x = size.width * i / (n - 1).coerceAtLeast(1)
+                                val y = size.height - 6f - ((v - lo) / span).toFloat() * (size.height - 12f)
+                                if (!open) { path.moveTo(x, y); open = true } else path.lineTo(x, y)
+                            }
+                            drawPath(path, sr.color, style = Stroke(width = 2.dp.toPx()))
+                        }
+                    }
+                    series.filter { it.name in on }.forEach { sr ->
+                        Text("${sr.name}: ${sr.rangeText}", color = sr.color, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
+                    }
+                    Text("each line is scaled to its own range, so they can overlap. tap a name to show or hide it.", color = tokens.fgDim, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
                 }
             }
         }
@@ -224,4 +233,22 @@ internal fun HcWorkoutDetailPage(
             )
         }
     }
+}
+
+private class ChartSeries(val name: String, val color: Color, val values: List<Double?>, val rangeText: String)
+
+/** Speed, heart rate, elevation and calories as comparable lines (only those the workout has data for). */
+private fun workoutSeries(d: HcWorkoutDetail, w: HcWorkout, imperial: Boolean): List<ChartSeries> {
+    fun build(name: String, color: Color, pts: List<TimedValue>, text: (Double, Double) -> String): ChartSeries? {
+        val v = bucketValues(pts, w.startMs, w.endMs)
+        val real = v.filterNotNull()
+        return if (real.size < 2) null else ChartSeries(name, color, v, text(real.min(), real.max()))
+    }
+    val elev = d.route.mapNotNull { p -> p.altitudeM?.let { TimedValue(p.timeMs, it) } }
+    return listOfNotNull(
+        build("speed", Color(0xFF2B78E4), d.speed.map { TimedValue(it.timeMs, it.mps) }) { lo, hi -> "${speedText(lo, imperial)} to ${speedText(hi, imperial)}" },
+        build("heart rate", Color(0xFFD6262B), d.heart) { lo, hi -> "${lo.toInt()} to ${hi.toInt()} bpm" },
+        build("elevation", Color(0xFF7CB518), elev) { lo, hi -> "${Units.elevation(lo.toInt())} to ${Units.elevation(hi.toInt())}" },
+        build("calories", Color(0xFFE5641E), d.kcalSeries) { _, hi -> "${hi.toInt()} kcal in total" },
+    )
 }

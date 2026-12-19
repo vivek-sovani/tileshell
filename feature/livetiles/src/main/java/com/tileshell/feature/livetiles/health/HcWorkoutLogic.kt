@@ -141,3 +141,31 @@ fun speedBuckets(samples: List<SpeedSample>, startMs: Long, endMs: Long, buckets
  */
 fun workoutKcal(sourceKcal: Double?, estimate: () -> Int): Pair<Int, Boolean> =
     if (sourceKcal != null && sourceKcal > 0) sourceKcal.toInt() to false else estimate() to true
+
+
+/** A value at a moment, for the overlaid line chart. */
+data class TimedValue(val timeMs: Long, val value: Double)
+
+/** Energy spans (start, end, kcal) as a running total: 0 at [startMs], rising to each span's end. */
+fun cumulativeKcal(spans: List<Triple<Long, Long, Double>>, startMs: Long): List<TimedValue> {
+    if (spans.isEmpty()) return emptyList()
+    var total = 0.0
+    val out = mutableListOf(TimedValue(startMs, 0.0))
+    spans.sortedBy { it.second }.forEach { (_, end, kcal) -> total += kcal; out.add(TimedValue(end.coerceAtLeast(startMs), total)) }
+    return out
+}
+
+/** Samples averaged into [n] slices of the workout; null where a slice has none (the line skips it). */
+fun bucketValues(samples: List<TimedValue>, startMs: Long, endMs: Long, n: Int = 60): List<Double?> {
+    if (endMs <= startMs || n <= 0) return emptyList()
+    val width = (endMs - startMs).toDouble() / n
+    val sums = DoubleArray(n)
+    val counts = IntArray(n)
+    samples.forEach { s ->
+        if (s.timeMs < startMs || s.timeMs > endMs) return@forEach
+        val i = ((s.timeMs - startMs) / width).toInt().coerceIn(0, n - 1)
+        sums[i] += s.value
+        counts[i]++
+    }
+    return (0 until n).map { if (counts[it] == 0) null else sums[it] / counts[it] }
+}

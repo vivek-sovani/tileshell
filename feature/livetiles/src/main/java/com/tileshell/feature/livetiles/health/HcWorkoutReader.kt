@@ -43,6 +43,8 @@ data class HcWorkoutDetail(
     val route: List<HcRoutePoint> = emptyList(),
     val routeState: RouteState = RouteState.NONE,
     val ascentM: Int = 0,
+    val heart: List<TimedValue> = emptyList(),
+    val kcalSeries: List<TimedValue> = emptyList(),
 )
 
 /**
@@ -133,6 +135,17 @@ object HealthConnectWorkouts {
             client.readRecords(ReadRecordsRequest(DistanceRecord::class, range, origin, pageSize = 1000)).records
                 .map { DistanceSpan(it.startTime.toEpochMilli(), it.endTime.toEpochMilli(), it.distance.inMeters) }
         }.getOrDefault(emptyList()) else emptyList()
+        val heartSamples = if (info.heartGranted) runCatching {
+            client.readRecords(ReadRecordsRequest(HeartRateRecord::class, range, origin, pageSize = 1000)).records
+                .flatMap { rec -> rec.samples.map { TimedValue(it.time.toEpochMilli(), it.beatsPerMinute.toDouble()) } }
+        }.getOrDefault(emptyList()) else emptyList()
+        val kcalSeries = if (can(TotalCaloriesBurnedRecord::class)) runCatching {
+            cumulativeKcal(
+                client.readRecords(ReadRecordsRequest(TotalCaloriesBurnedRecord::class, range, origin, pageSize = 1000)).records
+                    .map { Triple(it.startTime.toEpochMilli(), it.endTime.toEpochMilli(), it.energy.inKilocalories) },
+                w.startMs,
+            )
+        }.getOrDefault(emptyList()) else emptyList()
         val speed = if (can(SpeedRecord::class)) runCatching {
             client.readRecords(ReadRecordsRequest(SpeedRecord::class, range, origin, pageSize = 1000)).records
                 .flatMap { rec -> rec.samples.map { SpeedSample(it.time.toEpochMilli(), it.speed.inMetersPerSecond) } }
@@ -169,6 +182,8 @@ object HealthConnectWorkouts {
             route = route,
             routeState = state,
             ascentM = ascentFromRoute(route),
+            heart = heartSamples,
+            kcalSeries = kcalSeries,
         )
     }
 }

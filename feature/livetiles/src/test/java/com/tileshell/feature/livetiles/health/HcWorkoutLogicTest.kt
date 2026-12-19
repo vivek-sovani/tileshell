@@ -81,3 +81,17 @@ class HcWorkoutLogicTest {
         assertEquals(120 to true, workoutKcal(0.0) { 120 })
     }
 }
+
+class HcSeriesTest {
+    @org.junit.Test fun kcalIsRunningTotal() {
+        val c = cumulativeKcal(listOf(Triple(0L, 1000L, 10.0), Triple(1000L, 2000L, 5.0)), 0L)
+        org.junit.Assert.assertEquals(listOf(0.0, 10.0, 15.0), c.map { it.value })
+    }
+    @org.junit.Test fun bucketsSkipGaps() {
+        val b = bucketValues(listOf(TimedValue(0, 2.0), TimedValue(10, 4.0), TimedValue(90, 8.0)), 0, 100, 10)
+        org.junit.Assert.assertEquals(2.0, b[0]!!, 1e-9)
+        org.junit.Assert.assertEquals(4.0, b[1]!!, 1e-9)
+        org.junit.Assert.assertNull(b[5])
+        org.junit.Assert.assertEquals(8.0, b[9]!!, 1e-9)
+    }
+}
