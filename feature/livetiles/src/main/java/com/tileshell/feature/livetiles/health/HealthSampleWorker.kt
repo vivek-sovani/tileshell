@@ -44,7 +44,7 @@ class HealthSampleWorker(context: Context, params: WorkerParameters) : Coroutine
         }
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
         if (!granted) return Result.success()
-        val counter = withTimeoutOrNull(5_000L) { readCounterOnce(context) } ?: return Result.success()
+        val counter = withTimeoutOrNull(5_000L) { readStepCounterOnce(context) } ?: return Result.success()
         val baseline = StepsPrefs.readBaseline(context)
         val today = LocalDate.now().toEpochDay()
         val resolution = resolveSteps(counter, baseline, today)
@@ -52,25 +52,6 @@ class HealthSampleWorker(context: Context, params: WorkerParameters) : Coroutine
         WalkSession.loadWalks(context)
         HealthStore.record(context, today, maxOf(resolution.stepsToday, WalkSession.walkStepsToday()))
         return Result.success()
-    }
-
-    private suspend fun readCounterOnce(context: Context): Float? = suspendCancellableCoroutine { cont ->
-        val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
-        val sensor = sensorManager?.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
-        if (sensorManager == null || sensor == null) {
-            cont.resume(null)
-            return@suspendCancellableCoroutine
-        }
-        val listener = object : SensorEventListener {
-            override fun onSensorChanged(event: SensorEvent) {
-                sensorManager.unregisterListener(this)
-                if (cont.isActive) cont.resume(event.values.firstOrNull())
-            }
-
-            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
-        }
-        runCatching { sensorManager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_NORMAL) }
-        cont.invokeOnCancellation { sensorManager.unregisterListener(listener) }
     }
 
     companion object {
@@ -108,4 +89,24 @@ class HealthSampleWorker(context: Context, params: WorkerParameters) : Coroutine
             }.getOrDefault(true)
         }
     }
+}
+
+/** One reading of the phone's step counter (null without the sensor). */
+internal suspend fun readStepCounterOnce(context: Context): Float? = suspendCancellableCoroutine { cont ->
+    val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+    val sensor = sensorManager?.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
+    if (sensorManager == null || sensor == null) {
+        cont.resume(null)
+        return@suspendCancellableCoroutine
+    }
+    val listener = object : SensorEventListener {
+        override fun onSensorChanged(event: SensorEvent) {
+            sensorManager.unregisterListener(this)
+            if (cont.isActive) cont.resume(event.values.firstOrNull())
+        }
+
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+    }
+    runCatching { sensorManager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_NORMAL) }
+    cont.invokeOnCancellation { sensorManager.unregisterListener(listener) }
 }

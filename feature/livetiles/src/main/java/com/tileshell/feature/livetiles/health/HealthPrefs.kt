@@ -22,6 +22,17 @@ data class HealthSettings(
     val mapTiles: Boolean = true,
     /** A walk ends by itself after this many minutes without a step; 0 = never. */
     val autoStopMin: Int = DEFAULT_AUTO_STOP_MIN,
+    /** Water reminders (off by default): every [waterIntervalMin] inside the active hours, until [waterGoal] glasses. */
+    val waterOn: Boolean = false,
+    val waterIntervalMin: Int = DEFAULT_WATER_INTERVAL_MIN,
+    val waterGoal: Int = DEFAULT_GLASSES_GOAL,
+    val glassMl: Int = DEFAULT_GLASS_ML,
+    /** Movement reminder (off by default): after [idleMin] minutes without a step inside the active hours. */
+    val moveOn: Boolean = false,
+    val idleMin: Int = DEFAULT_IDLE_MIN,
+    /** Active hours for both reminders, minutes after midnight. */
+    val activeStartMin: Int = DEFAULT_ACTIVE_START,
+    val activeEndMin: Int = DEFAULT_ACTIVE_END,
 )
 
 /** The health hub's settings, in `tileshell.prefs` (so a backup carries them). */
@@ -35,6 +46,14 @@ object HealthPrefs {
     const val KEY_ROUTE = "health_route"
     const val KEY_MAP = "health_map_tiles"
     const val KEY_AUTO_STOP = "health_auto_stop_min"
+    const val KEY_WATER_ON = "health_water_on"
+    const val KEY_WATER_INTERVAL = "health_water_interval_min"
+    const val KEY_WATER_GOAL = "health_water_goal"
+    const val KEY_GLASS_ML = "health_glass_ml"
+    const val KEY_MOVE_ON = "health_move_on"
+    const val KEY_IDLE_MIN = "health_idle_min"
+    const val KEY_ACTIVE_START = "health_active_start"
+    const val KEY_ACTIVE_END = "health_active_end"
     /** Set once the location question has been put, so a walk never asks twice. */
     const val KEY_ROUTE_ASKED = "health_route_asked"
     const val MIN_GOAL = 1_000
@@ -55,14 +74,18 @@ object HealthPrefs {
     }
 
     fun update(context: Context, transform: (HealthSettings) -> HealthSettings) {
-        val next = transform(current(context)).let { it.copy(goal = it.goal.coerceIn(MIN_GOAL, MAX_GOAL), heightCm = it.heightCm.coerceIn(100, 230), weightKg = it.weightKg.coerceIn(30, 200), bedtimeMinute = it.bedtimeMinute.coerceIn(-1, 1439), kmAlert = it.kmAlert.coerceIn(0, 2), autoStopMin = it.autoStopMin.coerceIn(0, 60)) }
-        prefs(context).edit().putInt(KEY_GOAL, next.goal).putInt(KEY_HEIGHT, next.heightCm).putInt(KEY_WEIGHT, next.weightKg).putInt(KEY_BEDTIME, next.bedtimeMinute).putInt(KEY_KM_ALERT, next.kmAlert).putBoolean(KEY_ROUTE, next.recordRoute).putBoolean(KEY_MAP, next.mapTiles).putInt(KEY_AUTO_STOP, next.autoStopMin).apply()
+        val next = transform(current(context)).let { it.copy(goal = it.goal.coerceIn(MIN_GOAL, MAX_GOAL), heightCm = it.heightCm.coerceIn(100, 230), weightKg = it.weightKg.coerceIn(30, 200), bedtimeMinute = it.bedtimeMinute.coerceIn(-1, 1439), kmAlert = it.kmAlert.coerceIn(0, 2), autoStopMin = it.autoStopMin.coerceIn(0, 60), waterIntervalMin = it.waterIntervalMin.coerceIn(15, 480), waterGoal = it.waterGoal.coerceIn(1, 30), glassMl = it.glassMl.coerceIn(100, 1000), idleMin = it.idleMin.coerceIn(15, 240), activeStartMin = it.activeStartMin.coerceIn(0, 1439), activeEndMin = it.activeEndMin.coerceIn(0, 1439)) }
+        prefs(context).edit().putInt(KEY_GOAL, next.goal).putInt(KEY_HEIGHT, next.heightCm).putInt(KEY_WEIGHT, next.weightKg).putInt(KEY_BEDTIME, next.bedtimeMinute).putInt(KEY_KM_ALERT, next.kmAlert).putBoolean(KEY_ROUTE, next.recordRoute).putBoolean(KEY_MAP, next.mapTiles).putInt(KEY_AUTO_STOP, next.autoStopMin)
+            .putBoolean(KEY_WATER_ON, next.waterOn).putInt(KEY_WATER_INTERVAL, next.waterIntervalMin).putInt(KEY_WATER_GOAL, next.waterGoal).putInt(KEY_GLASS_ML, next.glassMl)
+            .putBoolean(KEY_MOVE_ON, next.moveOn).putInt(KEY_IDLE_MIN, next.idleMin).putInt(KEY_ACTIVE_START, next.activeStartMin).putInt(KEY_ACTIVE_END, next.activeEndMin).apply()
         _settings.value = next
     }
 
     private fun read(context: Context): HealthSettings {
         val p = prefs(context)
-        return HealthSettings(goal = p.getInt(KEY_GOAL, DEFAULT_GOAL), heightCm = p.getInt(KEY_HEIGHT, DEFAULT_HEIGHT_CM), weightKg = p.getInt(KEY_WEIGHT, DEFAULT_WEIGHT_KG), bedtimeMinute = p.getInt(KEY_BEDTIME, -1), kmAlert = p.getInt(KEY_KM_ALERT, 2), recordRoute = p.getBoolean(KEY_ROUTE, true), mapTiles = p.getBoolean(KEY_MAP, true), autoStopMin = p.getInt(KEY_AUTO_STOP, DEFAULT_AUTO_STOP_MIN))
+        return HealthSettings(goal = p.getInt(KEY_GOAL, DEFAULT_GOAL), heightCm = p.getInt(KEY_HEIGHT, DEFAULT_HEIGHT_CM), weightKg = p.getInt(KEY_WEIGHT, DEFAULT_WEIGHT_KG), bedtimeMinute = p.getInt(KEY_BEDTIME, -1), kmAlert = p.getInt(KEY_KM_ALERT, 2), recordRoute = p.getBoolean(KEY_ROUTE, true), mapTiles = p.getBoolean(KEY_MAP, true), autoStopMin = p.getInt(KEY_AUTO_STOP, DEFAULT_AUTO_STOP_MIN),
+            waterOn = p.getBoolean(KEY_WATER_ON, false), waterIntervalMin = p.getInt(KEY_WATER_INTERVAL, DEFAULT_WATER_INTERVAL_MIN), waterGoal = p.getInt(KEY_WATER_GOAL, DEFAULT_GLASSES_GOAL), glassMl = p.getInt(KEY_GLASS_ML, DEFAULT_GLASS_ML),
+            moveOn = p.getBoolean(KEY_MOVE_ON, false), idleMin = p.getInt(KEY_IDLE_MIN, DEFAULT_IDLE_MIN), activeStartMin = p.getInt(KEY_ACTIVE_START, DEFAULT_ACTIVE_START), activeEndMin = p.getInt(KEY_ACTIVE_END, DEFAULT_ACTIVE_END))
     }
 
     fun routeAsked(context: Context): Boolean = prefs(context).getBoolean(KEY_ROUTE_ASKED, false)
