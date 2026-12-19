@@ -5747,7 +5747,9 @@ internal fun TileView(
                     // .raisedCardFill), with the drop shadow above providing
                     // the actual sense of elevation this time.
                     borderless -> Modifier.background(Glass.raisedCardFill(darkTheme, transparency))
-                    tintFill != null -> Modifier.background(tintFill)
+                    tintFill != null -> Modifier
+                        .background(com.tileshell.core.design.TileTint.glassFill(accent, darkTheme, tintStrength))
+                        .background(com.tileshell.core.design.TileTint.sheen(darkTheme))
                     else -> if (glassFill != null) {
                         Modifier.background(if (useTileGradient) tileGradientBrush(glassFill) else SolidColor(glassFill))
                     } else if (useTileGradient) {
@@ -5773,7 +5775,7 @@ internal fun TileView(
                     )
                     // Tinted: a fine edge in the tile's own colour, so a pale tile still stands off a pale page.
                     tintFill != null -> Modifier.border(
-                        1.dp, accent.copy(alpha = if (darkTheme) 0.40f else 0.70f),
+                        1.dp, com.tileshell.core.design.TileTint.edge(accent, darkTheme),
                         RoundedCornerShape(tileCornerRadius.dp),
                     )
                     else -> Modifier
@@ -8881,7 +8883,7 @@ private fun FolderTileContent(
                             borderless -> Modifier
                             glass -> Modifier.background(Glass.fill(darkTheme, transparency, cellBg))
                             // Tinted style: each cell is a wash of its own colour too.
-                            com.tileshell.core.design.LocalTileTinted.current -> Modifier.background(com.tileshell.core.design.TileTint.fill(cellBg, darkTheme, com.tileshell.core.design.LocalTileTintStrength.current))
+                            com.tileshell.core.design.LocalTileTinted.current -> Modifier.background(com.tileshell.core.design.TileTint.glassFill(cellBg, darkTheme, com.tileshell.core.design.LocalTileTintStrength.current))
                             else -> Modifier.background(cellBg)
                         }
                         Box(
@@ -9230,7 +9232,7 @@ private fun StackTileContent(
                                 memberGlassFill != null -> Modifier.background(
                                     if (useTileGradient) tileGradientBrush(memberGlassFill) else SolidColor(memberGlassFill),
                                 )
-                                com.tileshell.core.design.LocalTileTinted.current -> Modifier.background(com.tileshell.core.design.TileTint.fill(memberAccent, darkTheme, com.tileshell.core.design.LocalTileTintStrength.current))
+                                com.tileshell.core.design.LocalTileTinted.current -> Modifier.background(com.tileshell.core.design.TileTint.glassFill(memberAccent, darkTheme, com.tileshell.core.design.LocalTileTintStrength.current))
                                 useTileGradient -> Modifier.background(tileGradientBrush(memberAccent))
                                 else -> Modifier.background(memberAccent)
                             },

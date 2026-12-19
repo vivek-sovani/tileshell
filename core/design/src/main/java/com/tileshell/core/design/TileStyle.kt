@@ -63,6 +63,25 @@ object TileTint {
         return c
     }
 
+    /** How much of the wash is solid: the rest lets the wallpaper through, as glass does. */
+    fun glassAlpha(dark: Boolean): Float = if (dark) 0.74f else 0.82f
+
+    /** [fill] made see-through, the fill of a tinted tile. */
+    fun glassFill(accent: Color, dark: Boolean, strength: Float = 0.5f): Color =
+        fill(accent, dark, strength).copy(alpha = glassAlpha(dark))
+
+    /** A soft light sheen over the top of a tinted tile, fading out by the middle. */
+    fun sheen(dark: Boolean): androidx.compose.ui.graphics.Brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+        0f to Color.White.copy(alpha = if (dark) 0.16f else 0.50f),
+        0.55f to Color.Transparent,
+    )
+
+    /** The edge: bright at the top where light lands, the tile's own colour at the bottom. */
+    fun edge(accent: Color, dark: Boolean): androidx.compose.ui.graphics.Brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+        0f to Color.White.copy(alpha = if (dark) 0.42f else 0.90f),
+        1f to accent.copy(alpha = if (dark) 0.35f else 0.60f),
+    )
+
     fun contrast(a: Color, b: Color): Float {
         val la = a.luminance()
         val lb = b.luminance()
