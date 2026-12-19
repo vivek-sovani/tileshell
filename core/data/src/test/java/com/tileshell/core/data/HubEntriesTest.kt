@@ -114,4 +114,12 @@ class HubEntriesTest {
         assertTrue(HubEntries.widgetClassesFor("calendar").contains("MoonPhaseAppWidgetProvider"))
         assertTrue(HubEntries.widgetClassesFor("music").isEmpty())
     }
+
+    @org.junit.Test
+    fun mainMenuHoldsOnlyAFewPins() {
+        org.junit.Assert.assertTrue(HubEntries.mainMenuPinsFor("calendar").size <= HubEntries.MAIN_MENU_PINS)
+        org.junit.Assert.assertEquals(listOf("markets:stocks", "markets:commodities", "markets:currencies"), HubEntries.mainMenuPinsFor("markets").map { it.id })
+        org.junit.Assert.assertEquals(listOf("toggle:flashlight", "toggle:wifi", "toggle:dnd"), HubEntries.mainMenuPinsFor("quicksettings").map { it.id })
+        org.junit.Assert.assertTrue(HubEntries.mainMenuPinsFor("clock").isEmpty())
+    }
 }

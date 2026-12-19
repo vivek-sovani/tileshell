@@ -119,6 +119,18 @@ object HubEntries {
         else -> emptyList()
     }
 
+    /** At most this many pins sit in a hub entry's long-press menu itself; [pinsFor] has them all. */
+    const val MAIN_MENU_PINS = 3
+
+    /** The few most useful pins of [pinsFor], shown as rows of the long-press menu (the quick panel's are picked by hand). */
+    fun mainMenuPinsFor(hubId: String): List<HubPin> {
+        val all = pinsFor(hubId)
+        if (hubId == "quicksettings") {
+            return listOf("toggle:flashlight", "toggle:wifi", "toggle:dnd").mapNotNull { id -> all.find { it.id == id } }
+        }
+        return all.take(MAIN_MENU_PINS)
+    }
+
     /**
      * TileShell's own home-screen widgets (provider class simple names, in `:feature:livetiles` `.widget`) that belong
      * to a hub, offered under a "widgets" row in its long-press menu like a real app's widgets.

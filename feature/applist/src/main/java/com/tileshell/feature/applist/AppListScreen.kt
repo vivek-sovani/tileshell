@@ -331,7 +331,7 @@ fun AppListScreen(
                 onPinWidget = onAddWidget,
                 onPinSlideshow = if (app.role == AppCategories.ROLE_GALLERY) onPinPhotos else null,
                 categoryMenu = categoryMenuFor(app),
-                hubPins = HubEntries.idOf(app)?.let(HubEntries::pinsFor).orEmpty(),
+                hubPins = HubEntries.idOf(app)?.let(HubEntries::mainMenuPinsFor).orEmpty(),
                 onPinHubItem = onPinHubItem,
                     )
             }
@@ -376,7 +376,7 @@ fun AppListScreen(
                         onPinWidget = onAddWidget,
                         onPinSlideshow = if (app.role == AppCategories.ROLE_GALLERY) onPinPhotos else null,
                         categoryMenu = categoryMenuFor(app),
-                        hubPins = HubEntries.idOf(app)?.let(HubEntries::pinsFor).orEmpty(),
+                        hubPins = HubEntries.idOf(app)?.let(HubEntries::mainMenuPinsFor).orEmpty(),
                         onPinHubItem = onPinHubItem,
                     )
             }
