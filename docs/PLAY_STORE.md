@@ -286,13 +286,13 @@ labeled sections — "New features:" and "Bugs fixed:" — each a short bulleted
 "• New: / • Improved: / • Fixed:" per-line style used in every entry before this one (those keep their
 original format as the historical record, unchanged). Still capped at Play's 500-character limit.*
 
-## Release notes (v5.8.1)
+## Release notes (v5.8.4)
 
-*Everything added after 5.8.0 (versionCode 580, built, never uploaded; live on Play is 5.7.1, 571, or earlier). 5.8.1 is the build to upload instead of 5.8.0.*
+*The build formerly called 5.8.1 (581, never uploaded; 581 to 583 were test installs). Everything added after 5.8.0 (versionCode 580, built, never uploaded; live on Play is 5.7.1, 571, or earlier). 5.8.4 is the build to upload instead of 5.8.0.*
 
 ### Play-facing blurb (500 chars max, 406)
 ```
-TileShell 5.8.1
+TileShell 5.8.4
 
 New features:
 • A walk ends by itself after minutes
@@ -322,11 +322,13 @@ Bugs fixed:
 
 **Hubs and personalize.** A hub task that closes right after a save waits for the save to finish (it used to wait on the wrong thing). "Reset start layout" handed over from personalize keeps the "keep my pinned apps" choice.
 
+**Hub close.** A closing hub no longer waits three seconds for saves that never finish (found while testing: the launcher felt frozen after closing a hub).
+
 **Internal.** The settings codec tests (`SettingsCodecTest`) had been emptied in 5.8.0's source and are back.
 
-### Play Console checklist for 5.8.1 (upload day)
+### Play Console checklist for 5.8.4 (upload day)
 
-Build: `release-out/tileshell-5.8.1-release.aab`, versionCode 581, signed with the upload key.
+Build: `release-out/tileshell-5.8.4-release.aab`, versionCode 584, signed with the upload key.
 
 - [ ] Upload the AAB instead of 5.8.0 (580 was never uploaded). Paste the blurb above into "What's new".
 - [ ] The manifest now really has what it was meant to: `SCHEDULE_EXACT_ALARM` (user-granted "Alarms and reminders", declared for task reminders in the 5.0.0 checklist) and the Android Auto meta-data. Check Play Console > App content > Exact alarms and Setup > Advanced settings > Form factors (Android Auto ticked) before releasing, and test TileShell Music on the Desktop Head Unit or a car if one is at hand (never tested).

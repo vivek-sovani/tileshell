@@ -233,6 +233,8 @@ fun PersonalizeGuideSheet(
                                 "long-press any app for \"pin to start\", \"hide\", or \"uninstall\" — a light haptic buzz confirms the menu opened",
                                 "before the alphabetical list: a \"recent\" section shows your most-used and newly-installed apps, plus any with a pending notification even if it isn't pinned",
                                 "tap a letter on the right for the jump grid, to skip straight to that part of the alphabet",
+                                "personalize · start · app list style: icons, tiles, grid or 2 col; switch on \"category pivot\" to get a header of pages (all, recent, one per category) you tap or swipe between — tap the header you are on to see every category",
+                                "long-press an app · \"move to category\" puts it in another category or a new one you name; hold your own category's header to rename or delete it",
                                 "hid an app by mistake? personalize · app visibility · hidden apps brings it back with \"show\"",
                             ),
                         )
@@ -269,7 +271,7 @@ fun PersonalizeGuideSheet(
                             tokens = tokens,
                             items = listOf(
                                 "tap the weather, music, calendar, people, productivity, or battery tile to open its hub; swipe left and right between its pages",
-                                "the health hub's walk page counts a walk with the screen off (an ongoing notification shows while it runs); sleep is an estimate from when the phone was left alone; air and uv come from open-meteo for the weather's place",
+                                "the health hub's walk page counts a walk with the screen off (an ongoing notification shows while it runs) and can end it by itself after minutes without a step (health settings); sleep is an estimate from when the phone was left alone; air and uv come from open-meteo for the weather's place",
                                 "people · what's new: tap a message to open its app, tap the arrow to expand and reply, swipe sideways to dismiss; the chips filter by app",
                                 "people · apps and productivity · apps put your most-used apps first once usage access is on",
                                 "productivity: long-press a note, list, or app to add it to the quick row; long-press a quick shortcut to remove it",
@@ -381,7 +383,7 @@ fun PersonalizeGuideSheet(
                             items = listOf(
                                 "personalize · backups, snapshots & reset has three rows, each opening its own screen: snapshots, backup file and reset start layout",
                                 "snapshots on this phone: turn on automatic snapshots, save one now, or restore a previous layout — they stay on this phone, so use a backup file for a new one",
-                                "backup file: export everything (layout, settings, notes, tasks, music favourites) to one file — save it to google drive for your next phone — or restore from one",
+                                "backup file: export everything (layout, settings, notes, tasks, music favourites, live photo, slideshow and wallpaper pictures) to one file — save it to google drive for your next phone — or restore from one",
                                 "reset start layout, in its own section at the bottom, runs the setup again from the first step",
                             ),
                         )

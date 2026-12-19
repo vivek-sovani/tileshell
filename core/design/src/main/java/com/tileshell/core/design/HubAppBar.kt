@@ -55,6 +55,12 @@ class HubAppBarAction(
     var icon: ImageBitmap? = null
         private set
 
+    /** When set, the button is drawn filled in this colour, pulsing, with its label always shown (a first-time hint). */
+    var highlight: androidx.compose.ui.graphics.Color? = null
+        private set
+
+    fun highlighted(color: androidx.compose.ui.graphics.Color?): HubAppBarAction = apply { this.highlight = color }
+
     /** This button with [icon] drawn in place of its glyph; unchanged while [icon] is null. */
     fun withIcon(icon: ImageBitmap?): HubAppBarAction = apply { this.icon = icon }
 
@@ -166,21 +172,38 @@ private fun ActionRow(
                     }
                     .semantics { contentDescription = action.description },
             ) {
+                val hint = action.highlight
+                val pulse = if (hint != null) {
+                    androidx.compose.animation.core.rememberInfiniteTransition(label = "hint").animateFloat(
+                        initialValue = 0.35f,
+                        targetValue = 1f,
+                        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                            androidx.compose.animation.core.tween(900),
+                            androidx.compose.animation.core.RepeatMode.Reverse,
+                        ),
+                        label = "hintPulse",
+                    ).value
+                } else 1f
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .size(38.dp)
                         .clip(CircleShape)
-                        .border(BorderStroke(1.5.dp, tokens.fg), CircleShape),
+                        .then(if (hint != null) Modifier.background(hint.copy(alpha = pulse)) else Modifier)
+                        .border(BorderStroke(1.5.dp, if (hint != null) hint else tokens.fg), CircleShape),
                 ) {
                     val realIcon = action.icon
                     if (realIcon != null) {
                         Image(bitmap = realIcon, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(26.dp))
                     } else {
-                        Icon(TileIcons[action.iconKey], contentDescription = null, tint = tokens.fg, modifier = Modifier.size(18.dp))
+                        Icon(
+                            TileIcons[action.iconKey], contentDescription = null,
+                            tint = if (hint != null) androidx.compose.ui.graphics.Color.White else tokens.fg,
+                            modifier = Modifier.size(18.dp),
+                        )
                     }
                 }
-                if (expanded) {
+                if (expanded || hint != null) {
                     Spacer(Modifier.height(4.dp))
                     Text(
                         action.label,

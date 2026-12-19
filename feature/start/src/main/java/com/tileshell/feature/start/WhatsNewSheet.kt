@@ -334,8 +334,8 @@ private fun WhatsNewSection(title: String, accent: Color, items: List<String>) {
  * [WHATS_NEW_FIXES] are updated for a new release, or the card will show the
  * previous release's content under the new version's own version-code gate.
  */
-internal const val WHATS_NEW_VERSION_CODE = 581
-private const val WHATS_NEW_VERSION_NAME = "5.8.1"
+internal const val WHATS_NEW_VERSION_CODE = 584
+private const val WHATS_NEW_VERSION_NAME = "5.8.4"
 
 // Started word-for-word in sync with docs/PLAY_STORE.md's "Release notes (v4.5.0)"
 // Play-facing blurb (no character limit here, so each line reads as a full
@@ -346,7 +346,9 @@ private const val WHATS_NEW_VERSION_NAME = "5.8.1"
 // this in-app card reflects what's actually in the build, not that frozen text.
 private val WHATS_NEW_FEATURES = listOf(
     "app list layouts: a category pivot (all, recent and a page for each category), a grid style and a two-column style. hold an app to move it to another category or make your own categories",
+    "personalize › start › app list style: grid and 2 col, and a category pivot (a header of pages) you can tap or swipe, with a jump list on long pages",
     "a walk in the health hub ends by itself after a few minutes without a step (you choose how long, or never)",
+    "first time you open home settings, the guide button at the bottom is highlighted for you to find, and the guide no longer opens by itself",
     "backups now carry your live photos, slideshow and wallpaper pictures, so a restored phone is not left with blank tiles",
     "fixes: a picked wallpaper no longer vanishes at the home / lock choice, snapshots and reset start layout work from personalize, android auto and exact task reminders are back in the build",
 )

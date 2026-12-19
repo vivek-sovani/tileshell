@@ -504,16 +504,6 @@ fun StartScreen(
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
 
-    // First time Personalize is ever opened, auto-surface the how-to guide on top
-    // of it (one-shot, mirrors FirstRunHintPrefs); a permanent row inside
-    // Personalize reopens it manually afterwards.
-    LaunchedEffect(personalizeOpen) {
-        if (personalizeOpen && !PersonalizeGuidePrefs.shown(context)) {
-            viewModel.openPersonalizeGuide()
-            PersonalizeGuidePrefs.markShown(context)
-        }
-    }
-
     // Keep the daily Bing wallpaper refresh enqueued across process restarts while
     // the user has it on (the worker no-ops once they turn it off).
     LaunchedEffect(settings.bingWallpaper) {
@@ -10089,6 +10079,17 @@ private fun PersonalizeSheetLayer(
     onSetDefaultLauncher: () -> Unit,
     wallpaperAccentColor: Color,
 ) {
+    // First time home settings are opened: the guide button in the bottom bar is highlighted (the guide no longer
+    // opens by itself, which confused people after an update). Seen once it was tapped or the sheet was closed.
+    val guideContext = LocalContext.current
+    var guideHint by remember { mutableStateOf(false) }
+    LaunchedEffect(personalizeOpen) {
+        if (personalizeOpen && !PersonalizeGuidePrefs.shown(guideContext)) guideHint = true
+        else if (!personalizeOpen && guideHint) {
+            PersonalizeGuidePrefs.markShown(guideContext)
+            guideHint = false
+        }
+    }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     PersonalizeSheet(
@@ -10279,7 +10280,12 @@ private fun PersonalizeSheetLayer(
         wallpaperSpanPages = settings.wallpaperSpanPages,
         onWallpaperSpanPagesChange = viewModel::setWallpaperSpanPages,
         onAbout = viewModel::openAbout,
-        onPersonalizeGuide = viewModel::openPersonalizeGuide,
+        onPersonalizeGuide = {
+            PersonalizeGuidePrefs.markShown(guideContext)
+            guideHint = false
+            viewModel.openPersonalizeGuide()
+        },
+        highlightGuide = guideHint,
         onFolders = viewModel::openFolders,
         onHiddenApps = viewModel::openHiddenApps,
         edgeStripEnabled = settings.edgeStripEnabled,

@@ -316,6 +316,8 @@ fun PersonalizeSheet(
     onBatteryExemption: () -> Unit,
     onAbout: () -> Unit,
     onPersonalizeGuide: () -> Unit,
+    // The first time this sheet is opened: the guide button in the bottom bar is highlighted instead of the guide opening by itself.
+    highlightGuide: Boolean = false,
     onFolders: () -> Unit,
     onHiddenApps: () -> Unit,
     edgeStripEnabled: Boolean,
@@ -1752,7 +1754,7 @@ fun PersonalizeSheet(
                 tokens = tokens,
                 actions = listOf(
                     HubAppBarAction("back", "close personalize", "back", onDismiss),
-                    HubAppBarAction("help", "how to personalize", "guide", onPersonalizeGuide),
+                    HubAppBarAction("help", "how to personalize", "guide", onPersonalizeGuide).highlighted(if (highlightGuide) accent else null),
                     HubAppBarAction("settings", "android settings", "android settings", onSystemSettings).withIcon(settingsAppIcon),
                 ),
             )
