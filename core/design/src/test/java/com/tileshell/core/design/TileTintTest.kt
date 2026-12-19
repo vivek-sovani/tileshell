@@ -21,7 +21,17 @@ class TileTintTest {
     fun fillStaysDarkInDarkAndPaleInLight() {
         for (a in accents) {
             assertTrue(TileTint.fill(a, true).luminance() < 0.25f)
-            assertTrue(TileTint.fill(a, false).luminance() > 0.5f)
+            assertTrue(TileTint.fill(a, false).luminance() > 0.35f)
         }
+    }
+
+    @Test
+    fun strongerStrengthGivesMoreColourAndTextStillReads() {
+        for (a in accents) for (dark in listOf(true, false)) for (st in listOf(0f, 0.5f, 1f)) {
+            val c = TileTint.contrast(TileTint.face(a, dark, st), TileTint.fill(a, dark, st))
+            assertTrue("accent $a dark=$dark strength=$st contrast $c", c >= TileTint.MIN_CONTRAST - 0.01f)
+        }
+        val a = accents.first()
+        assertTrue(TileTint.fill(a, false, 1f).luminance() < TileTint.fill(a, false, 0f).luminance())
     }
 }

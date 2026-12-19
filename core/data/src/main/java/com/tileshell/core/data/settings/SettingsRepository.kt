@@ -84,6 +84,11 @@ class SettingsRepository(private val store: DataStore<LauncherSettings>) {
         }
     }
 
+    /** Set how strong the "tinted" wash is; clamped to 0..1. */
+    suspend fun setTintStrength(strength: Float) {
+        store.updateData { it.copy(tintStrength = strength.coerceIn(0f, 1f)) }
+    }
+
     /** Toggle the "tinted" tile style; mutually exclusive with the other tile surface styles. */
     suspend fun setTintedTiles(on: Boolean) {
         store.updateData {

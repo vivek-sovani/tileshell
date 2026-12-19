@@ -41,6 +41,8 @@ class SettingsCodecTest {
         assertEquals(true, SettingsCodec.decode(SettingsCodec.encode(on)).tintedTiles)
         assertEquals(false, SettingsCodec.decode("tintedTiles=maybe").tintedTiles)
         assertEquals(false, SettingsCodec.decode("").tintedTiles)
+        assertEquals(0.8f, SettingsCodec.decode(SettingsCodec.encode(LauncherSettings(tintStrength = 0.8f))).tintStrength, 0.001f)
+        assertEquals(1f, SettingsCodec.decode("tintStrength=7").tintStrength, 0.001f)
     }
 
     @Test

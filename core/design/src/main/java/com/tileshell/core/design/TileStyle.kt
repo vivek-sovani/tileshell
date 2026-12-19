@@ -23,19 +23,27 @@ val LocalTileGradient = staticCompositionLocalOf { false }
 /** True while the "tinted" tile style is on: tiles are a wash of their colour with light or deep text of it. */
 val LocalTileTinted = staticCompositionLocalOf { false }
 
+/** The "tinted" style's wash strength, 0..1 (personalize › tint strength). */
+val LocalTileTintStrength = staticCompositionLocalOf { 0.5f }
+
 /** Colours of the "tinted" tile style, worked out from a tile's own accent. Pure, so it is unit-tested. */
 object TileTint {
     private val DarkBase = Color(0xFF16161C)
     private val LightBase = Color(0xFFF4F2EE)
     const val MIN_CONTRAST = 4.5f
 
-    /** The tile fill: [accent] washed into the theme's surface, opaque. */
-    fun fill(accent: Color, dark: Boolean): Color =
-        if (dark) lerp(DarkBase, accent, 0.30f) else lerp(LightBase, accent, 0.22f)
+    /**
+     * The tile fill: [accent] washed into the theme's surface, opaque. [strength] 0..1 (0.5 = default) moves the
+     * share of accent from about 14% to 50% (dark) and 18% to 60% (light, which needs more to stand off a pale page).
+     */
+    fun fill(accent: Color, dark: Boolean, strength: Float = 0.5f): Color {
+        val s = strength.coerceIn(0f, 1f)
+        return if (dark) lerp(DarkBase, accent, 0.14f + 0.36f * s) else lerp(LightBase, accent, 0.18f + 0.42f * s)
+    }
 
     /** Text and glyph colour on [fill]: the accent, pushed light (dark theme) or deep (light) until it reads at 4.5:1. */
-    fun face(accent: Color, dark: Boolean): Color {
-        val bg = fill(accent, dark)
+    fun face(accent: Color, dark: Boolean, strength: Float = 0.5f): Color {
+        val bg = fill(accent, dark, strength)
         val target = if (dark) Color.White else Color.Black
         var t = if (dark) 0.35f else 0.3f
         var c = lerp(accent, target, t)

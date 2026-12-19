@@ -216,6 +216,8 @@ fun PersonalizeSheet(
     onBorderlessTilesChange: (Boolean) -> Unit,
     tintedTiles: Boolean = false,
     onTintedTilesChange: (Boolean) -> Unit = {},
+    tintStrength: Float = 0.5f,
+    onTintStrengthChange: (Float) -> Unit = {},
     tileOutline: Boolean,
     onTileOutlineChange: (Boolean) -> Unit,
     feedEnabled: Boolean,
@@ -867,7 +869,8 @@ fun PersonalizeSheet(
                             // adjacent tiles read as one continuous surface (most noticeable
                             // in "behind tiles" at a small tile gap).
                             if (currentBackground == TileBackgroundStyle.TRANSPARENT ||
-                                currentBackground == TileBackgroundStyle.BEHIND_TILES
+                                currentBackground == TileBackgroundStyle.BEHIND_TILES ||
+                                currentBackground == TileBackgroundStyle.TINTED
                             ) {
                                 Spacer(Modifier.height(14.dp))
                                 ToggleRow("tile outline", on = tileOutline, accent = accent, tokens, onTileOutlineChange)
@@ -908,6 +911,24 @@ fun PersonalizeSheet(
                                 Slider(
                                     value = transparencyDraft,
                                     onValueChange = { transparencyDraft = it; onTransparencyChange(it) },
+                                    colors = SliderDefaults.colors(
+                                        thumbColor = accent,
+                                        activeTrackColor = accent,
+                                        inactiveTrackColor = tokens.tileLine,
+                                    ),
+                                )
+                            }
+                            if (currentBackground == TileBackgroundStyle.TINTED) {
+                                var strengthDraft by remember(tintStrength) { mutableFloatStateOf(tintStrength) }
+                                Spacer(Modifier.height(14.dp))
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("tint strength", color = tokens.fgDim, fontSize = 13.sp)
+                                    Text("${(strengthDraft * 100).roundToInt()}%", color = tokens.fgDim, fontSize = 13.sp)
+                                }
+                                Spacer(Modifier.height(4.dp))
+                                Slider(
+                                    value = strengthDraft,
+                                    onValueChange = { strengthDraft = it; onTintStrengthChange(it) },
                                     colors = SliderDefaults.colors(
                                         thumbColor = accent,
                                         activeTrackColor = accent,

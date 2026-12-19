@@ -1736,6 +1736,10 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) { settingsRepository.setGlass(glass) }
     }
 
+    fun setTintStrength(strength: Float) {
+        queueSettingWrite("tintStrength") { settingsRepository.setTintStrength(strength) }
+    }
+
     /** Set the tile-transparency slider value 0..1 (FR-7). */
     fun setTransparency(transparency: Float) {
         queueSettingWrite("transparency") { settingsRepository.setTransparency(transparency) }

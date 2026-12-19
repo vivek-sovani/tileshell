@@ -1263,6 +1263,7 @@ fun StartScreen(
         LocalTileCornerRadius provides settings.cornerRadius,
         LocalTileGradient provides (settings.tileFill == TileFill.GRADIENT),
         com.tileshell.core.design.LocalTileTinted provides settings.tintedTiles,
+        com.tileshell.core.design.LocalTileTintStrength provides settings.tintStrength,
         LocalTileFont provides tileFont,
         LocalTextStyle provides baseTextStyle.copy(fontFamily = tileFont),
         LocalTileFaceColor provides Glass.faceTextColor(
@@ -5642,8 +5643,9 @@ internal fun TileView(
     val glassFill = if (glass) Glass.fill(darkTheme, transparency, accent) else null
     // "tinted" tile style: the fill is a wash of this tile's own colour and the face text a light / deep shade of it.
     val tinted = com.tileshell.core.design.LocalTileTinted.current && !glass && !tiledWallpaper && !borderless
-    val tintFill = if (tinted) com.tileshell.core.design.TileTint.fill(accent, darkTheme) else null
-    val tintFace = if (tinted) com.tileshell.core.design.TileTint.face(accent, darkTheme) else null
+    val tintStrength = com.tileshell.core.design.LocalTileTintStrength.current
+    val tintFill = if (tinted) com.tileshell.core.design.TileTint.fill(accent, darkTheme, tintStrength) else null
+    val tintFace = if (tinted) com.tileshell.core.design.TileTint.face(accent, darkTheme, tintStrength) else null
     // A widget stack owns its own tap/long-press (tap = launch current member,
     // long-press = enter edit mode), so the outer tile gesture is suppressed for it;
     // in edit mode the grid drag owns interaction for every tile. That only holds
@@ -5767,6 +5769,11 @@ internal fun TileView(
                     )
                     glassFill != null -> Modifier.border(
                         1.dp, glassLine,
+                        RoundedCornerShape(tileCornerRadius.dp),
+                    )
+                    // Tinted: a fine edge in the tile's own colour, so a pale tile still stands off a pale page.
+                    tintFill != null -> Modifier.border(
+                        1.dp, accent.copy(alpha = if (darkTheme) 0.40f else 0.55f),
                         RoundedCornerShape(tileCornerRadius.dp),
                     )
                     else -> Modifier
@@ -8874,7 +8881,7 @@ private fun FolderTileContent(
                             borderless -> Modifier
                             glass -> Modifier.background(Glass.fill(darkTheme, transparency, cellBg))
                             // Tinted style: each cell is a wash of its own colour too.
-                            com.tileshell.core.design.LocalTileTinted.current -> Modifier.background(com.tileshell.core.design.TileTint.fill(cellBg, darkTheme))
+                            com.tileshell.core.design.LocalTileTinted.current -> Modifier.background(com.tileshell.core.design.TileTint.fill(cellBg, darkTheme, com.tileshell.core.design.LocalTileTintStrength.current))
                             else -> Modifier.background(cellBg)
                         }
                         Box(
@@ -9223,7 +9230,7 @@ private fun StackTileContent(
                                 memberGlassFill != null -> Modifier.background(
                                     if (useTileGradient) tileGradientBrush(memberGlassFill) else SolidColor(memberGlassFill),
                                 )
-                                com.tileshell.core.design.LocalTileTinted.current -> Modifier.background(com.tileshell.core.design.TileTint.fill(memberAccent, darkTheme))
+                                com.tileshell.core.design.LocalTileTinted.current -> Modifier.background(com.tileshell.core.design.TileTint.fill(memberAccent, darkTheme, com.tileshell.core.design.LocalTileTintStrength.current))
                                 useTileGradient -> Modifier.background(tileGradientBrush(memberAccent))
                                 else -> Modifier.background(memberAccent)
                             },
@@ -9232,7 +9239,7 @@ private fun StackTileContent(
                     CompositionLocalProvider(
                         LocalTileFaceColor provides (
                             if (com.tileshell.core.design.LocalTileTinted.current && !glass && !tiledWallpaper && !borderless) {
-                                com.tileshell.core.design.TileTint.face(memberAccent, darkTheme)
+                                com.tileshell.core.design.TileTint.face(memberAccent, darkTheme, com.tileshell.core.design.LocalTileTintStrength.current)
                             } else {
                                 LocalTileFaceColor.current
                             }
@@ -10174,6 +10181,8 @@ private fun PersonalizeSheetLayer(
         onBorderlessTilesChange = viewModel::setBorderlessTiles,
         tintedTiles = settings.tintedTiles,
         onTintedTilesChange = viewModel::setTintedTiles,
+        tintStrength = settings.tintStrength,
+        onTintStrengthChange = viewModel::setTintStrength,
         tileOutline = settings.tileOutline,
         onTileOutlineChange = viewModel::setTileOutline,
         feedEnabled = settings.feedEnabled,
