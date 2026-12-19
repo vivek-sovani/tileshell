@@ -42,6 +42,8 @@ class HealthSampleWorker(context: Context, params: WorkerParameters) : Coroutine
             cancel(context)
             return Result.success()
         }
+        // Health Connect is the steps source: its count is read when a page is shown, and our own sensor is left alone.
+        if (HealthConnectReader.stepsActive(context)) return Result.success()
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
         if (!granted) return Result.success()
         val counter = withTimeoutOrNull(5_000L) { readCounterOnce(context) } ?: return Result.success()

@@ -81,15 +81,25 @@ fun HealthTileFace(size: TileSize, active: Boolean, modifier: Modifier = Modifie
     val context = LocalContext.current
     LaunchedEffect(Unit) { HealthStore.ensureLoaded(context); WalkSession.loadWalks(context); BatteryLog.ensureStarted(context) }
     val settings by HealthPrefs.settings(context).collectAsStateWithLifecycle()
-    val history by HealthStore.history.collectAsStateWithLifecycle()
-    val hourly by HealthStore.hourly.collectAsStateWithLifecycle()
+    val localHistory by HealthStore.history.collectAsStateWithLifecycle()
+    val localHourly by HealthStore.hourly.collectAsStateWithLifecycle()
+    val hcReading = rememberHcReading(active)
+    val history = remember(localHistory, hcReading) { if (hcReading.stepsOn) overlayDays(localHistory, hcReading.days) else localHistory }
+    val hourly = remember(localHourly, hcReading) {
+        if (hcReading.stepsOn) overlayHourly(localHourly, hcReading.hours, setOf(LocalDate.now().toEpochDay())) else localHourly
+    }
     val walk by WalkSession.state.collectAsStateWithLifecycle()
     val walks by WalkSession.walks.collectAsStateWithLifecycle()
     val granted = rememberPermissionGranted(Manifest.permission.ACTIVITY_RECOGNITION)
     LaunchedEffect(granted) { if (granted) HealthSampleWorker.ensureScheduled(context) }
-    val live = if (granted) rememberStepsToday(active) else null
+    // Health Connect's count replaces the phone's own sensor while it is on; the sensor is then not read.
+    val live = when {
+        hcReading.stepsOn -> hcReading.stepsToday
+        granted && hcReading.mode == HcReading.Mode.OFF -> rememberStepsToday(active)
+        else -> null
+    }
     val today = LocalDate.now().toEpochDay()
-    val steps = live ?: if (granted) stepsOn(history, today).takeIf { it > 0 } else null
+    val steps = live ?: if (granted || hcReading.stepsOn) stepsOn(history, today).takeIf { it > 0 } else null
     val marks by HealthTileMarks.marks(context).collectAsStateWithLifecycle()
     val apps = healthAppsOnTile(rememberHealthApps().orEmpty().distinctBy { it.packageName }, marks.orEmpty())
     val s = settings ?: HealthSettings()
@@ -99,8 +109,10 @@ fun HealthTileFace(size: TileSize, active: Boolean, modifier: Modifier = Modifie
     val samples by BatteryLog.samples.collectAsStateWithLifecycle()
     val bucket = (samples.lastOrNull()?.time ?: 0L) / (30 * 60_000L)
     var sleep by remember { mutableStateOf<SleepEstimate?>(null) }
-    LaunchedEffect(bucket, kind) {
-        if (kind != HealthTileKind.SMALL) sleep = withContext(Dispatchers.Default) { lastNightEstimate(context, samples) }
+    LaunchedEffect(bucket, kind, hcReading.sleep) {
+        if (kind != HealthTileKind.SMALL) sleep = withContext(Dispatchers.Default) {
+            hcNight(hcReading.sleep, LocalDate.now().toEpochDay()) ?: lastNightEstimate(context, samples)
+        }
     }
     var air by remember { mutableStateOf<AirSnapshot?>(null) }
     var place by remember { mutableStateOf("") }

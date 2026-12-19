@@ -516,14 +516,18 @@ fun SleepPage(settings: HealthSettings, tokens: ColorTokens, accent: Color, onOp
     LaunchedEffect(Unit) { BatteryLog.ensureStarted(context) }
     val samples by BatteryLog.samples.collectAsStateWithLifecycle()
     val usageOn = remember { UsageAccess.isGranted(context) }
+    val hc = rememberHcReading(true)
     var view by remember { mutableStateOf<SleepView?>(null) }
-    LaunchedEffect(samples.size) {
+    LaunchedEffect(samples.size, hc.sleep) {
         view = withContext(Dispatchers.Default) {
             val now = System.currentTimeMillis()
             val today = LocalDate.now().toEpochDay()
             val monday = weekStart(today)
             val use = screenOnSpans(samples, now) + if (usageOn) usageMoments(resumeTimes(context, now - 8L * 86_400_000L, now)) else emptyList()
-            SleepView(nightEstimate(use, today, now), weekNights(use, monday, today, now), monday, today)
+            val estimates = weekNights(use, monday, today, now)
+            // A real session from Health Connect wins for a night that has one; the estimate fills the rest.
+            val real = (0 until 7).map { i -> if (monday + i > today) null else hcNight(hc.sleep, monday + i) }
+            SleepView(hcNight(hc.sleep, today) ?: nightEstimate(use, today, now), mergeNights(real, estimates), monday, today)
         }
     }
     val v = view
@@ -532,7 +536,7 @@ fun SleepPage(settings: HealthSettings, tokens: ColorTokens, accent: Color, onOp
         item(key = "head") {
             val est = v?.last
             Column(modifier = Modifier.padding(top = 8.dp)) {
-                Caption("LAST NIGHT · ESTIMATE", tokens)
+                Caption(if (est?.real == true) "LAST NIGHT" else "LAST NIGHT · ESTIMATE", tokens)
                 Text(est?.let { sleepDurationLabel(it.durationMs) } ?: if (v == null) "…" else "—", color = tokens.fg, fontSize = 48.sp, fontWeight = FontWeight.ExtraLight)
                 Text(
                     est?.let { "${clockLabel(it.start)} → ${clockLabel(it.end)} · ${pickupLabel(it.pickups.size)}" }
@@ -600,7 +604,7 @@ fun SleepPage(settings: HealthSettings, tokens: ColorTokens, accent: Color, onOp
         }
         item(key = "note") {
             Text(
-                "an estimate, not a measurement: the longest stretch between 8 pm and noon when the phone's screen was off. a quick look at the phone counts as a pick-up; longer use ends the stretch. read from tileshell's own battery log${if (usageOn) " and app use" else "; usage access would add app use"}. it stays on this phone.",
+                (if (v?.last?.real == true) "last night is the session ${v.last.source} saved to health connect; nights without one are estimates. " else "") + "an estimate, not a measurement: the longest stretch between 8 pm and noon when the phone's screen was off. a quick look at the phone counts as a pick-up; longer use ends the stretch. read from tileshell's own battery log${if (usageOn) " and app use" else "; usage access would add app use"}. it stays on this phone.",
                 color = tokens.fgDim, fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp),
             )
         }

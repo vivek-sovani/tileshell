@@ -31,6 +31,10 @@ data class SleepEstimate(
     val end: Long,
     /** The short looks at the phone inside the stretch. */
     val pickups: List<UseSpan>,
+    /** True for a session an app wrote into Health Connect; false for the screen-off estimate. */
+    val real: Boolean = false,
+    /** The app that wrote a real session. */
+    val source: String = "",
 ) {
     val durationMs: Long get() = end - start
 }

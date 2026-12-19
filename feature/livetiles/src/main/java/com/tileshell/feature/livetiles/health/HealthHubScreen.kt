@@ -115,9 +115,14 @@ fun HealthHubScreen(
         HealthSampleWorker.ensureScheduled(context)
     }
     val settings by HealthPrefs.settings(context).collectAsStateWithLifecycle()
-    val history by HealthStore.history.collectAsStateWithLifecycle()
-    val granted = rememberPermissionGranted(Manifest.permission.ACTIVITY_RECOGNITION)
-    val steps = if (granted) rememberStepsToday(visible) else null
+    val localHistory by HealthStore.history.collectAsStateWithLifecycle()
+    val sensorGranted = rememberPermissionGranted(Manifest.permission.ACTIVITY_RECOGNITION)
+    // Health Connect's combined count replaces the phone's own sensor while it is on (the sensor is then not read).
+    val hcReading = rememberHcReading(visible)
+    val granted = sensorGranted || hcReading.stepsOn
+    val sensorSteps = if (sensorGranted && hcReading.mode == HcReading.Mode.OFF) rememberStepsToday(visible) else null
+    val steps = if (hcReading.stepsOn) hcReading.stepsToday else sensorSteps
+    val history = remember(localHistory, hcReading) { if (hcReading.stepsOn) overlayDays(localHistory, hcReading.days) else localHistory }
 
     var settingsOpen by remember { mutableStateOf(false) }
     // Health Connect screens inside settings: 0 none, 1 the explanation, 2 connected.
@@ -130,7 +135,10 @@ fun HealthHubScreen(
     var appsEditing by remember { mutableStateOf(false) }
     LaunchedEffect(pagerState.currentPage) { if (pagerState.currentPage != APPS_PAGE) appsEditing = false }
     var airRefresh by remember { mutableStateOf(0) }
-    val hourly by HealthStore.hourly.collectAsStateWithLifecycle()
+    val localHourly by HealthStore.hourly.collectAsStateWithLifecycle()
+    val hourly = remember(localHourly, hcReading) {
+        if (hcReading.stepsOn) overlayHourly(localHourly, hcReading.hours, setOf(LocalDate.now().toEpochDay())) else localHourly
+    }
     val walks by WalkSession.walks.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { WalkSession.loadWalks(context); SleepReminder.sync(context) }
     val s = settings ?: HealthSettings()
