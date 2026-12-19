@@ -11978,3 +11978,10 @@ Owner-approved plan, decisions 5, 6. (1) **Heart rate on the health tile**: a pe
 
 ## Splits fall back to speed samples (stage 3 follow-up)
 User report: splits vanished after the equal-splits fix. With coarse distance records and no readable route (consent) there was no source left. Order is now: fine distance records, route, speed samples integrated (`cumulativeFromSpeed`, scaled to the known total), else a one-line note saying the source saved nothing usable. Not verified on real data.
+
+## Health Connect parked, not merged (2026-12-19, owner's decision)
+Stages 1 to 5 are built on branch `claude/health-connect-stage2-14933e` (last build 5.9.0, versionCode 599) and are **not merged and not to be shipped for now**. `tileshell.healthConnect` stays false on main, so release builds carry no Health Connect code or permissions, and the Play declaration, privacy policy section and Data safety answers are not needed.
+
+Why: on a real walk (12 Dec) Samsung Health, Google Fit and TileShell gave different figures. Samsung Health and Fit differ from each other by up to 3 minutes on one kilometre and by 0.15 km in total. Samsung Health gave Health Connect no route and only coarse distance records, so TileShell had nothing real to time splits from; the speed-based fallback gave wrong splits (km 1 8:16 against 9:30 and 9:46). Heart rate matched. A match on splits would need Samsung to write the route or fine distance records, which TileShell cannot influence. The remaining value (heart rate, steps and sleep totals, writing TileShell's own walks) was judged not worth the Play review and maintenance cost.
+
+The water and movement reminders on the same branch do not use Health Connect (they read the phone's step counter); they can be cherry-picked to main separately if wanted. Revisit if Samsung starts writing routes to Health Connect.
