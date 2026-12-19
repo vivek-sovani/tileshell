@@ -406,6 +406,20 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** A pin offered under a hub in the app list's long-press menu ([HubEntries.pinsFor]): the same tile the hub's own screens pin. */
+    fun pinHubItem(pinId: String) {
+        when {
+            pinId.startsWith("markets:") -> pinMarketsTile(pinId.removePrefix("markets:"))
+            pinId.startsWith("calsys:") -> pinCalendarSystem(pinId.removePrefix("calsys:"))
+            pinId.startsWith("people:") -> pinId.removePrefix("people:").let { pinPeopleHubPage(it, it) }
+            pinId.startsWith("toggle:") -> pinQuickToggle(pinId.removePrefix("toggle:"))
+            pinId == "moonphase" -> pinMoonPhase()
+            pinId == "countdown" -> pinCountdown()
+            pinId == "mediaapps" -> pinMediaApps()
+            pinId == "notepad" -> pinNotepad()
+        }
+    }
+
     /**
      * Pins one quick panel toggle to Start (from the panel's edit mode): a [QuickToggleTile] per toggle, or the
      * existing flashlight tile. One of each.

@@ -99,4 +99,12 @@ class HubEntriesTest {
         assertNull(HubEntries.hubFor("nonsense"))
         assertTrue(HubEntries.entries().none { HubEntries.idOf(it) == "panchang" })
     }
+
+    @Test
+    fun hubsOfferTheirOtherPins() {
+        assertEquals(listOf("markets:stocks", "markets:commodities", "markets:currencies", "markets:crypto"), HubEntries.pinsFor("markets").map { it.id })
+        assertTrue(HubEntries.pinsFor("calendar").any { it.id == "moonphase" } && HubEntries.pinsFor("calendar").any { it.id == "calsys:islamic" })
+        assertTrue(HubEntries.pinsFor("quicksettings").any { it.id == "toggle:wifi" })
+        assertTrue(HubEntries.pinsFor("weather").isEmpty())
+    }
 }

@@ -1850,6 +1850,7 @@ fun StartScreen(
                 onOpenPersonalize = viewModel::openPersonalize,
                 onOpenHub = viewModel::openHub,
                 onPinHub = viewModel::pinHub,
+                onPinHubItem = viewModel::pinHubItem,
                 onPinPhotos = viewModel::pinPhotosTile,
                 onAddWidget = { provider ->
                     if (feedEnabled) {
