@@ -1256,43 +1256,7 @@ fun StartScreen(
     val pagerOrigin = remember { floatArrayOf(0f, 0f) }
     // What a hub shows behind its content (personalize › hub background); null = the plain theme colour.
     val hubGlassAccent = wallpaperAccent?.takeIf { settings.hubsFollowTiles } ?: accent
-    val hubBackdrop: (@Composable BoxScope.() -> Unit)? = remember(
-        settings.hubBackground, dark, tokens, hubGlassAccent, wallpaper, noWallpaper, settings.customWallpaperUri,
-        settings.blur, settings.wallpaperAlignX, settings.wallpaperAlignY, settings.wallpaperZoom, isLandscape,
-    ) {
-        val mode = settings.hubBackground
-        val body: @Composable BoxScope.() -> Unit = {
-            Box(modifier = Modifier.fillMaxSize().background(tokens.bg))
-            if (!noWallpaper) {
-                WallpaperBackground(
-                    gradient = wallpaper,
-                    customWallpaperUri = settings.customWallpaperUri,
-                    blur = settings.blur,
-                    alignX = settings.wallpaperAlignX,
-                    alignY = settings.wallpaperAlignY,
-                    zoom = settings.wallpaperZoom,
-                    dark = dark,
-                    wide = isLandscape,
-                )
-            }
-            // A veil keeps the text readable over any wallpaper; glass adds the accent's wash and the sheen.
-            val glass = mode == com.tileshell.core.data.settings.HubBackground.GLASS
-            Box(modifier = Modifier.fillMaxSize().background(tokens.bg.copy(alpha = if (glass) 0.55f else if (dark) 0.62f else 0.66f)))
-            if (glass) {
-                Box(
-                    modifier = Modifier.fillMaxSize().background(
-                        Brush.verticalGradient(
-                            0f to hubGlassAccent.copy(alpha = if (dark) 0.42f else 0.38f),
-                            0.55f to hubGlassAccent.copy(alpha = if (dark) 0.24f else 0.22f),
-                            1f to Color.Transparent,
-                        ),
-                    ),
-                )
-                Box(modifier = Modifier.fillMaxSize().background(com.tileshell.core.design.TileTint.sheen(dark)))
-            }
-        }
-        if (mode == com.tileshell.core.data.settings.HubBackground.PLAIN) null else body
-    }
+    val hubBackdrop = rememberHubBackdrop(settings, dark, hubGlassAccent, wide = isLandscape)
     CompositionLocalProvider(
         com.tileshell.core.design.LocalHubBackdrop provides hubBackdrop,
         com.tileshell.core.design.LocalGestureVeto provides gestureVeto,
@@ -10354,6 +10318,8 @@ private fun PersonalizeSheetLayer(
         onHubsFollowTilesChange = viewModel::setHubsFollowTiles,
         hubBackground = settings.hubBackground,
         onHubBackgroundChange = viewModel::setHubBackground,
+        hubBlur = settings.hubBlur,
+        onHubBlurChange = viewModel::setHubBlur,
         startPageCount = startPageCount,
         wallpaperSpanPages = settings.wallpaperSpanPages,
         onWallpaperSpanPagesChange = viewModel::setWallpaperSpanPages,

@@ -3464,6 +3464,10 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) { settingsRepository.setHubsFollowTiles(enabled) }
     }
 
+    fun setHubBlur(on: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) { settingsRepository.setHubBlur(on) }
+    }
+
     fun setHubBackground(mode: com.tileshell.core.data.settings.HubBackground) {
         viewModelScope.launch(Dispatchers.IO) { settingsRepository.setHubBackground(mode) }
     }

@@ -85,7 +85,12 @@ class MusicHubActivity : ComponentActivity() {
                 }
             }
             StatusBarVisibilityEffect(hide = settings.hideStatusBar)
-            CompositionLocalProvider(LocalHinge provides rememberHinge(this@MusicHubActivity)) {
+            // The same backdrop Start gives the other hubs (personalize › hub background).
+            val hubBackdrop = com.tileshell.feature.start.rememberHubBackdrop(settings, dark, TileAccents.forId(accentId))
+            CompositionLocalProvider(
+                LocalHinge provides rememberHinge(this@MusicHubActivity),
+                com.tileshell.core.design.LocalHubBackdrop provides hubBackdrop,
+            ) {
                 MusicHubScreen(
                     visible = visible,
                     dark = dark,

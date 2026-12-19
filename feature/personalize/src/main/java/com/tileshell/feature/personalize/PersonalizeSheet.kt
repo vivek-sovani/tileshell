@@ -295,6 +295,8 @@ fun PersonalizeSheet(
     hubsFollowTiles: Boolean = true,
     hubBackground: com.tileshell.core.data.settings.HubBackground = com.tileshell.core.data.settings.HubBackground.PLAIN,
     onHubBackgroundChange: (com.tileshell.core.data.settings.HubBackground) -> Unit = {},
+    hubBlur: Boolean = false,
+    onHubBlurChange: (Boolean) -> Unit = {},
     onHubsFollowTilesChange: (Boolean) -> Unit = {},
     /** How many Start pages there are; the photo's landscape / portrait choice shows with 2 or more. */
     startPageCount: Int = 1,
@@ -607,6 +609,10 @@ fun PersonalizeSheet(
                                         onHubBackgroundChange(mode)
                                     }
                                 }
+                            }
+                            if (hubBackground != com.tileshell.core.data.settings.HubBackground.PLAIN) {
+                                Spacer(Modifier.height(10.dp))
+                                ToggleRow("blur wallpaper", on = hubBlur, accent = accent, tokens, onHubBlurChange)
                             }
                             Text(
                                 text = "what is behind a hub: the plain theme colour, your wallpaper under a veil, or the wallpaper under tinted glass",

@@ -309,6 +309,11 @@ class SettingsRepository(private val store: DataStore<LauncherSettings>) {
         store.updateData { it.copy(hubsFollowTiles = enabled) }
     }
 
+    /** See [LauncherSettings.hubBlur]. */
+    suspend fun setHubBlur(on: Boolean) {
+        store.updateData { it.copy(hubBlur = on) }
+    }
+
     /** See [LauncherSettings.hubBackground]. */
     suspend fun setHubBackground(mode: HubBackground) {
         store.updateData { it.copy(hubBackground = mode) }

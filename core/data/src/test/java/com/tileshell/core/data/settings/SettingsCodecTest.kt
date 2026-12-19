@@ -42,6 +42,8 @@ class SettingsCodecTest {
             assertEquals(mode, SettingsCodec.decode(SettingsCodec.encode(LauncherSettings(hubBackground = mode))).hubBackground)
         }
         assertEquals(HubBackground.PLAIN, SettingsCodec.decode("hubBackground=nonsense").hubBackground)
+        assertEquals(true, SettingsCodec.decode(SettingsCodec.encode(LauncherSettings(hubBlur = true))).hubBlur)
+        assertEquals(false, SettingsCodec.decode("hubBlur=maybe").hubBlur)
     }
 
     @Test

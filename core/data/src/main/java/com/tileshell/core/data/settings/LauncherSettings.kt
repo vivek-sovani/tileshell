@@ -382,6 +382,8 @@ data class LauncherSettings(
      * a dimming veil, or [HubBackground.GLASS] (the wallpaper under a wash of the accent, with a sheen).
      */
     val hubBackground: HubBackground = HubBackground.PLAIN,
+    /** Blur the wallpaper behind a hub (when [hubBackground] is not plain); separate from Start's own "blur wallpaper". */
+    val hubBlur: Boolean = false,
     /** °C / km/h / km, or °F / mph / miles; [UnitSystem.AUTO] picks by the phone's region. */
     val unitSystem: UnitSystem = UnitSystem.AUTO,
     /**
@@ -513,6 +515,7 @@ object SettingsCodec {
         append("peoplePhotoFlip=").append(settings.peoplePhotoFlip).append('\n')
         append("tileDepth=").append(settings.tileDepth.name).append('\n')
         append("hubBackground=").append(settings.hubBackground.name).append('\n')
+        append("hubBlur=").append(settings.hubBlur).append('\n')
         append("unitSystem=").append(settings.unitSystem.name).append('\n')
         append("hubsFollowTiles=").append(settings.hubsFollowTiles).append('\n')
         append("wallpaperSpanPages=").append(settings.wallpaperSpanPages).append('\n')
@@ -584,6 +587,7 @@ object SettingsCodec {
         var peoplePhotoFlip = d.peoplePhotoFlip
         var tileDepth = d.tileDepth
         var hubBackground = d.hubBackground
+        var hubBlur = d.hubBlur
         var unitSystem = d.unitSystem
         var hubsFollowTiles = d.hubsFollowTiles
         var wallpaperSpanPages = d.wallpaperSpanPages
@@ -682,6 +686,7 @@ object SettingsCodec {
                 "unitSystem" -> UnitSystem.entries.find { it.name == value }?.let { unitSystem = it }
                 "tileDepth" -> TileDepth.entries.find { it.name == value }?.let { tileDepth = it }
                 "hubBackground" -> HubBackground.entries.find { it.name == value }?.let { hubBackground = it }
+                "hubBlur" -> hubBlur = value.toBooleanStrictOrNull() ?: hubBlur
                 "hubsFollowTiles" -> hubsFollowTiles = value.toBooleanStrictOrNull() ?: hubsFollowTiles
                 "wallpaperSpanPages" -> wallpaperSpanPages = value.toBooleanStrictOrNull() ?: wallpaperSpanPages
                 "quickPanelOrder" -> quickPanelTileOrder = if (value.isEmpty()) emptyList()
@@ -763,6 +768,7 @@ object SettingsCodec {
             peoplePhotoFlip = peoplePhotoFlip,
             tileDepth = tileDepth,
             hubBackground = hubBackground,
+            hubBlur = hubBlur,
             unitSystem = unitSystem,
             hubsFollowTiles = hubsFollowTiles,
             wallpaperSpanPages = wallpaperSpanPages,
