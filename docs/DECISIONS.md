@@ -11951,3 +11951,10 @@ Mockups and the owner's answers: `design/mockups/health-connect/` (index.html, D
 - Our own sensor is not read while Health Connect is the steps source (`hcStepsOn`), on the hub, the tile and the hourly worker. Until the first read finishes the mode is LOADING and the sensor stays off, so the sensor is never started just to be dropped a moment later; if Health Connect later turns out unavailable the mode is OFF and the sensor takes over.
 - Sleep: the longest session ending between 8 pm and noon is the night (naps fall outside); its awake stages draw as the gaps. Distinguishes `real` from estimate in the caption and note. Duration is the session span, not asleep-only time, so it matches the estimate's meaning.
 - Reads happen only when a page is composed and visible (decision 7) with a one-minute floor; the worker never reads Health Connect.
+
+## Water and movement reminders: design (owner, 2026-12-19; not built yet)
+
+- **Timing:** exact alarms where the "Alarms & reminders" access is granted (same pattern as `TaskReminders` / `SleepReminder`), else inexact; no foreground service. The movement check runs on a ~15 min background check (steps cannot be exact anyway).
+- **Water:** every N hours (1, 1.5, 2, 3) inside shared active hours (default 8:00 to 22:00, wake to bedtime). Daily goal in glasses, glass size in ml. The reminder is skipped once the goal is reached. The notification has "drank a glass" and snooze (30 min, "not today"). The hub gets a water row (+1 glass, today's total vs goal) and the tile can show it. Water logged on the phone only, not in Health Connect.
+- **Movement:** after N minutes (30, 45, 60, 90) without steps inside active hours, using Health Connect's count when it is the source, else the phone's sensor. Quiet during a running walk, for an hour after a walk, and while snoozed. No calendar/call detection.
+- **Settings:** a "reminders" group in the health hub's settings page; both reminders off by default. Privacy policy, About, guide and what's-new updated when built. Pure logic (next time, active hours, goal skip, idle decision) unit-tested.
