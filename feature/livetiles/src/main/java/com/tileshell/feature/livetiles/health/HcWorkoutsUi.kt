@@ -161,6 +161,11 @@ internal fun HcWorkoutDetailPage(
             tokens,
         )
         val times = splitDurations(d.cumulative, interval)
+        if (times.isEmpty()) {
+            item(key = "splits-none") {
+                Text("no ${if (imperial) "mile" else "kilometre"} times: ${w.source} saved no fine distance, speed or route for this workout.", color = tokens.fgDim, fontSize = 11.sp, modifier = Modifier.padding(top = 14.dp))
+            }
+        }
         if (times.isNotEmpty()) {
             item(key = "splits") { Caption(if (imperial) "MILE TIMES" else "KILOMETRE TIMES", tokens, Modifier.padding(top = 18.dp, bottom = 4.dp)) }
             item(key = "split-bars") {

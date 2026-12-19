@@ -120,4 +120,13 @@ class HcWalkWriteLogicTest {
         org.junit.Assert.assertFalse(walkWorthSending(Walk(10, 10, 0, 5, 0)))
         org.junit.Assert.assertTrue(walkWorthSending(Walk(10, 5000, 4000, 0, 0, meters = 20)))
     }
+
+    @org.junit.Test
+    fun speedGivesSplitsWhenNothingElse() {
+        val samples = (0..600).map { SpeedSample(it * 1000L, if (it < 300) 2.0 else 1.0) }
+        val cum = cumulativeFromSpeed(samples, 900.0)
+        org.junit.Assert.assertEquals(900.0, cum.last().second, 1.0)
+        val t = splitDurations(cum, 300.0)
+        org.junit.Assert.assertTrue(t.size == 3 && t[0] < t[2])
+    }
 }

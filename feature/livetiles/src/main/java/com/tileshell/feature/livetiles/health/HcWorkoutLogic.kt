@@ -55,6 +55,25 @@ fun cumulativeFromSpans(spans: List<DistanceSpan>): List<Pair<Long, Double>> {
     return out
 }
 
+/**
+ * Cumulative (time, metres) points from speed samples (trapezoid). When [totalM] is known the curve is scaled to end
+ * there, so it keeps the shape of the speed but the right distance. Gaps over two minutes count as standing still.
+ */
+fun cumulativeFromSpeed(samples: List<SpeedSample>, totalM: Double? = null): List<Pair<Long, Double>> {
+    val s = samples.sortedBy { it.timeMs }
+    if (s.size < 2) return emptyList()
+    var total = 0.0
+    val out = mutableListOf(s.first().timeMs to 0.0)
+    for (i in 1 until s.size) {
+        val dt = (s[i].timeMs - s[i - 1].timeMs) / 1000.0
+        if (dt in 0.0..120.0) total += (s[i].mps + s[i - 1].mps) / 2 * dt
+        out += s[i].timeMs to total
+    }
+    if (total <= 0.0) return emptyList()
+    val k = if (totalM != null && totalM > 0) totalM / total else 1.0
+    return out.map { it.first to it.second * k }
+}
+
 /** Cumulative (time, metres) points along a route. */
 fun cumulativeFromRoute(points: List<HcRoutePoint>): List<Pair<Long, Double>> {
     if (points.isEmpty()) return emptyList()

@@ -174,7 +174,8 @@ object HealthConnectWorkouts {
         }
         // Splits are timed from distance records only when they are fine; coarse ones would make every split equal.
         val cumulative = (if (spansFineEnough(spans)) cumulativeFromSpans(spans) else emptyList()).takeIf { it.size >= 2 }
-            ?: cumulativeFromRoute(route)
+            ?: cumulativeFromRoute(route).takeIf { it.size >= 2 }
+            ?: cumulativeFromSpeed(speed, distance ?: cumulativeFromSpans(spans).lastOrNull()?.second)
         val dist = distance ?: cumulativeFromSpans(spans).lastOrNull()?.second ?: cumulative.lastOrNull()?.second
         HcWorkoutDetail(
             distanceM = dist,
