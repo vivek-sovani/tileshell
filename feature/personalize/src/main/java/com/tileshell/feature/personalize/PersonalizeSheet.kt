@@ -842,7 +842,7 @@ fun PersonalizeSheet(
                                     TileBackgroundStyle.TRANSPARENT to "transparent",
                                     TileBackgroundStyle.BEHIND_TILES to "behind tiles",
                                     TileBackgroundStyle.BORDERLESS to "widget cards",
-                                    TileBackgroundStyle.TINTED to "tinted",
+                                    TileBackgroundStyle.TINTED to "tinted glass",
                                 )
                                 labels.chunked(2).forEachIndexed { index, row ->
                                     if (index > 0) HorizontalDivider(color = tokens.tileLine)
@@ -869,8 +869,7 @@ fun PersonalizeSheet(
                             // adjacent tiles read as one continuous surface (most noticeable
                             // in "behind tiles" at a small tile gap).
                             if (currentBackground == TileBackgroundStyle.TRANSPARENT ||
-                                currentBackground == TileBackgroundStyle.BEHIND_TILES ||
-                                currentBackground == TileBackgroundStyle.TINTED
+                                currentBackground == TileBackgroundStyle.BEHIND_TILES
                             ) {
                                 Spacer(Modifier.height(14.dp))
                                 ToggleRow("tile outline", on = tileOutline, accent = accent, tokens, onTileOutlineChange)

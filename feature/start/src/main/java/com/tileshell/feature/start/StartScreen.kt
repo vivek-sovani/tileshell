@@ -5761,6 +5761,11 @@ internal fun TileView(
             )
             .then(
                 when {
+                    // Tinted glass always has its gradient edge: part of the look, so no "tile outline" switch applies.
+                    tintFill != null -> Modifier.border(
+                        1.dp, com.tileshell.core.design.TileTint.edge(accent, darkTheme),
+                        RoundedCornerShape(tileCornerRadius.dp),
+                    )
                     // "tile outline" off (Personalize) drops the hairline while
                     // keeping the fill, so adjacent tiles read as one continuous
                     // surface instead of a grid of outlined windows.
@@ -5771,11 +5776,6 @@ internal fun TileView(
                     )
                     glassFill != null -> Modifier.border(
                         1.dp, glassLine,
-                        RoundedCornerShape(tileCornerRadius.dp),
-                    )
-                    // Tinted: a fine edge in the tile's own colour, so a pale tile still stands off a pale page.
-                    tintFill != null -> Modifier.border(
-                        1.dp, com.tileshell.core.design.TileTint.edge(accent, darkTheme),
                         RoundedCornerShape(tileCornerRadius.dp),
                     )
                     else -> Modifier
