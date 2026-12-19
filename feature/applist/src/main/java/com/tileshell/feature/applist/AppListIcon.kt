@@ -473,11 +473,10 @@ internal fun MaskedAppIcon(
  * otherwise the plate takes the chosen icon shape in icons home style, else a rounded square.
  */
 /**
- * Home settings and quick settings both used a sun with rays (the "settings" and "brightness" glyphs), so on a plate
- * they read the same and like a brightness control. Their plates draw sliders and switches instead.
+ * Quick settings drew the same sun with rays as home settings (the "settings" and "brightness" glyphs), so its plate
+ * draws switches instead. Home settings keeps the glyph its Start tile has.
  */
 internal fun hubPlateGlyph(glyphKey: String): String = when (glyphKey) {
-    "settings" -> "sliders"
     "brightness" -> "toggles"
     else -> glyphKey
 }

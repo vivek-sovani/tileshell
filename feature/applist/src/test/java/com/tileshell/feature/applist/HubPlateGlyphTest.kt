@@ -6,8 +6,8 @@ import org.junit.Test
 
 class HubPlateGlyphTest {
     @Test
-    fun homeAndQuickSettingsDoNotShareASun() {
-        assertEquals("sliders", hubPlateGlyph("settings"))
+    fun homeSettingsKeepsItsStartGlyphAndQuickSettingsDiffers() {
+        assertEquals("settings", hubPlateGlyph("settings"))
         assertEquals("toggles", hubPlateGlyph("brightness"))
         assertNotEquals(hubPlateGlyph("settings"), hubPlateGlyph("brightness"))
         assertEquals("weather", hubPlateGlyph("weather"))
