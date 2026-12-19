@@ -1227,6 +1227,8 @@ internal fun SwipeToDismissRow(tokens: ColorTokens, onDismiss: () -> Unit, conte
     SwipeToDismissBox(
         state = state,
         backgroundContent = {
+            // Only while swiping: the row above may be see-through (hub backdrop), and "dismiss" must not show through it.
+            if (state.dismissDirection == SwipeToDismissBoxValue.Settled) return@SwipeToDismissBox
             val alignment = if (state.dismissDirection == SwipeToDismissBoxValue.EndToStart) Alignment.CenterEnd else Alignment.CenterStart
             Box(
                 modifier = Modifier

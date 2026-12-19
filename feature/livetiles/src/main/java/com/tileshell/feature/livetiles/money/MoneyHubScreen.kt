@@ -574,6 +574,7 @@ private fun SwipeableTxnRow(
     SwipeToDismissBox(
         state = state,
         backgroundContent = {
+            if (state.dismissDirection == SwipeToDismissBoxValue.Settled) return@SwipeToDismissBox
             val alignment = if (state.dismissDirection == SwipeToDismissBoxValue.EndToStart) Alignment.CenterEnd else Alignment.CenterStart
             Box(
                 modifier = Modifier
@@ -589,7 +590,7 @@ private fun SwipeableTxnRow(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(tokens.bg)
+                .hubBackground(tokens.bg)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
