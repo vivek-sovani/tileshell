@@ -107,4 +107,11 @@ class HubEntriesTest {
         assertTrue(HubEntries.pinsFor("quicksettings").any { it.id == "toggle:wifi" })
         assertTrue(HubEntries.pinsFor("weather").isEmpty())
     }
+
+    @Test
+    fun hubsListTheirOwnWidgets() {
+        assertEquals(listOf("WeatherAppWidgetProvider"), HubEntries.widgetClassesFor("weather"))
+        assertTrue(HubEntries.widgetClassesFor("calendar").contains("MoonPhaseAppWidgetProvider"))
+        assertTrue(HubEntries.widgetClassesFor("music").isEmpty())
+    }
 }

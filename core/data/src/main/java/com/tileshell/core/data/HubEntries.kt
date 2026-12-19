@@ -119,6 +119,22 @@ object HubEntries {
         else -> emptyList()
     }
 
+    /**
+     * TileShell's own home-screen widgets (provider class simple names, in `:feature:livetiles` `.widget`) that belong
+     * to a hub, offered under a "widgets" row in its long-press menu like a real app's widgets.
+     */
+    fun widgetClassesFor(hubId: String): List<String> = when (hubId) {
+        "weather" -> listOf("WeatherAppWidgetProvider")
+        "battery" -> listOf("BatteryAppWidgetProvider")
+        "calendar" -> listOf("CalendarSystemAppWidgetProvider", "MoonPhaseAppWidgetProvider", "CountdownAppWidgetProvider", "AlarmAppWidgetProvider")
+        "health" -> listOf("StepsAppWidgetProvider")
+        "markets" -> listOf("StockAppWidgetProvider", "CommodityAppWidgetProvider")
+        "sports" -> listOf("SportsAppWidgetProvider")
+        "productivity" -> listOf("TasksAppWidgetProvider", "NotesAppWidgetProvider", "StickyNoteAppWidgetProvider")
+        "quicksettings" -> listOf("FlashlightAppWidgetProvider")
+        else -> emptyList()
+    }
+
     /** The recent-list key a launch of hub [id] is stored under (same shape as [AppEntry.key]). */
     fun recentKey(id: String): String = "/$PREFIX$id"
 

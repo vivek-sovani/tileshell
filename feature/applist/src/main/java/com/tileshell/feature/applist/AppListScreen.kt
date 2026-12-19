@@ -932,6 +932,16 @@ private fun AppRow(
                         if (!isPseudo) {
                             scope.launch { shortcuts = loadShortcuts(app.packageName) }
                             scope.launch { widgets = loadWidgets(app.packageName) }
+                        } else {
+                            // A hub entry: TileShell's own widgets that belong to this hub.
+                            val classes = HubEntries.idOf(app)?.let(HubEntries::widgetClassesFor).orEmpty()
+                            if (classes.isNotEmpty()) {
+                                scope.launch {
+                                    widgets = loadWidgets(context.packageName).filter { p ->
+                                        classes.any { p.provider.className.endsWith(".$it") }
+                                    }.sortedBy { p -> classes.indexOfFirst { p.provider.className.endsWith(".$it") } }
+                                }
+                            }
                         }
                     },
                 )
