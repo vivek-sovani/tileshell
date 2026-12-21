@@ -43,7 +43,7 @@ import com.tileshell.core.design.LocalTileFaceColor
 import kotlinx.coroutines.delay
 
 // Same slow dwell as the People Hub page tiles.
-private const val PRODUCTIVITY_FLIP_MS = 15_000L
+private const val PRODUCTIVITY_FLIP_MS = 6_000L
 
 /**
  * The productivity hub's own Start tile: the front shows the next meeting
