@@ -274,8 +274,8 @@ fun PersonalizeSheet(
     onIconShapeChange: (IconShape) -> Unit,
     themedIcons: Boolean,
     onThemedIconsChange: (Boolean) -> Unit,
-    glassIcons: Boolean = false,
-    onGlassIconsChange: (Boolean) -> Unit = {},
+    iconStyle: com.tileshell.core.data.settings.IconStyle = com.tileshell.core.data.settings.IconStyle.SOLID,
+    onIconStyleChange: (com.tileshell.core.data.settings.IconStyle) -> Unit = {},
     monochromeIconTint: MonochromeIconTint,
     onMonochromeIconTintChange: (MonochromeIconTint) -> Unit,
     appListStyle: AppListStyle,
@@ -1274,16 +1274,20 @@ fun PersonalizeSheet(
                                     }
                                 }
                                 Spacer(Modifier.height(6.dp))
-                                ToggleRow("tinted glass icons", on = glassIcons, accent = accent, tokens, onGlassIconsChange)
-                                if (glassIcons) {
+                                Text("icon style", color = tokens.fgDim, fontSize = 12.sp)
+                                Spacer(Modifier.height(4.dp))
+                                Row(modifier = Modifier.fillMaxWidth()) {
+                                    SegCell("solid", selected = iconStyle == com.tileshell.core.data.settings.IconStyle.SOLID, accent = accent, fg = tokens.fg) { onIconStyleChange(com.tileshell.core.data.settings.IconStyle.SOLID) }
+                                    SegCell("tinted glass", selected = iconStyle == com.tileshell.core.data.settings.IconStyle.TINTED_GLASS, accent = accent, fg = tokens.fg) { onIconStyleChange(com.tileshell.core.data.settings.IconStyle.TINTED_GLASS) }
+                                    SegCell("monochrome", selected = iconStyle == com.tileshell.core.data.settings.IconStyle.MONOCHROME, accent = accent, fg = tokens.fg) { onIconStyleChange(com.tileshell.core.data.settings.IconStyle.MONOCHROME) }
+                                }
+                                if (iconStyle == com.tileshell.core.data.settings.IconStyle.TINTED_GLASS) {
                                     Text(
                                         "each app icon is a see-through wash of its own colour; strength follows the tile tint slider",
                                         color = tokens.fgDim,
                                         fontSize = 12.sp,
                                     )
                                 }
-                                Spacer(Modifier.height(6.dp))
-                                ToggleRow("monochrome icons", on = themedIcons, accent = accent, tokens, onThemedIconsChange)
                                 if (themedIcons) {
                                     Text(
                                         "every app icon renders as a flat glyph — nothing-phone style",

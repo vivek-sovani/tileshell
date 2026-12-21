@@ -11976,3 +11976,6 @@ Follow-up: the swipe-to-dismiss background (people, shopping, money hubs) shows 
 
 ## Tinted glass icons (user-requested)
 Personalize › start › "tinted glass icons" (`LauncherSettings.glassIcons`, default off, in backups). Every app icon, in the app list (icons and tiles styles) and Start's icons mode, is drawn by `GlassIconPlate` (`:core:design`): the app's monochrome glyph (native layer or synthesized, so it works for every installed app) in a shade of the icon's own colour (`TileTint.face`) on a see-through wash of that colour with the tinted tiles' sheen and gradient edge. Strength follows the tile tint slider. Provided by `LocalGlassIcons` so no signatures changed. Not applied to tile-face corner icons, folder mini-grids or the grid / 2 col app list styles' own plates beyond what `SquareOriginalIcon` covers. Not seen on screen.
+
+## Icon style: solid, tinted glass, monochrome
+Personalize › start › "icon style" replaces the two icon switches with one three-way choice (`IconStyle`, derived from the stored `glassIcons` / `themedIcons` flags, so saved settings and backups are unchanged; `SettingsRepository.setIconStyle` keeps them exclusive). Tinted glass now also draws the closed folder mini-grid's icons in tiles mode (`FolderChildIcon`); icons mode folder cells already went through the shared glass path. Not seen on screen.

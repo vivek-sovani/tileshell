@@ -2290,6 +2290,10 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Use each app's themed/monochrome icon in the app list and on live-tile corner badges. */
+    fun setIconStyle(style: com.tileshell.core.data.settings.IconStyle) {
+        launchWrite { settingsRepository.setIconStyle(style) }
+    }
+
     fun setGlassIcons(enabled: Boolean) {
         launchWrite { settingsRepository.setGlassIcons(enabled) }
     }

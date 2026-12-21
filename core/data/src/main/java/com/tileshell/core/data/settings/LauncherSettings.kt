@@ -791,3 +791,14 @@ object SettingsCodec {
         )
     }
 }
+
+
+/** How app icons are drawn: as they are, as tinted glass, or as flat monochrome glyphs. Stored as [LauncherSettings.glassIcons] / [LauncherSettings.themedIcons]. */
+enum class IconStyle { SOLID, TINTED_GLASS, MONOCHROME }
+
+val LauncherSettings.iconStyle: IconStyle
+    get() = when {
+        glassIcons -> IconStyle.TINTED_GLASS
+        themedIcons -> IconStyle.MONOCHROME
+        else -> IconStyle.SOLID
+    }

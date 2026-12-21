@@ -203,6 +203,7 @@ import com.tileshell.core.data.hasNotesTile
 import com.tileshell.core.data.settings.FontStyle
 import com.tileshell.core.data.settings.HomeStyle
 import com.tileshell.core.data.settings.IconShape
+import com.tileshell.core.data.settings.iconStyle
 import com.tileshell.core.data.settings.MonochromeIconTint
 import com.tileshell.core.data.settings.LiveRefreshRate
 import com.tileshell.core.data.settings.TileColorSource
@@ -8731,6 +8732,7 @@ private fun FolderChildIcon(
     }
 
     if (child == null) return
+    val glass = com.tileshell.core.design.LocalGlassIcons.current
     // ICONS mode dropped this cell's background plate (see FolderTileContent's
     // cellFill), so its icon runs bigger to still fill the cell — user-reported
     // after that fix: "icon size should be bigger... as there is no square
@@ -8743,9 +8745,17 @@ private fun FolderChildIcon(
     // top-level SMALL icon cell (IconCellView) — instead of always drawing the
     // OS's own native-shaped bitmap (user-reported inconsistency).
     val composeShape = if (homeStyle == HomeStyle.ICONS) iconShape.toComposeShape() else null
-    val maskable = if (useAppIcon && (composeShape != null || themedIcons)) rememberMaskableIcon(pkg, act) else null
+    val maskable = if (useAppIcon && (composeShape != null || themedIcons || glass)) rememberMaskableIcon(pkg, act) else null
     val mono = maskable?.monochromeFillBitmap
     when {
+        useAppIcon && glass && maskable != null -> {
+            com.tileshell.core.design.GlassIconPlate(
+                glyph = maskable.monochromeBitmap,
+                color = maskable.glassColor ?: LocalTileFaceColor.current,
+                shape = composeShape ?: RoundedCornerShape(percent = 30),
+                size = iconSize,
+            )
+        }
         useAppIcon && themedIcons && mono != null -> {
             Image(
                 bitmap = mono,
@@ -10296,8 +10306,8 @@ private fun PersonalizeSheetLayer(
         onIconShapeChange = viewModel::setIconShape,
         themedIcons = settings.themedIcons,
         onThemedIconsChange = viewModel::setThemedIcons,
-        glassIcons = settings.glassIcons,
-        onGlassIconsChange = viewModel::setGlassIcons,
+        iconStyle = settings.iconStyle,
+        onIconStyleChange = viewModel::setIconStyle,
         monochromeIconTint = settings.monochromeIconTint,
         onMonochromeIconTintChange = viewModel::setMonochromeIconTint,
         appListStyle = settings.appListStyle,
