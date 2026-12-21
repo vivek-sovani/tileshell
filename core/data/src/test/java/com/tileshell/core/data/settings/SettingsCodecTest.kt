@@ -2,6 +2,8 @@ package com.tileshell.core.data.settings
 
 import com.tileshell.core.data.TileColors
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Unit tests for the [SettingsCodec] round-trip and its tolerance to bad input. */
@@ -488,5 +490,16 @@ class LiveRefreshRateResolveMsTest {
         assertEquals(true, LauncherSettings().hubsFollowTiles)
         assertEquals(false, SettingsCodec.decode(SettingsCodec.encode(LauncherSettings(hubsFollowTiles = false))).hubsFollowTiles)
         assertEquals(true, SettingsCodec.decode("hubsFollowTiles=maybe\n").hubsFollowTiles)
+    }
+
+    @Test
+    fun `iconsMatchTiles defaults on, older glass or monochrome choice stays, round-trips`() {
+        assertTrue(SettingsCodec.decode("").iconsMatchTiles)
+        assertFalse(SettingsCodec.decode("glassIcons=true\n").iconsMatchTiles)
+        assertFalse(SettingsCodec.decode("themedIcons=true\n").iconsMatchTiles)
+        val off = LauncherSettings(iconsMatchTiles = false)
+        assertFalse(SettingsCodec.decode(SettingsCodec.encode(off)).iconsMatchTiles)
+        assertTrue(LauncherSettings(tintedTiles = true).glassIconsEffective)
+        assertFalse(LauncherSettings(tintedTiles = true, iconsMatchTiles = false).glassIconsEffective)
     }
 }

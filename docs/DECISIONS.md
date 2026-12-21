@@ -11994,3 +11994,6 @@ With tile style "tinted glass" on, the feed page's cards follow it (`tintedGlass
 
 ## Glass on the glance page's widgets
 The three built-in cards already took the tinted glass look; the now-playing card's cover / play plate is now a glass plate too (play triangle in the glass face colour). A real hosted Android widget draws its own pixels and cannot be restyled, so with tinted glass or glass icons on it gets the glass edge (gradient hairline) over its rounded outline, in single widgets and stack members.
+
+## Icon style "match tiles" (default)
+`LauncherSettings.iconsMatchTiles` (default on, in backups): app icons follow the tile style, so tinted glass tiles give tinted glass icons and every other tile style keeps solid icons (`glassIconsEffective`). Solid, tinted glass and monochrome stay as explicit overrides (choosing one turns matching off). A settings file from before the option that had glass or monochrome icons on keeps that choice; otherwise it matches. The icon style row now wraps with equal gaps (four options).

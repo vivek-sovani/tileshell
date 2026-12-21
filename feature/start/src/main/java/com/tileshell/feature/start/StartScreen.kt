@@ -204,6 +204,7 @@ import com.tileshell.core.data.settings.FontStyle
 import com.tileshell.core.data.settings.HomeStyle
 import com.tileshell.core.data.settings.IconShape
 import com.tileshell.core.data.settings.iconStyle
+import com.tileshell.core.data.settings.glassIconsEffective
 import com.tileshell.core.data.settings.MonochromeIconTint
 import com.tileshell.core.data.settings.LiveRefreshRate
 import com.tileshell.core.data.settings.TileColorSource
@@ -1269,7 +1270,7 @@ fun StartScreen(
         LocalTileGradient provides (settings.tileFill == TileFill.GRADIENT),
         com.tileshell.core.design.LocalTileTinted provides settings.tintedTiles,
         com.tileshell.core.design.LocalTileTintStrength provides settings.tintStrength,
-        com.tileshell.core.design.LocalGlassIcons provides settings.glassIcons,
+        com.tileshell.core.design.LocalGlassIcons provides settings.glassIconsEffective,
         com.tileshell.core.design.LocalMonochromeIconPlate provides (
             if (settings.themedIcons) settings.monochromeIconTint.resolve(wallpaperAccent ?: accent, dark) else null
         ),

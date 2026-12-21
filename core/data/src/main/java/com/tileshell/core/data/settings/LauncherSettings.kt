@@ -310,6 +310,8 @@ data class LauncherSettings(
     val themedIcons: Boolean = false,
     /** Tinted glass icons: each app's icon is a see-through wash of its own colour with its glyph in a shade of it (like [tintedTiles]). */
     val glassIcons: Boolean = false,
+    /** Icons follow the tile style (tinted glass tiles give glass icons). Overrides [glassIcons] while on; chosen by "match tiles". */
+    val iconsMatchTiles: Boolean = true,
     /**
      * When [themedIcons] is on, whether the glyph plate tints to the current
      * accent colour ([MonochromeIconTint.ACCENT], the default — matches
@@ -496,6 +498,7 @@ object SettingsCodec {
         append("iconShape=").append(settings.iconShape.name).append('\n')
         append("themedIcons=").append(settings.themedIcons).append('\n')
         append("glassIcons=").append(settings.glassIcons).append('\n')
+        append("iconsMatchTiles=").append(settings.iconsMatchTiles).append('\n')
         append("monochromeIconTint=").append(settings.monochromeIconTint.name).append('\n')
         append("appListStyle=").append(settings.appListStyle.name).append('\n')
         append("appListPivot=").append(settings.appListPivot).append('\n')
@@ -570,6 +573,7 @@ object SettingsCodec {
         var iconShape = d.iconShape
         var themedIcons = d.themedIcons
         var glassIcons = d.glassIcons
+        var iconsMatchTiles: Boolean? = null
         var monochromeIconTint = d.monochromeIconTint
         var appListStyle = d.appListStyle
         var appListPivot = d.appListPivot
@@ -655,6 +659,7 @@ object SettingsCodec {
                 "iconShape" -> IconShape.entries.find { it.name == value }?.let { iconShape = it }
                 "themedIcons" -> themedIcons = value.toBooleanStrictOrNull() ?: themedIcons
                 "glassIcons" -> glassIcons = value.toBooleanStrictOrNull() ?: glassIcons
+                "iconsMatchTiles" -> iconsMatchTiles = value.toBooleanStrictOrNull()
                 "monochromeIconTint" ->
                     MonochromeIconTint.entries.find { it.name == value }?.let { monochromeIconTint = it }
                 "appListCustomCategories" -> appListCustomCategories = if (value.isEmpty()) emptyList()
@@ -753,6 +758,8 @@ object SettingsCodec {
             iconShape = iconShape,
             themedIcons = themedIcons,
             glassIcons = glassIcons,
+            // A file from before the option: an explicit glass / monochrome choice stays as chosen.
+            iconsMatchTiles = iconsMatchTiles ?: !(glassIcons || themedIcons),
             monochromeIconTint = monochromeIconTint,
             appListStyle = appListStyle,
             appListPivot = appListPivot,
@@ -794,10 +801,15 @@ object SettingsCodec {
 
 
 /** How app icons are drawn: as they are, as tinted glass, or as flat monochrome glyphs. Stored as [LauncherSettings.glassIcons] / [LauncherSettings.themedIcons]. */
-enum class IconStyle { SOLID, TINTED_GLASS, MONOCHROME }
+enum class IconStyle { MATCH_TILES, SOLID, TINTED_GLASS, MONOCHROME }
+
+/** Whether app icons are drawn as tinted glass: the tile style when matching, else the icon style choice. */
+val LauncherSettings.glassIconsEffective: Boolean
+    get() = if (iconsMatchTiles) tintedTiles else glassIcons
 
 val LauncherSettings.iconStyle: IconStyle
     get() = when {
+        iconsMatchTiles -> IconStyle.MATCH_TILES
         glassIcons -> IconStyle.TINTED_GLASS
         themedIcons -> IconStyle.MONOCHROME
         else -> IconStyle.SOLID

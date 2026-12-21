@@ -1274,10 +1274,19 @@ fun PersonalizeSheet(
                                     }
                                 }
                                 Text("icon style", color = tokens.fgDim, fontSize = 13.sp)
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                                androidx.compose.foundation.layout.FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                                    SegCell("match tiles", selected = iconStyle == com.tileshell.core.data.settings.IconStyle.MATCH_TILES, accent = accent, fg = tokens.fg, equalWidth = false) { onIconStyleChange(com.tileshell.core.data.settings.IconStyle.MATCH_TILES) }
                                     SegCell("solid", selected = iconStyle == com.tileshell.core.data.settings.IconStyle.SOLID, accent = accent, fg = tokens.fg, equalWidth = false) { onIconStyleChange(com.tileshell.core.data.settings.IconStyle.SOLID) }
                                     SegCell("tinted glass", selected = iconStyle == com.tileshell.core.data.settings.IconStyle.TINTED_GLASS, accent = accent, fg = tokens.fg, equalWidth = false) { onIconStyleChange(com.tileshell.core.data.settings.IconStyle.TINTED_GLASS) }
                                     SegCell("monochrome", selected = iconStyle == com.tileshell.core.data.settings.IconStyle.MONOCHROME, accent = accent, fg = tokens.fg, equalWidth = false) { onIconStyleChange(com.tileshell.core.data.settings.IconStyle.MONOCHROME) }
+                                }
+                                if (iconStyle == com.tileshell.core.data.settings.IconStyle.MATCH_TILES) {
+                                    Text(
+                                        "icons follow the tile style: tinted glass tiles give tinted glass icons, other styles keep solid icons",
+                                        color = tokens.fgDim,
+                                        fontSize = 13.sp,
+                                    )
                                 }
                                 if (iconStyle == com.tileshell.core.data.settings.IconStyle.TINTED_GLASS) {
                                     Text(

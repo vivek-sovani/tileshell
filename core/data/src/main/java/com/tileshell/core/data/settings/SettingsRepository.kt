@@ -441,7 +441,11 @@ class SettingsRepository(private val store: DataStore<LauncherSettings>) {
     /** Use each app's themed/monochrome icon (tinted to the current accent) in the app list and on live-tile corner badges. */
     suspend fun setIconStyle(style: IconStyle) {
         store.updateData {
-            it.copy(glassIcons = style == IconStyle.TINTED_GLASS, themedIcons = style == IconStyle.MONOCHROME)
+            it.copy(
+                iconsMatchTiles = style == IconStyle.MATCH_TILES,
+                glassIcons = style == IconStyle.TINTED_GLASS,
+                themedIcons = style == IconStyle.MONOCHROME,
+            )
         }
     }
 
