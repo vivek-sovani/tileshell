@@ -1051,8 +1051,13 @@ internal fun NowPlayingCard(
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Color.White.copy(alpha = 0.18f)),
+                    .then(
+                        if (com.tileshell.core.design.LocalTileTinted.current && !borderless) {
+                            Modifier.tintedGlassSurface(accent, RoundedCornerShape(8.dp))
+                        } else {
+                            Modifier.clip(RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = 0.18f))
+                        },
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 if (art != null) {
@@ -1067,7 +1072,7 @@ internal fun NowPlayingCard(
                         val p = Path().apply {
                             moveTo(0f, 0f); lineTo(0f, size.height); lineTo(size.width, size.height / 2f); close()
                         }
-                        drawPath(p, Color.White)
+                        drawPath(p, onAccent)
                     }
                 }
             }

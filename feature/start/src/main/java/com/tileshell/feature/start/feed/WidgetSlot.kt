@@ -94,6 +94,8 @@ import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -1110,6 +1112,13 @@ private fun WidgetHostedView(
     // Launcher3 re-asserts its widget corner clip inside `updateAppWidget`,
     // not just once at construction) — which is what actually makes it stick.
     val cornerRadiusPx = with(LocalDensity.current) { 20.dp.toPx() }
+    // Tinted glass / glass icons: a real widget's own pixels can't be restyled, so
+    // it gets the glass edge (the same gradient hairline the glass cards have) over
+    // its rounded outline.
+    val glassEdge = com.tileshell.core.design.LocalTileTinted.current || com.tileshell.core.design.LocalGlassIcons.current
+    val edgeAccent = com.tileshell.core.design.LocalAccent.current
+    val edgeDark = com.tileshell.core.design.LocalColorTokens.current.bg.luminance() < 0.5f
+    val glassEdgeBrush = com.tileshell.core.design.TileTint.edge(edgeAccent, edgeDark)
     key(widgetId) {
         AndroidView(
             factory = { ctx ->
@@ -1132,7 +1141,21 @@ private fun WidgetHostedView(
             // No backing fill here — any margin the widget's own content doesn't
             // cover (e.g. a square widget's internal padding) should show the feed's
             // wallpaper through it, not a flat theme colour.
-            modifier = modifier,
+            modifier = modifier.then(
+                if (glassEdge) {
+                    Modifier.drawWithContent {
+                        drawContent()
+                        val r = cornerRadiusPx
+                        drawRoundRect(
+                            brush = glassEdgeBrush,
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
+                        )
+                    }
+                } else {
+                    Modifier
+                },
+            ),
         )
     }
 }

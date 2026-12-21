@@ -11991,3 +11991,6 @@ Quick search's app rows and service pills draw glass icons when the style is on 
 
 ## Tinted glass on the glance / news page
 With tile style "tinted glass" on, the feed page's cards follow it (`tintedGlassSurface`, `tintedGlassFace` in `:core:design`): the weather / agenda / now-playing cards (`AccentCard`, text colour from the glass wash), news article cards, the search pill and the generic `GCard`, each a wash of the feed accent with the tiles' sheen and gradient edge. "Widget cards" (borderless) still wins when it is the chosen style. The icon style row in Personalize lost its extra spacers and uses the group's own 8dp spacing like the rows above it. Not seen on screen.
+
+## Glass on the glance page's widgets
+The three built-in cards already took the tinted glass look; the now-playing card's cover / play plate is now a glass plate too (play triangle in the glass face colour). A real hosted Android widget draws its own pixels and cannot be restyled, so with tinted glass or glass icons on it gets the glass edge (gradient hairline) over its rounded outline, in single widgets and stack members.
