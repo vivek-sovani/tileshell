@@ -36,18 +36,39 @@ class TileTintTest {
     }
 
     @Test
-    fun frostedGlassIgnoresTheAccentAndStillReads() {
-        TileTint.frosted = true
+    fun glassColoursIgnoreTheTileColourAndStillRead() {
+        val looks = listOf(
+            GlassLook(GlassTone.SMOKE),
+            GlassLook(GlassTone.FROST),
+            GlassLook(GlassTone.FIXED, accents[2]),
+        )
         try {
-            for (dark in listOf(true, false)) {
-                assertTrue(TileTint.fill(accents[0], dark) == TileTint.fill(accents[4], dark))
-                for (s in listOf(0f, 0.5f, 1f)) {
-                    val c = TileTint.contrast(TileTint.face(accents[0], dark, s), TileTint.fill(accents[0], dark, s))
-                    assertTrue("dark=$dark strength=$s contrast $c", c >= TileTint.MIN_CONTRAST - 0.01f)
+            for (look in looks) {
+                TileTint.look = look
+                for (dark in listOf(true, false)) {
+                    assertTrue("$look dark=$dark", TileTint.fill(accents[0], dark) == TileTint.fill(accents[4], dark))
+                    for (s in listOf(0f, 0.5f, 1f)) {
+                        val c = TileTint.contrast(TileTint.face(accents[0], dark, s), TileTint.fill(accents[0], dark, s))
+                        assertTrue("$look dark=$dark strength=$s contrast $c", c >= TileTint.MIN_CONTRAST - 0.01f)
+                    }
                 }
             }
         } finally {
-            TileTint.frosted = false
+            TileTint.look = GlassLook()
+        }
+    }
+
+    @Test
+    fun smokeIsDarkInBothThemesAndFrostIsMoreSeeThroughThanTheTileColourGlass() {
+        try {
+            TileTint.look = GlassLook(GlassTone.SMOKE)
+            for (dark in listOf(true, false)) assertTrue(TileTint.fill(accents[0], dark).luminance() < 0.2f)
+            TileTint.look = GlassLook()
+            val normal = TileTint.glassFill(accents[0], true).alpha
+            TileTint.look = GlassLook(GlassTone.FROST)
+            assertTrue(TileTint.glassFill(accents[0], true).alpha < normal)
+        } finally {
+            TileTint.look = GlassLook()
         }
     }
 }

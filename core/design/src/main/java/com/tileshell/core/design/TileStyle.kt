@@ -40,24 +40,39 @@ val LocalGlassIcons = staticCompositionLocalOf { false }
 /** The "tinted" style's wash strength, 0..1 (personalize › tint strength). */
 val LocalTileTintStrength = staticCompositionLocalOf { 0.5f }
 
-/** True when tinted glass is frosted white (personalize › glass colour); provided so everything drawing glass redraws on a change. */
-val LocalGlassFrost = staticCompositionLocalOf { false }
+/** Where the tinted glass takes its colour from (personalize › glass colour). */
+enum class GlassTone { TILE, SMOKE, FIXED, FROST }
+
+/** The glass colour in force: [tone], and for [GlassTone.FIXED] the one colour every glass surface uses. */
+data class GlassLook(val tone: GlassTone = GlassTone.TILE, val fixed: Color = Color.Unspecified)
+
+/** Provided by Start so everything drawing glass redraws when the glass colour changes. */
+val LocalGlassLook = staticCompositionLocalOf { GlassLook() }
+
+/** A heavily softened copy of the wallpaper photo, set only for the "frost" glass colour; tiles draw their window of it under the veil. */
+val LocalFrostPhoto = staticCompositionLocalOf<androidx.compose.ui.graphics.ImageBitmap?> { null }
 
 /** Colours of the "tinted" tile style, worked out from a tile's own accent. Pure, so it is unit-tested. */
 object TileTint {
-    /** The milky white glass uses in place of a tile's own colour. */
-    val FrostColor = Color(0xFFEEF2F8)
-
-    /**
-     * Frosted glass: every colour below is worked out from [FrostColor] instead of the accent passed in. Set from the
-     * settings together with [LocalGlassFrost] (which makes the glass redraw); false unless personalize › glass colour says so.
-     */
-    @Volatile var frosted: Boolean = false
-
-    private fun base(accent: Color): Color = if (frosted) FrostColor else accent
     private val DarkBase = Color(0xFF16161C)
     private val LightBase = Color(0xFFF4F2EE)
+    private val SmokeBase = Color(0xFF202026)
+    private val SmokeFace = Color(0xFFF2F2F6)
+    private val FrostColor = Color(0xFFEEF2F8)
     const val MIN_CONTRAST = 4.5f
+
+    /**
+     * The glass colour in force. Set from the settings when Start composes, together with [LocalGlassLook] (which
+     * makes the glass redraw); [GlassLook] default (each tile's own colour) unless personalize › glass colour says so.
+     */
+    @Volatile var look: GlassLook = GlassLook()
+
+    private fun base(accent: Color): Color = when (look.tone) {
+        GlassTone.TILE -> accent
+        GlassTone.FIXED -> if (look.fixed == Color.Unspecified) accent else look.fixed
+        GlassTone.FROST -> FrostColor
+        GlassTone.SMOKE -> SmokeBase
+    }
 
     /**
      * The tile fill: [accent] washed into the theme's surface, opaque. [strength] 0..1 (0.5 = default) moves the
@@ -65,12 +80,15 @@ object TileTint {
      */
     fun fill(accent: Color, dark: Boolean, strength: Float = 0.5f): Color {
         val s = strength.coerceIn(0f, 1f)
+        // Smoke is a dark grey veil in both themes.
+        if (look.tone == GlassTone.SMOKE) return lerp(SmokeBase, Color.White, 0.04f + 0.14f * s)
         val a = base(accent)
         return if (dark) lerp(DarkBase, a, 0.14f + 0.36f * s) else lerp(LightBase, a, 0.30f + 0.50f * s)
     }
 
     /** Text and glyph colour on [fill]: the accent, pushed light (dark theme) or deep (light) until it reads at 4.5:1. */
     fun face(accent0: Color, dark: Boolean, strength: Float = 0.5f): Color {
+        if (look.tone == GlassTone.SMOKE) return SmokeFace
         val accent = base(accent0)
         val bg = fill(accent0, dark, strength)
         val first = if (dark) Color.White else Color.Black
@@ -97,9 +115,13 @@ object TileTint {
 
     /** [fill] made see-through, the fill of a tinted tile. */
     fun glassFill(accent: Color, dark: Boolean, strength: Float = 0.5f): Color =
-        fill(accent, dark, strength).copy(alpha = if (frosted) frostAlpha(dark, strength) else glassAlpha(dark))
+        fill(accent, dark, strength).copy(alpha = when (look.tone) {
+            GlassTone.FROST -> frostAlpha(dark, strength)
+            GlassTone.SMOKE -> 0.45f + 0.25f * strength.coerceIn(0f, 1f)
+            else -> glassAlpha(dark)
+        })
 
-    /** Frosted white is a see-through veil (the wallpaper shows through it), not a milky solid: more of it at higher strength. */
+    /** The frost veil is see-through (the softened wallpaper shows through it), more of it at higher strength. */
     fun frostAlpha(dark: Boolean, strength: Float): Float {
         val s = strength.coerceIn(0f, 1f)
         return if (dark) 0.20f + 0.30f * s else 0.28f + 0.34f * s

@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
@@ -232,3 +233,25 @@ internal fun wallpaperSampleSize(width: Int, height: Int): Int {
     while (shorter / (sample * 2) >= 1080) sample *= 2
     return sample
 }
+
+
+/**
+ * A heavily softened copy of [source] (halved with filtering down to about a sixteenth, then drawn back up smooth) for the
+ * "frost" glass colour; made off the main thread. Null while it is being made or when there is no photo.
+ */
+@Composable
+fun rememberSoftenedWallpaper(source: ImageBitmap?): ImageBitmap? {
+    val soft by produceState<ImageBitmap?>(initialValue = null, source) {
+        value = if (source == null) null else withContext(Dispatchers.Default) { softenedWallpaper(source) }
+    }
+    return if (source == null) null else soft
+}
+
+internal fun softenedWallpaper(source: ImageBitmap): ImageBitmap? = runCatching {
+    var bmp = source.asAndroidBitmap()
+    val target = maxOf(bmp.width, bmp.height) / 16
+    while (maxOf(bmp.width, bmp.height) / 2 >= maxOf(target, 24)) {
+        bmp = android.graphics.Bitmap.createScaledBitmap(bmp, bmp.width / 2, bmp.height / 2, true)
+    }
+    bmp.asImageBitmap()
+}.getOrNull()

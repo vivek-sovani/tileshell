@@ -564,6 +564,9 @@ fun StartScreen(
     val tiledWallpaper = settings.tiledWallpaper
     val customWallpaperBitmap = settings.customWallpaperUri?.let { rememberWallpaperBitmap(it) }
     val tiledPhoto = if (tiledWallpaper) customWallpaperBitmap else null
+    // The glass colour: smoke, wallpaper, accent and frost work out the colour every glass surface uses.
+    val frostWanted = settings.glassColor == com.tileshell.core.data.settings.GlassColor.FROST && settings.tintedTiles
+    val frostPhoto = rememberSoftenedWallpaper(if (frostWanted) customWallpaperBitmap else null)
 
     // TileColorSource.WALLPAPER_ACCENT (FR-7 follow-up): the same wallpaper-derived
     // accent colour the feed/glance page and Quick Panel already use (see
@@ -585,6 +588,13 @@ fun StartScreen(
         wallpaperAccentColor
     } else {
         null
+    }
+    val glassLook = when (settings.glassColor) {
+        com.tileshell.core.data.settings.GlassColor.TILE -> com.tileshell.core.design.GlassLook()
+        com.tileshell.core.data.settings.GlassColor.SMOKE -> com.tileshell.core.design.GlassLook(com.tileshell.core.design.GlassTone.SMOKE)
+        com.tileshell.core.data.settings.GlassColor.WALLPAPER -> com.tileshell.core.design.GlassLook(com.tileshell.core.design.GlassTone.FIXED, wallpaperAccentColor)
+        com.tileshell.core.data.settings.GlassColor.ACCENT -> com.tileshell.core.design.GlassLook(com.tileshell.core.design.GlassTone.FIXED, accent)
+        com.tileshell.core.data.settings.GlassColor.FROST -> com.tileshell.core.design.GlassLook(com.tileshell.core.design.GlassTone.FROST)
     }
 
     // Accent id for everything drawn over Start (hubs, sheets, cards): the wallpaper's colour when tiles take it from
@@ -1273,7 +1283,8 @@ fun StartScreen(
         com.tileshell.core.design.LocalTileGlass provides (settings.glass || tiledWallpaper),
         com.tileshell.core.design.LocalTileTransparency provides settings.transparency,
         com.tileshell.core.design.LocalTileTintStrength provides settings.tintStrength,
-        com.tileshell.core.design.LocalGlassFrost provides settings.glassFrost.also { com.tileshell.core.design.TileTint.frosted = it },
+        com.tileshell.core.design.LocalGlassLook provides glassLook.also { com.tileshell.core.design.TileTint.look = it },
+        com.tileshell.core.design.LocalFrostPhoto provides frostPhoto,
         com.tileshell.core.design.LocalGlassIcons provides settings.glassIconsEffective,
         com.tileshell.core.design.LocalMonochromeIconPlate provides (
             if (settings.themedIcons) settings.monochromeIconTint.resolve(wallpaperAccent ?: accent, dark) else null
@@ -5658,6 +5669,7 @@ internal fun TileView(
     // "tinted" tile style: the fill is a wash of this tile's own colour and the face text a light / deep shade of it.
     val tinted = com.tileshell.core.design.LocalTileTinted.current && !glass && !tiledWallpaper && !borderless
     val tintStrength = com.tileshell.core.design.LocalTileTintStrength.current
+    val frostPhoto = com.tileshell.core.design.LocalFrostPhoto.current
     val tintFill = if (tinted) com.tileshell.core.design.TileTint.fill(accent, darkTheme, tintStrength) else null
     val tintFace = if (tinted) com.tileshell.core.design.TileTint.face(accent, darkTheme, tintStrength) else null
     // A widget stack owns its own tap/long-press (tap = launch current member,
@@ -5761,6 +5773,21 @@ internal fun TileView(
                     // .raisedCardFill), with the drop shadow above providing
                     // the actual sense of elevation this time.
                     borderless -> Modifier.background(Glass.raisedCardFill(darkTheme, transparency))
+                    // Frost: this tile's own window of the softened wallpaper under the veil, so the glass looks frosted.
+                    tintFill != null && frostPhoto != null -> Modifier
+                        .photoWindow(
+                            image = frostPhoto,
+                            fullWidth = fullWidth,
+                            fullHeight = fullHeight,
+                            darkBase = colorTokens(darkTheme).bg,
+                            origin = wallpaperOrigin,
+                            alignX = wallpaperAlignX,
+                            alignY = wallpaperAlignY,
+                            zoom = wallpaperZoom,
+                            pageFraction = LocalWallpaperPageFraction.current,
+                        )
+                        .background(com.tileshell.core.design.TileTint.glassFill(accent, darkTheme, tintStrength))
+                        .background(com.tileshell.core.design.TileTint.sheen(darkTheme))
                     tintFill != null -> Modifier
                         .background(com.tileshell.core.design.TileTint.glassFill(accent, darkTheme, tintStrength))
                         .background(com.tileshell.core.design.TileTint.sheen(darkTheme))
@@ -10222,8 +10249,8 @@ private fun PersonalizeSheetLayer(
         onTintedTilesChange = viewModel::setTintedTiles,
         tintStrength = settings.tintStrength,
         onTintStrengthChange = viewModel::setTintStrength,
-        glassFrost = settings.glassFrost,
-        onGlassFrostChange = viewModel::setGlassFrost,
+        glassColor = settings.glassColor,
+        onGlassColorChange = viewModel::setGlassColor,
         tileOutline = settings.tileOutline,
         onTileOutlineChange = viewModel::setTileOutline,
         feedEnabled = settings.feedEnabled,

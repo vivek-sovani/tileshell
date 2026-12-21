@@ -219,8 +219,8 @@ fun PersonalizeSheet(
     onTintedTilesChange: (Boolean) -> Unit = {},
     tintStrength: Float = 0.5f,
     onTintStrengthChange: (Float) -> Unit = {},
-    glassFrost: Boolean = false,
-    onGlassFrostChange: (Boolean) -> Unit = {},
+    glassColor: com.tileshell.core.data.settings.GlassColor = com.tileshell.core.data.settings.GlassColor.TILE,
+    onGlassColorChange: (com.tileshell.core.data.settings.GlassColor) -> Unit = {},
     tileOutline: Boolean,
     onTileOutlineChange: (Boolean) -> Unit,
     feedEnabled: Boolean,
@@ -953,10 +953,29 @@ fun PersonalizeSheet(
                                 var strengthDraft by remember(tintStrength) { mutableFloatStateOf(tintStrength) }
                                 Spacer(Modifier.height(14.dp))
                                 Text("glass colour", color = tokens.fgDim, fontSize = 13.sp)
-                                Row(modifier = Modifier.fillMaxWidth()) {
-                                    SegCell("tile colour", selected = !glassFrost, accent = accent, fg = tokens.fg) { onGlassFrostChange(false) }
-                                    SegCell("frosted white", selected = glassFrost, accent = accent, fg = tokens.fg) { onGlassFrostChange(true) }
+                                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                                androidx.compose.foundation.layout.FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                                    listOf(
+                                        com.tileshell.core.data.settings.GlassColor.TILE to "tile colour",
+                                        com.tileshell.core.data.settings.GlassColor.SMOKE to "smoke",
+                                        com.tileshell.core.data.settings.GlassColor.WALLPAPER to "wallpaper",
+                                        com.tileshell.core.data.settings.GlassColor.ACCENT to "accent",
+                                        com.tileshell.core.data.settings.GlassColor.FROST to "frost",
+                                    ).forEach { (c, label) ->
+                                        SegCell(label, selected = glassColor == c, accent = accent, fg = tokens.fg, equalWidth = false) { onGlassColorChange(c) }
+                                    }
                                 }
+                                Text(
+                                    when (glassColor) {
+                                        com.tileshell.core.data.settings.GlassColor.TILE -> "each tile is a wash of its own colour"
+                                        com.tileshell.core.data.settings.GlassColor.SMOKE -> "a smoky grey veil on every tile, light text — reads on any wallpaper"
+                                        com.tileshell.core.data.settings.GlassColor.WALLPAPER -> "every tile takes the wallpaper's main colour, so tiles blend in"
+                                        com.tileshell.core.data.settings.GlassColor.ACCENT -> "every tile is a wash of your accent colour"
+                                        com.tileshell.core.data.settings.GlassColor.FROST -> "the wallpaper behind each tile is softened, with a light veil (photo wallpapers)"
+                                    },
+                                    color = tokens.fgDim,
+                                    fontSize = 13.sp,
+                                )
                                 Spacer(Modifier.height(10.dp))
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text("tint strength", color = tokens.fgDim, fontSize = 13.sp)

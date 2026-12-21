@@ -502,4 +502,13 @@ class LiveRefreshRateResolveMsTest {
         assertTrue(LauncherSettings(tintedTiles = true).glassIconsEffective)
         assertFalse(LauncherSettings(tintedTiles = true, iconsMatchTiles = false).glassIconsEffective)
     }
+
+    @Test
+    fun `glassColor round-trips and a bad value keeps tile colour`() {
+        assertEquals(GlassColor.TILE, SettingsCodec.decode("").glassColor)
+        for (c in GlassColor.entries) {
+            assertEquals(c, SettingsCodec.decode(SettingsCodec.encode(LauncherSettings(glassColor = c))).glassColor)
+        }
+        assertEquals(GlassColor.TILE, SettingsCodec.decode("glassColor=nonsense\n").glassColor)
+    }
 }

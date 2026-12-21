@@ -84,8 +84,8 @@ class SettingsRepository(private val store: DataStore<LauncherSettings>) {
         }
     }
 
-    suspend fun setGlassFrost(enabled: Boolean) {
-        store.updateData { it.copy(glassFrost = enabled) }
+    suspend fun setGlassColor(color: GlassColor) {
+        store.updateData { it.copy(glassColor = color) }
     }
 
     /** Set how strong the "tinted" wash is; clamped to 0..1. */

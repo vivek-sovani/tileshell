@@ -1736,8 +1736,8 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) { settingsRepository.setGlass(glass) }
     }
 
-    fun setGlassFrost(enabled: Boolean) {
-        queueSettingWrite("glassFrost") { settingsRepository.setGlassFrost(enabled) }
+    fun setGlassColor(color: com.tileshell.core.data.settings.GlassColor) {
+        queueSettingWrite("glassColor") { settingsRepository.setGlassColor(color) }
     }
 
     fun setTintStrength(strength: Float) {
