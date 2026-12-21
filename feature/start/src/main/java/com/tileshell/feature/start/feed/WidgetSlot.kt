@@ -1104,7 +1104,7 @@ private fun WidgetHostedView(
     modifier: Modifier = Modifier,
 ) {
     // User-reported: "borders are square [while] as glance card borders are
-    // curved" — the caller's own Modifier.clip(RoundedCornerShape(20.dp))
+    // curved" — the caller's own Modifier.clip(RoundedCornerShape(com.tileshell.core.design.LocalGlanceCorner.current))
     // (below, at both call sites) reliably rounds a Compose-drawn card's own
     // background, but did not round a real hosted AppWidgetHostView's native
     // content when only set once, from here, right after creation (confirmed
@@ -1114,7 +1114,7 @@ private fun WidgetHostedView(
     // content is (re)applied — the same pattern real launchers use (AOSP
     // Launcher3 re-asserts its widget corner clip inside `updateAppWidget`,
     // not just once at construction) — which is what actually makes it stick.
-    val cornerRadiusPx = with(LocalDensity.current) { 20.dp.toPx() }
+    val cornerRadiusPx = with(LocalDensity.current) { com.tileshell.core.design.LocalGlanceCorner.current.toPx() }
     // Tinted glass / glass icons: a real widget's own pixels can't be restyled, so
     // it gets the glass edge (the same gradient hairline the glass cards have) over
     // its rounded outline.
@@ -1173,9 +1173,9 @@ private fun BoxScope.MergeTargetHighlight(accent: Color) {
     Box(
         modifier = Modifier
             .matchParentSize()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(com.tileshell.core.design.LocalGlanceCorner.current))
             .background(accent.copy(alpha = 0.18f))
-            .border(2.dp, accent, RoundedCornerShape(20.dp)),
+            .border(2.dp, accent, RoundedCornerShape(com.tileshell.core.design.LocalGlanceCorner.current)),
     )
 }
 
@@ -1235,7 +1235,7 @@ private fun BoxScope.WidgetEditOverlay(
     Box(
         modifier = Modifier
             .matchParentSize()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(com.tileshell.core.design.LocalGlanceCorner.current))
             .background(Color.Black.copy(alpha = 0.35f))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -1416,7 +1416,7 @@ private fun WidgetView(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(committedHeightDp.dp)
-                    .clip(RoundedCornerShape(20.dp)),
+                    .clip(RoundedCornerShape(com.tileshell.core.design.LocalGlanceCorner.current)),
             )
 
             if (isMergeTarget) MergeTargetHighlight(accent)
@@ -1840,7 +1840,7 @@ private fun WidgetStackMemberView(
         modifier = Modifier
             .fillMaxWidth()
             .height(heightDp.dp)
-            .clip(RoundedCornerShape(20.dp)),
+            .clip(RoundedCornerShape(com.tileshell.core.design.LocalGlanceCorner.current)),
     )
 }
 
@@ -1926,7 +1926,7 @@ private fun WidgetPicker(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
                 .heightIn(max = 540.dp)
-                .clip(RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(com.tileshell.core.design.LocalGlanceCorner.current))
                 .background(tokens.bg)
                 .padding(16.dp),
         ) {

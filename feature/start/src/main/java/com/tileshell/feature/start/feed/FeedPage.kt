@@ -811,9 +811,9 @@ private fun GCard(
             .fillMaxWidth()
             .then(
                 if (tinted) {
-                    Modifier.tintedGlassSurface(com.tileshell.core.design.LocalAccent.current, RoundedCornerShape(20.dp))
+                    Modifier.tintedGlassSurface(com.tileshell.core.design.LocalAccent.current, RoundedCornerShape(com.tileshell.core.design.LocalGlanceCorner.current))
                 } else {
-                    Modifier.clip(RoundedCornerShape(20.dp)).background(tokens.sheet)
+                    Modifier.clip(RoundedCornerShape(com.tileshell.core.design.LocalGlanceCorner.current)).background(tokens.sheet)
                 },
             )
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
@@ -852,8 +852,8 @@ internal fun AccentCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .then(if (tinted) Modifier.tintedGlassSurface(accent, RoundedCornerShape(20.dp)) else Modifier.clip(RoundedCornerShape(20.dp)))
-            .then(if (glass) Modifier.border(1.dp, tokens.glassLine, RoundedCornerShape(20.dp)) else Modifier)
+            .then(if (tinted) Modifier.tintedGlassSurface(accent, RoundedCornerShape(com.tileshell.core.design.LocalGlanceCorner.current)) else Modifier.clip(RoundedCornerShape(com.tileshell.core.design.LocalGlanceCorner.current)))
+            .then(if (glass) Modifier.border(1.dp, tokens.glassLine, RoundedCornerShape(com.tileshell.core.design.LocalGlanceCorner.current)) else Modifier)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .then(
                 when {
@@ -1127,9 +1127,9 @@ private fun ArticleCard(
             .fillMaxWidth()
             .then(
                 if (com.tileshell.core.design.LocalTileTinted.current) {
-                    Modifier.tintedGlassSurface(accent, RoundedCornerShape(20.dp))
+                    Modifier.tintedGlassSurface(accent, RoundedCornerShape(com.tileshell.core.design.LocalGlanceCorner.current))
                 } else {
-                    Modifier.clip(RoundedCornerShape(20.dp)).background(tokens.sheet)
+                    Modifier.clip(RoundedCornerShape(com.tileshell.core.design.LocalGlanceCorner.current)).background(tokens.sheet)
                 },
             )
             .clickable(onClick = onClick),

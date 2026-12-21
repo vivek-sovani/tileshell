@@ -12006,3 +12006,6 @@ A tinted glass tile already has a gradient edge, so the glass icon on it (tile i
 
 ## Glance cards follow the transparent glass tile style
 Besides tinted glass and widget cards, the weather / agenda / now-playing cards take the transparent glass (and wallpaper-behind-tiles) look: Start's see-through accent-tinted fill and hairline, with the page's own text colour (`LocalTileGlass`, `LocalTileTransparency`). Corner radius still fixed at 20dp on the glance page.
+
+## Glance cards follow the tile corner radius
+The weather / agenda / now-playing cards, news cards, search pill, hosted widgets and their edit overlays use the tile corner radius (`LocalGlanceCorner`; 20dp for the widget cards style, which has its own fixed radius). At the default radius of 0 the glance page is square like Start.

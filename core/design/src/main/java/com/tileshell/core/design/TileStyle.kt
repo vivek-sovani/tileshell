@@ -27,6 +27,9 @@ val LocalTileGradient = staticCompositionLocalOf { false }
 /** True while the "tinted" tile style is on: tiles are a wash of their colour with light or deep text of it. */
 val LocalTileTinted = staticCompositionLocalOf { false }
 
+/** Corner radius of the cards on the glance page: the tile corner radius, or 20dp for the widget cards style. */
+val LocalGlanceCorner = staticCompositionLocalOf { 20.dp }
+
 /** The transparent glass (or wallpaper-behind-tiles) tile style is on; cards on the glance page take a see-through fill. */
 val LocalTileGlass = staticCompositionLocalOf { false }
 val LocalTileTransparency = staticCompositionLocalOf { 0.5f }
