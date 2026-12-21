@@ -135,7 +135,8 @@ object TileTint {
 
     /** The edge: bright at the top where light lands, the tile's own colour at the bottom. */
     fun edge(accent: Color, dark: Boolean): androidx.compose.ui.graphics.Brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-        0f to Color.White.copy(alpha = if (dark) 0.42f else 0.90f),
+        // The other glass colours have no tile colour at the bottom to balance a bright rim, so theirs is much fainter.
+        0f to Color.White.copy(alpha = if (look.tone == GlassTone.TILE) (if (dark) 0.42f else 0.90f) else (if (dark) 0.16f else 0.35f)),
         1f to base(accent).copy(alpha = if (dark) 0.35f else 0.60f),
     )
 
