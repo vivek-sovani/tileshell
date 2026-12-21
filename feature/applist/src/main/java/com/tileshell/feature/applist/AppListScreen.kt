@@ -1053,20 +1053,20 @@ private fun AppRow(
                     // tile to badge, so it gets one here instead (mirrors the Start
                     // tile's NotificationBadge).
                     val tokens = LocalColorTokens.current
+                    val look = com.tileshell.core.design.countBadgeLook(tokens.bg, tokens.fg, 2.dp)
                     // Windows Phone badge, in both list styles: an outlined circle straddling the icon's
-                    // top-right corner, number in the foreground colour.
+                    // top-right corner, number in the foreground colour (tinted glass with the tinted tile style).
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .offset(x = 9.dp, y = (-9).dp)
                             .size(22.dp)
-                            .background(tokens.bg, CircleShape)
-                            .border(2.dp, tokens.fg, CircleShape),
+                            .then(look.surface),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             text = if (badgeCount > 9) "9+" else badgeCount.toString(),
-                            color = tokens.fg,
+                            color = look.fg,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                         )

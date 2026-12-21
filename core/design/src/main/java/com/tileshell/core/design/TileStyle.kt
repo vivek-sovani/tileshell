@@ -177,6 +177,8 @@ fun GlassPlate(
 ) {
     val dark = LocalColorTokens.current.bg.luminance() < 0.5f
     val strength = LocalTileTintStrength.current
+    // With the monochrome icon style the plate takes the chosen mono tint (accent or neutral), not the icon's own colour.
+    val color = LocalMonochromeIconPlate.current ?: color
     androidx.compose.foundation.layout.Box(
         modifier = modifier
             .size(size)
@@ -229,4 +231,25 @@ fun Modifier.tintedGlassSurface(accent: Color, shape: androidx.compose.ui.graphi
 fun tintedGlassFace(accent: Color): Color {
     val dark = LocalColorTokens.current.bg.luminance() < 0.5f
     return TileTint.face(accent, dark, LocalTileTintStrength.current)
+}
+
+
+/**
+ * A notification count badge's surface and text colour. With the tinted tile style it is a small tinted glass disc (wash of
+ * the accent, sheen, gradient edge, number in the glass face colour); otherwise the dark / light ring badge ([solidBg] and
+ * [solidFg] filled and outlined with [ringWidth]).
+ */
+class CountBadgeLook(val surface: Modifier, val fg: Color)
+
+@Composable
+fun countBadgeLook(solidBg: Color, solidFg: Color, ringWidth: androidx.compose.ui.unit.Dp): CountBadgeLook {
+    if (!LocalTileTinted.current) {
+        return CountBadgeLook(
+            Modifier.background(solidBg, androidx.compose.foundation.shape.CircleShape)
+                .border(ringWidth, solidFg, androidx.compose.foundation.shape.CircleShape),
+            solidFg,
+        )
+    }
+    val accent = LocalAccent.current
+    return CountBadgeLook(Modifier.tintedGlassSurface(accent, androidx.compose.foundation.shape.CircleShape), tintedGlassFace(accent))
 }

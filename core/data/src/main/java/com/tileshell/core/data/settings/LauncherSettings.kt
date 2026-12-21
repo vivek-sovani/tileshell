@@ -803,9 +803,9 @@ object SettingsCodec {
 /** How app icons are drawn: as they are, as tinted glass, or as flat monochrome glyphs. Stored as [LauncherSettings.glassIcons] / [LauncherSettings.themedIcons]. */
 enum class IconStyle { MATCH_TILES, SOLID, TINTED_GLASS, MONOCHROME }
 
-/** Whether app icons are drawn as tinted glass: the tile style when matching, else the icon style choice. */
+/** Whether app icons are drawn as tinted glass: the tile style when matching (or for monochrome icons, which also follow it), else the icon style choice. */
 val LauncherSettings.glassIconsEffective: Boolean
-    get() = if (iconsMatchTiles) tintedTiles else glassIcons
+    get() = if (iconsMatchTiles || themedIcons) tintedTiles else glassIcons
 
 val LauncherSettings.iconStyle: IconStyle
     get() = when {

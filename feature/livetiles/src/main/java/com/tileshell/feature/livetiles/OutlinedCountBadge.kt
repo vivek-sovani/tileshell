@@ -31,18 +31,18 @@ internal fun OutlinedCountBadge(
     modifier: Modifier = Modifier,
     diameter: Dp = 18.dp,
 ) {
+    val look = com.tileshell.core.design.countBadgeLook(fill, ring, 1.5.dp)
     Box(
         modifier = modifier
             .defaultMinSize(minWidth = diameter, minHeight = diameter)
             .height(diameter)
-            .background(fill, CircleShape)
-            .border(1.5.dp, ring, CircleShape)
+            .then(look.surface)
             .padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = if (count > 99) "99+" else count.toString(),
-            color = ring,
+            color = look.fg,
             fontSize = 10.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,

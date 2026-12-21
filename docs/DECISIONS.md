@@ -11997,3 +11997,6 @@ The three built-in cards already took the tinted glass look; the now-playing car
 
 ## Icon style "match tiles" (default)
 `LauncherSettings.iconsMatchTiles` (default on, in backups): app icons follow the tile style, so tinted glass tiles give tinted glass icons and every other tile style keeps solid icons (`glassIconsEffective`). Solid, tinted glass and monochrome stay as explicit overrides (choosing one turns matching off). A settings file from before the option that had glass or monochrome icons on keeps that choice; otherwise it matches. The icon style row now wraps with equal gaps (four options).
+
+## Monochrome icons and count badges follow the tile style
+With the tinted glass tile style, monochrome icons are drawn as the same glass plate as the glass icons, with the glyph and wash in the chosen mono tint (accent or neutral) instead of the icon's own colour (`glassIconsEffective` is true for monochrome too, `GlassPlate` takes `LocalMonochromeIconPlate`). Notification count badges (Start tiles, folder cells, icon cells, hub app icons, app list) are a small tinted glass disc with the number in the glass face colour (`countBadgeLook`); other tile styles keep the dark / light ring badge.

@@ -6530,19 +6530,19 @@ internal fun NotificationBadge(
     val diameter = sizeOverride ?: if (small) 18.dp else 22.dp
     val inset = sizeOverride?.let { it * 0.25f } ?: if (small) 5.dp else 8.dp
     val fontSize = sizeOverride?.let { (it.value * 0.5f).sp } ?: if (small) 11.sp else 13.sp
+    val look = com.tileshell.core.design.countBadgeLook(bg, fg, if (small) 1.5.dp else 2.dp)
     Box(
         modifier = modifier
             .then(if (cornerInset) Modifier.padding(top = inset, end = inset) else Modifier)
             .defaultMinSize(minWidth = diameter, minHeight = diameter)
             .height(diameter)
-            .background(bg, CircleShape)
-            .border(if (small) 1.5.dp else 2.dp, fg, CircleShape)
+            .then(look.surface)
             .padding(horizontal = 5.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = if (count > 99) "99+" else count.toString(),
-            color = fg,
+            color = look.fg,
             fontSize = fontSize,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
@@ -6559,18 +6559,18 @@ internal fun NotificationBadge(
 internal fun FolderChildBadge(count: Int, dark: Boolean, modifier: Modifier = Modifier) {
     val bg = if (dark) Color(0xFF111111) else Color.White
     val fg = if (dark) Color.White else Color(0xFF111111)
+    val look = com.tileshell.core.design.countBadgeLook(bg, fg, 1.dp)
     Box(
         modifier = modifier
             .padding(top = 1.dp, end = 1.dp)
             .defaultMinSize(minWidth = 12.dp, minHeight = 12.dp)
-            .background(bg, CircleShape)
-            .border(1.dp, fg, CircleShape)
+            .then(look.surface)
             .padding(horizontal = 2.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = if (count > 9) "9+" else count.toString(),
-            color = fg,
+            color = look.fg,
             fontSize = 8.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
