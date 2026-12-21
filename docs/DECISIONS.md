@@ -11985,3 +11985,6 @@ Tinted glass also covers the app icon in a live tile face's corner (`AppIconCorn
 
 ## Tinted glass icons on tiles-mode Start tiles; icon style spacing
 In tiles mode a tile with a real app behind it showed its category monoline glyph, so the glass style only changed corner icons. With tinted glass on, such tiles (`StaticTileGlyph`) show the app's own icon as a glass plate in the icon's colour instead; blank-package tiles (hubs, live tiles) keep their glyph. The icon style row in Personalize got proper spacing between its label, the three choices and the descriptions. Not seen on screen.
+
+## Tinted glass in quick search and folders
+Quick search's app rows and service pills draw glass icons when the style is on (`QuickSearchOverlay`). A closed folder's mini-grid in tiles mode now uses the child's real app icon as glass for any child with a real package (before, only children without a category glyph did). Expanded folder children are ordinary app tiles, so they follow the Start tile paths (`StaticTileGlyph`, `IconCellView`). Contacts and web favicons are not app icons and are unchanged. Not seen on screen.

@@ -8739,7 +8739,8 @@ private fun FolderChildIcon(
     val pkg = child?.packageName.orEmpty()
     val act = child?.activityName.orEmpty()
     val appIcon = rememberTileAppIcon(pkg, act)
-    val useAppIcon = child != null && if (homeStyle == HomeStyle.ICONS) {
+    val glassIcons = com.tileshell.core.design.LocalGlassIcons.current
+    val useAppIcon = child != null && if (homeStyle == HomeStyle.ICONS || glassIcons) {
         child.packageName.isNotBlank()
     } else {
         !TileIcons.hasIcon(child.iconKey) || (child.iconKey == "store" && child.packageName.isNotBlank())

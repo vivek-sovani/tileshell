@@ -402,6 +402,11 @@ private fun AppResultRow(app: AppEntry, tokens: ColorTokens, onTap: () -> Unit) 
         val hubKey = HubEntries.iconKeyOf(app)
         val hubColor = HubEntries.colorIdOf(app)
         val icon = if (hubKey != null) null else rememberAppIconBitmap(app.packageName)
+        val glassIcon = if (hubKey == null && com.tileshell.core.design.LocalGlassIcons.current) {
+            rememberMaskableIcon(app.packageName, app.activityName, 96)
+        } else {
+            null
+        }
         if (hubKey != null && hubColor != null) {
             HubPlate(
                 glyphKey = hubKey,
@@ -410,6 +415,13 @@ private fun AppResultRow(app: AppEntry, tokens: ColorTokens, onTap: () -> Unit) 
                 square = false,
                 homeStyle = HomeStyle.TILES,
                 shape = IconShape.ROUNDED,
+            )
+        } else if (glassIcon != null) {
+            com.tileshell.core.design.GlassIconPlate(
+                glyph = glassIcon.monochromeBitmap,
+                color = glassIcon.glassColor ?: tokens.fg,
+                shape = RoundedCornerShape(percent = 30),
+                size = 32.dp,
             )
         } else if (icon != null) {
             Image(
@@ -562,6 +574,11 @@ private fun ServicePill(
             .padding(vertical = 8.dp, horizontal = 4.dp),
     ) {
         val appIcon = packageName?.let { rememberAppIconBitmap(it, sizePx = 96) }
+        val glassPill = if (packageName != null && com.tileshell.core.design.LocalGlassIcons.current) {
+            rememberMaskableIcon(packageName, "", 96)
+        } else {
+            null
+        }
         val favicon = if (appIcon == null) rememberRemoteImage(faviconUrl(domain)) else null
         val icon = appIcon ?: favicon
         // Real app icons are already opaque, full-bleed art — no backdrop needed.
@@ -579,7 +596,14 @@ private fun ServicePill(
                 .background(backdrop),
             contentAlignment = Alignment.Center,
         ) {
-            if (icon != null) {
+            if (glassPill != null) {
+                com.tileshell.core.design.GlassIconPlate(
+                    glyph = glassPill.monochromeBitmap,
+                    color = glassPill.glassColor ?: accent,
+                    shape = CircleShape,
+                    size = 40.dp,
+                )
+            } else if (icon != null) {
                 Image(
                     bitmap = icon,
                     contentDescription = null,
