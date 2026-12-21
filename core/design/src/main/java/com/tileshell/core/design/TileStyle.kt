@@ -97,7 +97,13 @@ object TileTint {
 
     /** [fill] made see-through, the fill of a tinted tile. */
     fun glassFill(accent: Color, dark: Boolean, strength: Float = 0.5f): Color =
-        fill(accent, dark, strength).copy(alpha = glassAlpha(dark))
+        fill(accent, dark, strength).copy(alpha = if (frosted) frostAlpha(dark, strength) else glassAlpha(dark))
+
+    /** Frosted white is a see-through veil (the wallpaper shows through it), not a milky solid: more of it at higher strength. */
+    fun frostAlpha(dark: Boolean, strength: Float): Float {
+        val s = strength.coerceIn(0f, 1f)
+        return if (dark) 0.20f + 0.30f * s else 0.28f + 0.34f * s
+    }
 
     /** A soft light sheen over the top of a tinted tile, fading out by the middle. */
     fun sheen(dark: Boolean): androidx.compose.ui.graphics.Brush = androidx.compose.ui.graphics.Brush.verticalGradient(
