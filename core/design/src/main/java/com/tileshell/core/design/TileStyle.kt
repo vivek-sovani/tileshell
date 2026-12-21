@@ -27,6 +27,10 @@ val LocalTileGradient = staticCompositionLocalOf { false }
 /** True while the "tinted" tile style is on: tiles are a wash of their colour with light or deep text of it. */
 val LocalTileTinted = staticCompositionLocalOf { false }
 
+/** The transparent glass (or wallpaper-behind-tiles) tile style is on; cards on the glance page take a see-through fill. */
+val LocalTileGlass = staticCompositionLocalOf { false }
+val LocalTileTransparency = staticCompositionLocalOf { 0.5f }
+
 /** True while "tinted glass icons" is on: app icons are a glass wash of their own colour with a tinted glyph. */
 val LocalGlassIcons = staticCompositionLocalOf { false }
 

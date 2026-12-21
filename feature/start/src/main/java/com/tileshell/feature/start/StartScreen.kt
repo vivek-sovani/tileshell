@@ -1269,6 +1269,8 @@ fun StartScreen(
         LocalTileCornerRadius provides settings.cornerRadius,
         LocalTileGradient provides (settings.tileFill == TileFill.GRADIENT),
         com.tileshell.core.design.LocalTileTinted provides settings.tintedTiles,
+        com.tileshell.core.design.LocalTileGlass provides (settings.glass || tiledWallpaper),
+        com.tileshell.core.design.LocalTileTransparency provides settings.transparency,
         com.tileshell.core.design.LocalTileTintStrength provides settings.tintStrength,
         com.tileshell.core.design.LocalGlassIcons provides settings.glassIconsEffective,
         com.tileshell.core.design.LocalMonochromeIconPlate provides (

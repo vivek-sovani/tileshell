@@ -12003,3 +12003,6 @@ With the tinted glass tile style, monochrome icons are drawn as the same glass p
 
 ## Glass icons on tiles have no edge of their own
 A tinted glass tile already has a gradient edge, so the glass icon on it (tile icon, tile corner icon, folder mini-grid cell) is only the wash, sheen and glyph (`GlassPlate(edge = false)`). Icons on a bare background (app list, quick search, Start icon cells in the icons home style) keep their edge so they still read as glass.
+
+## Glance cards follow the transparent glass tile style
+Besides tinted glass and widget cards, the weather / agenda / now-playing cards take the transparent glass (and wallpaper-behind-tiles) look: Start's see-through accent-tinted fill and hairline, with the page's own text colour (`LocalTileGlass`, `LocalTileTransparency`). Corner radius still fixed at 20dp on the glance page.

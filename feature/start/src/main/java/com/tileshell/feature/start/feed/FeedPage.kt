@@ -10,6 +10,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -844,14 +845,20 @@ internal fun AccentCard(
     content: @Composable () -> Unit,
 ) {
     val tinted = com.tileshell.core.design.LocalTileTinted.current && !borderless
+    // Transparent glass / wallpaper-behind-tiles: the same see-through, accent-tinted fill and hairline Start's tiles have.
+    val glass = com.tileshell.core.design.LocalTileGlass.current && !borderless && !tinted
+    val tokens = LocalColorTokens.current
+    val glassFill = Glass.fill(tokens.bg.luminance() < 0.5f, com.tileshell.core.design.LocalTileTransparency.current, accent)
     Box(
         modifier = modifier
             .fillMaxWidth()
             .then(if (tinted) Modifier.tintedGlassSurface(accent, RoundedCornerShape(20.dp)) else Modifier.clip(RoundedCornerShape(20.dp)))
+            .then(if (glass) Modifier.border(1.dp, tokens.glassLine, RoundedCornerShape(20.dp)) else Modifier)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .then(
                 when {
                     tinted -> Modifier
+                    glass -> Modifier.background(glassFill)
                     borderless -> Modifier.background(Glass.raisedCardFill(dark, transparency))
                     // Follows the personalize "gradient fill" setting, same as
                     // Start tiles and Quick Panel tiles, so all three surfaces

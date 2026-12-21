@@ -530,6 +530,9 @@ private fun glanceOnAccent(borderless: Boolean, feedFg: Color, accent: Color): C
         feedFg
     } else if (com.tileshell.core.design.LocalTileTinted.current) {
         com.tileshell.core.design.tintedGlassFace(accent)
+    } else if (com.tileshell.core.design.LocalTileGlass.current) {
+        // See-through fill: the page's own foreground reads against it.
+        feedFg
     } else {
         Glass.faceTextColor(useDarkText = isLightBackground(accent))
     }
