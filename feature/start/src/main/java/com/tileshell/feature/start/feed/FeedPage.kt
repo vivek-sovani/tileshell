@@ -80,6 +80,7 @@ import com.tileshell.core.design.WallpaperLayer
 import com.tileshell.core.design.wallpaperBackground
 import com.tileshell.core.design.Wallpapers
 import com.tileshell.core.design.tileGradientBrush
+import com.tileshell.core.design.tintedGlassSurface
 import com.tileshell.feature.personalize.FeedSourceItem
 import com.tileshell.feature.personalize.RegionChipGrid
 import com.tileshell.feature.personalize.RegionOption
@@ -671,8 +672,13 @@ private fun SearchPill(
         modifier = Modifier
             .fillMaxWidth()
             .height(50.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(tokens.sheet)
+            .then(
+                if (com.tileshell.core.design.LocalTileTinted.current) {
+                    Modifier.tintedGlassSurface(com.tileshell.core.design.LocalAccent.current, RoundedCornerShape(14.dp))
+                } else {
+                    Modifier.clip(RoundedCornerShape(14.dp)).background(tokens.sheet)
+                },
+            )
             .clickable(onClick = onOpenQuickSearch)
             .padding(start = 16.dp, end = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -798,12 +804,18 @@ private fun GCard(
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
+    val tinted = com.tileshell.core.design.LocalTileTinted.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .background(tokens.sheet),
+            .then(
+                if (tinted) {
+                    Modifier.tintedGlassSurface(com.tileshell.core.design.LocalAccent.current, RoundedCornerShape(20.dp))
+                } else {
+                    Modifier.clip(RoundedCornerShape(20.dp)).background(tokens.sheet)
+                },
+            )
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
     ) { content() }
 }
 
@@ -831,13 +843,15 @@ internal fun AccentCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    val tinted = com.tileshell.core.design.LocalTileTinted.current && !borderless
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .then(if (tinted) Modifier.tintedGlassSurface(accent, RoundedCornerShape(20.dp)) else Modifier.clip(RoundedCornerShape(20.dp)))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .then(
                 when {
+                    tinted -> Modifier
                     borderless -> Modifier.background(Glass.raisedCardFill(dark, transparency))
                     // Follows the personalize "gradient fill" setting, same as
                     // Start tiles and Quick Panel tiles, so all three surfaces
@@ -868,7 +882,7 @@ internal fun WeatherCard(
     // itself is dark); a borderless caller overrides both to the feed page's
     // own text colour instead, since the card no longer has an accent fill of
     // its own to read contrast against.
-    onAccent: Color = Glass.faceTextColor(useDarkText = isLightBackground(accent)),
+    onAccent: Color = if (com.tileshell.core.design.LocalTileTinted.current && !borderless) com.tileshell.core.design.tintedGlassFace(accent) else Glass.faceTextColor(useDarkText = isLightBackground(accent)),
     onAccentDim: Color = onAccent.copy(alpha = 0.78f),
 ) {
     AccentCard(
@@ -958,7 +972,7 @@ internal fun AgendaCard(
     borderless: Boolean = false,
     transparency: Float = 0f,
     dark: Boolean = true,
-    onAccent: Color = Glass.faceTextColor(useDarkText = isLightBackground(accent)),
+    onAccent: Color = if (com.tileshell.core.design.LocalTileTinted.current && !borderless) com.tileshell.core.design.tintedGlassFace(accent) else Glass.faceTextColor(useDarkText = isLightBackground(accent)),
     onAccentDim: Color = onAccent.copy(alpha = 0.78f),
 ) {
     AccentCard(
@@ -1026,7 +1040,7 @@ internal fun NowPlayingCard(
     borderless: Boolean = false,
     transparency: Float = 0f,
     dark: Boolean = true,
-    onAccent: Color = Glass.faceTextColor(useDarkText = isLightBackground(accent)),
+    onAccent: Color = if (com.tileshell.core.design.LocalTileTinted.current && !borderless) com.tileshell.core.design.tintedGlassFace(accent) else Glass.faceTextColor(useDarkText = isLightBackground(accent)),
     onAccentDim: Color = onAccent.copy(alpha = 0.78f),
 ) {
     AccentCard(
@@ -1099,8 +1113,13 @@ private fun ArticleCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(tokens.sheet)
+            .then(
+                if (com.tileshell.core.design.LocalTileTinted.current) {
+                    Modifier.tintedGlassSurface(accent, RoundedCornerShape(20.dp))
+                } else {
+                    Modifier.clip(RoundedCornerShape(20.dp)).background(tokens.sheet)
+                },
+            )
             .clickable(onClick = onClick),
     ) {
         Column {

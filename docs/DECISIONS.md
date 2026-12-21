@@ -11988,3 +11988,6 @@ In tiles mode a tile with a real app behind it showed its category monoline glyp
 
 ## Tinted glass in quick search and folders
 Quick search's app rows and service pills draw glass icons when the style is on (`QuickSearchOverlay`). A closed folder's mini-grid in tiles mode now uses the child's real app icon as glass for any child with a real package (before, only children without a category glyph did). Expanded folder children are ordinary app tiles, so they follow the Start tile paths (`StaticTileGlyph`, `IconCellView`). Contacts and web favicons are not app icons and are unchanged. Not seen on screen.
+
+## Tinted glass on the glance / news page
+With tile style "tinted glass" on, the feed page's cards follow it (`tintedGlassSurface`, `tintedGlassFace` in `:core:design`): the weather / agenda / now-playing cards (`AccentCard`, text colour from the glass wash), news article cards, the search pill and the generic `GCard`, each a wash of the feed accent with the tiles' sheen and gradient edge. "Widget cards" (borderless) still wins when it is the chosen style. The icon style row in Personalize lost its extra spacers and uses the group's own 8dp spacing like the rows above it. Not seen on screen.

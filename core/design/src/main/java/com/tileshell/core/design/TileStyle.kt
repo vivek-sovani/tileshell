@@ -210,3 +210,23 @@ fun GlassIconPlate(
         )
     }
 }
+
+
+/** A tinted glass surface (wash of [accent], sheen, gradient edge) for cards on the glance / news page; [shape] clips and outlines it. */
+@Composable
+fun Modifier.tintedGlassSurface(accent: Color, shape: androidx.compose.ui.graphics.Shape): Modifier {
+    val dark = LocalColorTokens.current.bg.luminance() < 0.5f
+    val strength = LocalTileTintStrength.current
+    return this
+        .clip(shape)
+        .background(TileTint.glassFill(accent, dark, strength))
+        .background(TileTint.sheen(dark))
+        .border(1.dp, TileTint.edge(accent, dark), shape)
+}
+
+/** Text colour on a [tintedGlassSurface] of [accent]. */
+@Composable
+fun tintedGlassFace(accent: Color): Color {
+    val dark = LocalColorTokens.current.bg.luminance() < 0.5f
+    return TileTint.face(accent, dark, LocalTileTintStrength.current)
+}

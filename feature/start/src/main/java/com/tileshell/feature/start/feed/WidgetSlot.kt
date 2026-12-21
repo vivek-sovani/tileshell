@@ -522,8 +522,15 @@ private fun halfContentWidthDp(info: AppWidgetProviderInfo, widthDp: Int, densit
  * its own to read contrast against, since it now shows the page background
  * translucently through [Glass.raisedCardFill] instead.
  */
+@Composable
 private fun glanceOnAccent(borderless: Boolean, feedFg: Color, accent: Color): Color =
-    if (borderless) feedFg else Glass.faceTextColor(useDarkText = isLightBackground(accent))
+    if (borderless) {
+        feedFg
+    } else if (com.tileshell.core.design.LocalTileTinted.current) {
+        com.tileshell.core.design.tintedGlassFace(accent)
+    } else {
+        Glass.faceTextColor(useDarkText = isLightBackground(accent))
+    }
 
 /** Dimmed companion to [glanceOnAccent] — the feed's own dim text colour when borderless, else the usual 78%-alpha convention. */
 private fun glanceOnAccentDim(borderless: Boolean, feedFgDim: Color, onAccent: Color): Color =
