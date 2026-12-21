@@ -34,4 +34,20 @@ class TileTintTest {
         val a = accents.first()
         assertTrue(TileTint.fill(a, false, 1f).luminance() < TileTint.fill(a, false, 0f).luminance())
     }
+
+    @Test
+    fun frostedGlassIgnoresTheAccentAndStillReads() {
+        TileTint.frosted = true
+        try {
+            for (dark in listOf(true, false)) {
+                assertTrue(TileTint.fill(accents[0], dark) == TileTint.fill(accents[4], dark))
+                for (s in listOf(0f, 0.5f, 1f)) {
+                    val c = TileTint.contrast(TileTint.face(accents[0], dark, s), TileTint.fill(accents[0], dark, s))
+                    assertTrue("dark=$dark strength=$s contrast $c", c >= TileTint.MIN_CONTRAST - 0.01f)
+                }
+            }
+        } finally {
+            TileTint.frosted = false
+        }
+    }
 }

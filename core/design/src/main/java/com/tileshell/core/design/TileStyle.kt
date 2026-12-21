@@ -40,8 +40,21 @@ val LocalGlassIcons = staticCompositionLocalOf { false }
 /** The "tinted" style's wash strength, 0..1 (personalize › tint strength). */
 val LocalTileTintStrength = staticCompositionLocalOf { 0.5f }
 
+/** True when tinted glass is frosted white (personalize › glass colour); provided so everything drawing glass redraws on a change. */
+val LocalGlassFrost = staticCompositionLocalOf { false }
+
 /** Colours of the "tinted" tile style, worked out from a tile's own accent. Pure, so it is unit-tested. */
 object TileTint {
+    /** The milky white glass uses in place of a tile's own colour. */
+    val FrostColor = Color(0xFFEEF2F8)
+
+    /**
+     * Frosted glass: every colour below is worked out from [FrostColor] instead of the accent passed in. Set from the
+     * settings together with [LocalGlassFrost] (which makes the glass redraw); false unless personalize › glass colour says so.
+     */
+    @Volatile var frosted: Boolean = false
+
+    private fun base(accent: Color): Color = if (frosted) FrostColor else accent
     private val DarkBase = Color(0xFF16161C)
     private val LightBase = Color(0xFFF4F2EE)
     const val MIN_CONTRAST = 4.5f
@@ -52,12 +65,14 @@ object TileTint {
      */
     fun fill(accent: Color, dark: Boolean, strength: Float = 0.5f): Color {
         val s = strength.coerceIn(0f, 1f)
-        return if (dark) lerp(DarkBase, accent, 0.14f + 0.36f * s) else lerp(LightBase, accent, 0.30f + 0.50f * s)
+        val a = base(accent)
+        return if (dark) lerp(DarkBase, a, 0.14f + 0.36f * s) else lerp(LightBase, a, 0.30f + 0.50f * s)
     }
 
     /** Text and glyph colour on [fill]: the accent, pushed light (dark theme) or deep (light) until it reads at 4.5:1. */
-    fun face(accent: Color, dark: Boolean, strength: Float = 0.5f): Color {
-        val bg = fill(accent, dark, strength)
+    fun face(accent0: Color, dark: Boolean, strength: Float = 0.5f): Color {
+        val accent = base(accent0)
+        val bg = fill(accent0, dark, strength)
         val first = if (dark) Color.White else Color.Black
         val second = if (dark) Color.Black else Color.White
         // Pushed towards the theme's usual end first; a strong wash can be so deep that only the other end reads.
@@ -93,7 +108,7 @@ object TileTint {
     /** The edge: bright at the top where light lands, the tile's own colour at the bottom. */
     fun edge(accent: Color, dark: Boolean): androidx.compose.ui.graphics.Brush = androidx.compose.ui.graphics.Brush.verticalGradient(
         0f to Color.White.copy(alpha = if (dark) 0.42f else 0.90f),
-        1f to accent.copy(alpha = if (dark) 0.35f else 0.60f),
+        1f to base(accent).copy(alpha = if (dark) 0.35f else 0.60f),
     )
 
     fun contrast(a: Color, b: Color): Float {

@@ -219,6 +219,8 @@ fun PersonalizeSheet(
     onTintedTilesChange: (Boolean) -> Unit = {},
     tintStrength: Float = 0.5f,
     onTintStrengthChange: (Float) -> Unit = {},
+    glassFrost: Boolean = false,
+    onGlassFrostChange: (Boolean) -> Unit = {},
     tileOutline: Boolean,
     onTileOutlineChange: (Boolean) -> Unit,
     feedEnabled: Boolean,
@@ -950,6 +952,12 @@ fun PersonalizeSheet(
                             if (currentBackground == TileBackgroundStyle.TINTED) {
                                 var strengthDraft by remember(tintStrength) { mutableFloatStateOf(tintStrength) }
                                 Spacer(Modifier.height(14.dp))
+                                Text("glass colour", color = tokens.fgDim, fontSize = 13.sp)
+                                Row(modifier = Modifier.fillMaxWidth()) {
+                                    SegCell("tile colour", selected = !glassFrost, accent = accent, fg = tokens.fg) { onGlassFrostChange(false) }
+                                    SegCell("frosted white", selected = glassFrost, accent = accent, fg = tokens.fg) { onGlassFrostChange(true) }
+                                }
+                                Spacer(Modifier.height(10.dp))
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text("tint strength", color = tokens.fgDim, fontSize = 13.sp)
                                     Text("${(strengthDraft * 100).roundToInt()}%", color = tokens.fgDim, fontSize = 13.sp)

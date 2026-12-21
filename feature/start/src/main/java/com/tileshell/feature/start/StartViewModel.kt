@@ -1736,6 +1736,10 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) { settingsRepository.setGlass(glass) }
     }
 
+    fun setGlassFrost(enabled: Boolean) {
+        queueSettingWrite("glassFrost") { settingsRepository.setGlassFrost(enabled) }
+    }
+
     fun setTintStrength(strength: Float) {
         queueSettingWrite("tintStrength") { settingsRepository.setTintStrength(strength) }
     }

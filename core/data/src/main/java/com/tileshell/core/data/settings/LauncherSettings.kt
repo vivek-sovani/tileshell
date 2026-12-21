@@ -245,6 +245,8 @@ data class LauncherSettings(
     val tintedTiles: Boolean = false,
     /** How strong the [tintedTiles] wash is, 0..1 (0.5 is the default look). */
     val tintStrength: Float = 0.5f,
+    /** Tinted glass in a milky frosted white instead of each tile's own colour. */
+    val glassFrost: Boolean = false,
     /**
      * Whether a tile draws its 1dp hairline outline. Only [glass] and
      * [tiledWallpaper] draw one at all (a solid accent tile and a
@@ -479,6 +481,7 @@ object SettingsCodec {
         append("borderlessTiles=").append(settings.borderlessTiles).append('\n')
         append("tintedTiles=").append(settings.tintedTiles).append('\n')
         append("tintStrength=").append(settings.tintStrength).append('\n')
+        append("glassFrost=").append(settings.glassFrost).append('\n')
         append("tileOutline=").append(settings.tileOutline).append('\n')
         append("feedEnabled=").append(settings.feedEnabled).append('\n')
         append("wallAlignX=").append(settings.wallpaperAlignX).append('\n')
@@ -554,6 +557,7 @@ object SettingsCodec {
         var borderlessTiles = d.borderlessTiles
         var tintedTiles = d.tintedTiles
         var tintStrength = d.tintStrength
+        var glassFrost = d.glassFrost
         var tileOutline = d.tileOutline
         var feedEnabled = d.feedEnabled
         var wallpaperAlignX = d.wallpaperAlignX
@@ -631,6 +635,7 @@ object SettingsCodec {
                 "borderlessTiles" -> borderlessTiles = value.toBooleanStrictOrNull() ?: borderlessTiles
                 "tintedTiles" -> tintedTiles = value.toBooleanStrictOrNull() ?: tintedTiles
                 "tintStrength" -> value.toFloatOrNull()?.let { tintStrength = it.coerceIn(0f, 1f) }
+                "glassFrost" -> glassFrost = value.toBooleanStrictOrNull() ?: glassFrost
                 "tileOutline" -> tileOutline = value.toBooleanStrictOrNull() ?: tileOutline
                 "feedEnabled" -> feedEnabled = value.toBooleanStrictOrNull() ?: feedEnabled
                 "wallAlignX" -> value.toFloatOrNull()?.let { wallpaperAlignX = it.coerceIn(0f, 1f) }
@@ -739,6 +744,7 @@ object SettingsCodec {
             borderlessTiles = borderlessTiles,
             tintedTiles = tintedTiles,
             tintStrength = tintStrength,
+            glassFrost = glassFrost,
             tileOutline = tileOutline,
             feedEnabled = feedEnabled,
             wallpaperAlignX = wallpaperAlignX,

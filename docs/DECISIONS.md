@@ -12021,3 +12021,6 @@ With glass or monochrome icons the weather illustration (glance card, Start tile
 
 ## Transport buttons follow the icon style
 With glass or monochrome icons the previous / play-pause / next buttons (now-playing card, music tile, music hub; `MediaTransportControls`) are round glass plates with the glyph in the glass colour. Solid icons keep the bare glyph.
+
+## Glass colour: tile colour or frosted white
+Personalize › tiles › tile style › tinted glass › "glass colour" (`LauncherSettings.glassFrost`, default off, in backups). Frosted white builds every glass surface (tiles, folder cells, stack members, glass icons, count badges, glance cards, hosted widget edge) from one milky white (`TileTint.FrostColor`) instead of each tile's own colour; the tint strength slider still applies and the text colour is still pushed to 4.5:1 contrast. `TileTint.frosted` is a plain flag set from the settings when Start composes, together with the static `LocalGlassFrost`, which makes the glass redraw on a change. Unit-tested (`TileTintTest`).

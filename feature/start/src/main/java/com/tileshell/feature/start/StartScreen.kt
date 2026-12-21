@@ -1273,6 +1273,7 @@ fun StartScreen(
         com.tileshell.core.design.LocalTileGlass provides (settings.glass || tiledWallpaper),
         com.tileshell.core.design.LocalTileTransparency provides settings.transparency,
         com.tileshell.core.design.LocalTileTintStrength provides settings.tintStrength,
+        com.tileshell.core.design.LocalGlassFrost provides settings.glassFrost.also { com.tileshell.core.design.TileTint.frosted = it },
         com.tileshell.core.design.LocalGlassIcons provides settings.glassIconsEffective,
         com.tileshell.core.design.LocalMonochromeIconPlate provides (
             if (settings.themedIcons) settings.monochromeIconTint.resolve(wallpaperAccent ?: accent, dark) else null
@@ -10221,6 +10222,8 @@ private fun PersonalizeSheetLayer(
         onTintedTilesChange = viewModel::setTintedTiles,
         tintStrength = settings.tintStrength,
         onTintStrengthChange = viewModel::setTintStrength,
+        glassFrost = settings.glassFrost,
+        onGlassFrostChange = viewModel::setGlassFrost,
         tileOutline = settings.tileOutline,
         onTileOutlineChange = viewModel::setTileOutline,
         feedEnabled = settings.feedEnabled,
