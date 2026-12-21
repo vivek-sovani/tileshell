@@ -12018,3 +12018,6 @@ The people apps tile (inbox apps / social) and the music + videos apps tile wait
 
 ## Weather pictures follow the icon style
 With glass or monochrome icons the weather illustration (glance card, Start tile, weather hub) and the sunrise / sunset glyph are drawn in one tint, the face colour, instead of the fixed amber sun and cream moon. Solid icons keep the colours.
+
+## Transport buttons follow the icon style
+With glass or monochrome icons the previous / play-pause / next buttons (now-playing card, music tile, music hub; `MediaTransportControls`) are round glass plates with the glyph in the glass colour. Solid icons keep the bare glyph.

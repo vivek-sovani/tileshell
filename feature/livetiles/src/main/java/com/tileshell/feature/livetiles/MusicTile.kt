@@ -759,6 +759,19 @@ private fun ControlButton(
     iconSize: Dp,
     onClick: () -> Unit,
 ) {
+    // Glass or monochrome icon style: each button is a round glass plate with the glyph in its glass colour.
+    val plated = com.tileshell.core.design.LocalGlassIcons.current || com.tileshell.core.design.LocalMonochromeIconPlate.current != null
+    if (plated) {
+        com.tileshell.core.design.GlassPlate(
+            color = com.tileshell.core.design.LocalAccent.current,
+            shape = CircleShape,
+            size = buttonSize,
+            modifier = Modifier.clip(CircleShape).clickable(enabled = enabled, onClick = onClick),
+        ) { face ->
+            Icon(imageVector = TileIcons[iconKey], contentDescription = description, tint = face, modifier = Modifier.size(iconSize))
+        }
+        return
+    }
     Box(
         modifier = Modifier
             .size(buttonSize)
