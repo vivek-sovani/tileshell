@@ -618,7 +618,8 @@ private fun MusicFront(
             // the controls row off the bottom — laid out as one horizontal row
             // instead, title+artist on the left, compact controls on the right.
             Row(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 11.dp),
+                // The app's icon sits in the top-left corner: start the text after it.
+                modifier = Modifier.fillMaxSize().padding(start = if (packageName != null) 8.dp + APP_ICON_CORNER_SIZE + 6.dp else 11.dp, end = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -650,7 +651,12 @@ private fun MusicFront(
             }
         } else {
             Column(
-                modifier = Modifier.fillMaxSize().padding(11.dp),
+                // The app's icon sits in the top-left corner: the equaliser and text start below it
+                // (they used to run under it).
+                modifier = Modifier.fillMaxSize().padding(
+                    start = 11.dp, end = 11.dp, bottom = 11.dp,
+                    top = if (packageName != null) 8.dp + APP_ICON_CORNER_SIZE + 4.dp else 11.dp,
+                ),
                 verticalArrangement = Arrangement.Center,
             ) {
                 EqBars(animate = animate)

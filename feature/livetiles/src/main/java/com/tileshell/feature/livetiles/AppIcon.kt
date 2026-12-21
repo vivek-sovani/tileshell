@@ -222,7 +222,7 @@ private fun IconShape.toComposeShape(): Shape? = when (this) {
 // has real content to sit next to (mail/messages/music/notification data) —
 // a general sizing fix, independent of themedIcons/iconShape/homeStyle;
 // every branch below shares it so the badge stays the same size across modes.
-private val APP_ICON_CORNER_SIZE = 24.dp
+internal val APP_ICON_CORNER_SIZE = 24.dp
 
 @Composable
 fun AppIconCorner(
