@@ -81,6 +81,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
@@ -472,7 +474,7 @@ private fun LeadStory(a: FeedArticle, read: Boolean, saved: Boolean, nowMs: Long
     val image = rememberRemoteImage(a.imageUrl)
     Column(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp).clickable { openArticle(context, a) }) {
         if (a.imageUrl != null) {
-            Box(modifier = Modifier.fillMaxWidth().height(170.dp).background(accent.copy(alpha = 0.25f)).clipToBounds()) {
+            Box(modifier = Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(com.tileshell.core.design.LocalTileCornerRadius.current.dp)).background(accent.copy(alpha = 0.25f))) {
                 if (image != null) {
                     androidx.compose.foundation.Image(bitmap = image, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 }
@@ -508,7 +510,7 @@ private fun StoryRow(a: FeedArticle, read: Boolean, saved: Boolean, nowMs: Long,
             if (image != null) {
                 androidx.compose.foundation.Image(
                     bitmap = image, contentDescription = null,
-                    modifier = Modifier.padding(start = 10.dp).size(width = 72.dp, height = 54.dp).clipToBounds(),
+                    modifier = Modifier.padding(start = 10.dp).size(width = 72.dp, height = 54.dp).clip(RoundedCornerShape(com.tileshell.core.design.LocalTileCornerRadius.current.dp)),
                     contentScale = ContentScale.Crop,
                 )
             }
@@ -578,7 +580,7 @@ private fun LiveRow(c: LiveChannel, status: LiveStatus?, known: Boolean, tokens:
     Column(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Box(modifier = Modifier.fillMaxWidth().height(0.5.dp).background(tokens.sheetLine))
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-            Box(modifier = Modifier.size(width = 84.dp, height = 48.dp).background(accent.copy(alpha = 0.2f)).clipToBounds()) {
+            Box(modifier = Modifier.size(width = 84.dp, height = 48.dp).clip(RoundedCornerShape(com.tileshell.core.design.LocalTileCornerRadius.current.dp)).background(accent.copy(alpha = 0.2f))) {
                 if (image != null) {
                     androidx.compose.foundation.Image(bitmap = image, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 }

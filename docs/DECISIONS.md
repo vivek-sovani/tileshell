@@ -12009,3 +12009,6 @@ Besides tinted glass and widget cards, the weather / agenda / now-playing cards 
 
 ## Glance cards follow the tile corner radius
 The weather / agenda / now-playing cards, news cards, search pill, hosted widgets and their edit overlays use the tile corner radius (`LocalGlanceCorner`; 20dp for the widget cards style, which has its own fixed radius). At the default radius of 0 the glance page is square like Start.
+
+## News hub images follow the tile corner radius
+The lead story picture, the story row thumbnails and the live tv thumbnails in the news hub are clipped to the tile corner radius (`LocalTileCornerRadius`); the glance page's article pictures already follow it through their card.
