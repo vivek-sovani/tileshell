@@ -8376,8 +8376,11 @@ private fun StaticTileGlyph(
     }
     // The store tile shows the real app's own icon (the Play Store's), not the
     // category bag, which looked the same as the shopping hub's (user-reported).
+    // Tinted glass icons show the app's own icon on any tile with a real app behind it, not the category glyph.
+    val glassIcons = com.tileshell.core.design.LocalGlassIcons.current
     val useAppIcon = !TileIcons.hasIcon(effectiveIconKey) ||
-        (tile.iconKey == "store" && tile.packageName.isNotBlank())
+        (tile.iconKey == "store" && tile.packageName.isNotBlank()) ||
+        (glassIcons && tile.packageName.isNotBlank() && effectiveIconKey == tile.iconKey)
     val composeShape = if (homeStyle == HomeStyle.ICONS) iconShape.toComposeShape() else null
     // Decode at (roughly) the actual dp this glyph will render at — mirrors
     // the size TileIconContent below picks by tile.size — rather than a
@@ -8390,7 +8393,8 @@ private fun StaticTileGlyph(
         else -> 34
     }
     val sizePx = with(LocalDensity.current) { monolineDp.dp.roundToPx() }.coerceAtLeast(96)
-    val maskable = if (useAppIcon && (composeShape != null || themedIcons)) {
+    val glass = com.tileshell.core.design.LocalGlassIcons.current
+    val maskable = if (useAppIcon && (composeShape != null || themedIcons || glass)) {
         rememberMaskableIcon(tile.packageName, tile.activityName, sizePx)
     } else {
         null
@@ -8413,7 +8417,14 @@ private fun StaticTileGlyph(
         // placement" — briefly tried making the *plain* icon match that
         // bigger size instead, which was the wrong direction per direct
         // follow-up, "instead original icon size increased").
-        if (useAppIcon && themedIcons && mono != null) {
+        if (useAppIcon && glass && maskable != null) {
+            com.tileshell.core.design.GlassIconPlate(
+                glyph = maskable.monochromeBitmap,
+                color = maskable.glassColor ?: LocalTileFaceColor.current,
+                shape = composeShape ?: RoundedCornerShape(percent = 30),
+                size = monolineSize.dp,
+            )
+        } else if (useAppIcon && themedIcons && mono != null) {
             Image(
                 bitmap = mono,
                 contentDescription = tile.label,

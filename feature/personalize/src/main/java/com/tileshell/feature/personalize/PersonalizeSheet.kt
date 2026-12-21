@@ -1273,15 +1273,16 @@ fun PersonalizeSheet(
                                         }
                                     }
                                 }
-                                Spacer(Modifier.height(6.dp))
-                                Text("icon style", color = tokens.fgDim, fontSize = 12.sp)
-                                Spacer(Modifier.height(4.dp))
+                                Spacer(Modifier.height(14.dp))
+                                Text("icon style", color = tokens.fgDim, fontSize = 13.sp)
+                                Spacer(Modifier.height(8.dp))
                                 Row(modifier = Modifier.fillMaxWidth()) {
                                     SegCell("solid", selected = iconStyle == com.tileshell.core.data.settings.IconStyle.SOLID, accent = accent, fg = tokens.fg) { onIconStyleChange(com.tileshell.core.data.settings.IconStyle.SOLID) }
                                     SegCell("tinted glass", selected = iconStyle == com.tileshell.core.data.settings.IconStyle.TINTED_GLASS, accent = accent, fg = tokens.fg) { onIconStyleChange(com.tileshell.core.data.settings.IconStyle.TINTED_GLASS) }
                                     SegCell("monochrome", selected = iconStyle == com.tileshell.core.data.settings.IconStyle.MONOCHROME, accent = accent, fg = tokens.fg) { onIconStyleChange(com.tileshell.core.data.settings.IconStyle.MONOCHROME) }
                                 }
                                 if (iconStyle == com.tileshell.core.data.settings.IconStyle.TINTED_GLASS) {
+                                    Spacer(Modifier.height(8.dp))
                                     Text(
                                         "each app icon is a see-through wash of its own colour; strength follows the tile tint slider",
                                         color = tokens.fgDim,
@@ -1289,12 +1290,13 @@ fun PersonalizeSheet(
                                     )
                                 }
                                 if (themedIcons) {
+                                    Spacer(Modifier.height(8.dp))
                                     Text(
                                         "every app icon renders as a flat glyph — nothing-phone style",
                                         color = tokens.fgDim,
                                         fontSize = 12.sp,
                                     )
-                                    Spacer(Modifier.height(4.dp))
+                                    Spacer(Modifier.height(10.dp))
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth(),
@@ -1312,6 +1314,7 @@ fun PersonalizeSheet(
                                             fg = tokens.fg,
                                         ) { onMonochromeIconTintChange(MonochromeIconTint.NEUTRAL) }
                                     }
+                                    Spacer(Modifier.height(8.dp))
                                     Text(
                                         if (monochromeIconTint == MonochromeIconTint.ACCENT) {
                                             "glyphs tint to your accent colour"

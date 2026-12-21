@@ -11982,3 +11982,6 @@ Personalize › start › "icon style" replaces the two icon switches with one t
 
 ## Icon style reaches corner icons, hub plates and Start's icon cells
 Tinted glass also covers the app icon in a live tile face's corner (`AppIconCorner`), the app list / quick-search hub plates (`HubPlate`, via the new `GlassPlate`), and in Start's icons mode the live mini tiles (`LiveIconTile`: glass wash, sheen, edge, face colour from `TileTint.face`) and blank-package hub glyph cells (glyph on a glass plate of the tile's own colour). The monochrome style gives hub plates the monochrome plate colour (`LocalMonochromeIconPlate`). Quick search's plain app icons and tiles-mode monoline glyphs are unchanged. Not seen on screen.
+
+## Tinted glass icons on tiles-mode Start tiles; icon style spacing
+In tiles mode a tile with a real app behind it showed its category monoline glyph, so the glass style only changed corner icons. With tinted glass on, such tiles (`StaticTileGlyph`) show the app's own icon as a glass plate in the icon's colour instead; blank-package tiles (hubs, live tiles) keep their glyph. The icon style row in Personalize got proper spacing between its label, the three choices and the descriptions. Not seen on screen.
