@@ -46,6 +46,10 @@ internal fun isCloudCondition(condition: String): Boolean =
 
 @Composable
 fun WeatherConditionVisual(condition: String, tint: Color, modifier: Modifier = Modifier, night: Boolean = false) {
+    // Glass or monochrome icon style: one tint for the whole picture, no fixed amber sun / cream moon.
+    val oneColour = com.tileshell.core.design.LocalGlassIcons.current || com.tileshell.core.design.LocalMonochromeIconPlate.current != null
+    val SunColor = if (oneColour) tint else SunColor
+    val MoonColor = if (oneColour) tint else MoonColor
     Canvas(modifier = modifier) {
         val cx = size.width / 2f
         val cy = size.height / 2f

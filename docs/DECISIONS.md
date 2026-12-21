@@ -12015,3 +12015,6 @@ The lead story picture, the story row thumbnails and the live tv thumbnails in t
 
 ## Apps tiles flip every 6 s, not 15 s
 The people apps tile (inbox apps / social) and the music + videos apps tile waited 15 s on each face, the same dwell as the tiles that cycle messages, so they felt slower than the other tiles (the shopping and health tiles use 6 s). Both now turn every 6 s (`PEOPLE_APPS_FLIP_MS`, `MEDIA_APPS_FLIP_MS`); the turn itself (0.4 s) was always the same. The productivity tile and the people "what's new" tile turn every 6 s too.
+
+## Weather pictures follow the icon style
+With glass or monochrome icons the weather illustration (glance card, Start tile, weather hub) and the sunrise / sunset glyph are drawn in one tint, the face colour, instead of the fixed amber sun and cream moon. Solid icons keep the colours.

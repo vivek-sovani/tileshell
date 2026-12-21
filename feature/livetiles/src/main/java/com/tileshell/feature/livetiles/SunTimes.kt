@@ -63,6 +63,8 @@ fun SunTimesRow(
 
 @Composable
 private fun SunHorizonGlyph(rising: Boolean, color: Color, modifier: Modifier) {
+    val oneColour = com.tileshell.core.design.LocalGlassIcons.current || com.tileshell.core.design.LocalMonochromeIconPlate.current != null
+    val SunGlyphColor = if (oneColour) color else SunGlyphColor
     Canvas(modifier = modifier) {
         val s = size.minDimension
         val stroke = s / 10f
