@@ -173,6 +173,8 @@ fun GlassPlate(
     shape: androidx.compose.ui.graphics.Shape,
     size: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier,
+    /** false on a tile, which already has its own glass edge: the plate is then just the wash and sheen. */
+    edge: Boolean = true,
     content: @Composable (glyph: Color) -> Unit,
 ) {
     val dark = LocalColorTokens.current.bg.luminance() < 0.5f
@@ -185,7 +187,7 @@ fun GlassPlate(
             .clip(shape)
             .background(TileTint.glassFill(color, dark, strength))
             .background(TileTint.sheen(dark))
-            .border(1.dp, TileTint.edge(color, dark), shape),
+            .then(if (edge) Modifier.border(1.dp, TileTint.edge(color, dark), shape) else Modifier),
         contentAlignment = androidx.compose.ui.Alignment.Center,
     ) { content(TileTint.face(color, dark, strength)) }
 }
@@ -201,8 +203,9 @@ fun GlassIconPlate(
     shape: androidx.compose.ui.graphics.Shape,
     size: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier,
+    edge: Boolean = true,
 ) {
-    GlassPlate(color, shape, size, modifier) { face ->
+    GlassPlate(color, shape, size, modifier, edge) { face ->
         androidx.compose.foundation.Image(
             bitmap = glyph,
             contentDescription = null,

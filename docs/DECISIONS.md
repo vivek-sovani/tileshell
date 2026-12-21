@@ -12000,3 +12000,6 @@ The three built-in cards already took the tinted glass look; the now-playing car
 
 ## Monochrome icons and count badges follow the tile style
 With the tinted glass tile style, monochrome icons are drawn as the same glass plate as the glass icons, with the glyph and wash in the chosen mono tint (accent or neutral) instead of the icon's own colour (`glassIconsEffective` is true for monochrome too, `GlassPlate` takes `LocalMonochromeIconPlate`). Notification count badges (Start tiles, folder cells, icon cells, hub app icons, app list) are a small tinted glass disc with the number in the glass face colour (`countBadgeLook`); other tile styles keep the dark / light ring badge.
+
+## Glass icons on tiles have no edge of their own
+A tinted glass tile already has a gradient edge, so the glass icon on it (tile icon, tile corner icon, folder mini-grid cell) is only the wash, sheen and glyph (`GlassPlate(edge = false)`). Icons on a bare background (app list, quick search, Start icon cells in the icons home style) keep their edge so they still read as glass.

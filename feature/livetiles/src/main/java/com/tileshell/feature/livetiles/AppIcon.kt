@@ -241,6 +241,7 @@ fun AppIconCorner(
                 shape = (if (homeStyle == HomeStyle.ICONS) iconShape.toComposeShape() else null) ?: RoundedCornerShape(percent = 30),
                 size = APP_ICON_CORNER_SIZE,
                 modifier = modifier,
+                edge = false,
             )
             return
         }

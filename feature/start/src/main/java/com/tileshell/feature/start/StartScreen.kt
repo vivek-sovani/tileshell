@@ -8424,6 +8424,7 @@ private fun StaticTileGlyph(
                 color = maskable.glassColor ?: LocalTileFaceColor.current,
                 shape = composeShape ?: RoundedCornerShape(percent = 30),
                 size = monolineSize.dp,
+                edge = false,
             )
         } else if (useAppIcon && themedIcons && mono != null) {
             Image(
@@ -8770,6 +8771,7 @@ private fun FolderChildIcon(
                 color = maskable.glassColor ?: LocalTileFaceColor.current,
                 shape = composeShape ?: RoundedCornerShape(percent = 30),
                 size = iconSize,
+                edge = false,
             )
         }
         useAppIcon && themedIcons && mono != null -> {
