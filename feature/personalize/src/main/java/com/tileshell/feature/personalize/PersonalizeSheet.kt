@@ -274,6 +274,8 @@ fun PersonalizeSheet(
     onIconShapeChange: (IconShape) -> Unit,
     themedIcons: Boolean,
     onThemedIconsChange: (Boolean) -> Unit,
+    glassIcons: Boolean = false,
+    onGlassIconsChange: (Boolean) -> Unit = {},
     monochromeIconTint: MonochromeIconTint,
     onMonochromeIconTintChange: (MonochromeIconTint) -> Unit,
     appListStyle: AppListStyle,
@@ -1270,6 +1272,15 @@ fun PersonalizeSheet(
                                             }
                                         }
                                     }
+                                }
+                                Spacer(Modifier.height(6.dp))
+                                ToggleRow("tinted glass icons", on = glassIcons, accent = accent, tokens, onGlassIconsChange)
+                                if (glassIcons) {
+                                    Text(
+                                        "each app icon is a see-through wash of its own colour; strength follows the tile tint slider",
+                                        color = tokens.fgDim,
+                                        fontSize = 12.sp,
+                                    )
                                 }
                                 Spacer(Modifier.height(6.dp))
                                 ToggleRow("monochrome icons", on = themedIcons, accent = accent, tokens, onThemedIconsChange)

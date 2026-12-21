@@ -47,6 +47,13 @@ class SettingsCodecTest {
     }
 
     @Test
+    fun `glassIcons round-trips and bad value keeps default`() {
+        assertEquals(true, SettingsCodec.decode(SettingsCodec.encode(LauncherSettings(glassIcons = true))).glassIcons)
+        assertEquals(false, SettingsCodec.decode("glassIcons=maybe").glassIcons)
+        assertEquals(false, SettingsCodec.decode("").glassIcons)
+    }
+
+    @Test
     fun `tintedTiles round-trips and bad value keeps default`() {
         val on = LauncherSettings(tintedTiles = true)
         assertEquals(true, SettingsCodec.decode(SettingsCodec.encode(on)).tintedTiles)

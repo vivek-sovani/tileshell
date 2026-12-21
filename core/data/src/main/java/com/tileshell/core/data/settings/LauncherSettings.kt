@@ -308,6 +308,8 @@ data class LauncherSettings(
      * render site). Default off.
      */
     val themedIcons: Boolean = false,
+    /** Tinted glass icons: each app's icon is a see-through wash of its own colour with its glyph in a shade of it (like [tintedTiles]). */
+    val glassIcons: Boolean = false,
     /**
      * When [themedIcons] is on, whether the glyph plate tints to the current
      * accent colour ([MonochromeIconTint.ACCENT], the default — matches
@@ -493,6 +495,7 @@ object SettingsCodec {
         append("homeStyle=").append(settings.homeStyle.name).append('\n')
         append("iconShape=").append(settings.iconShape.name).append('\n')
         append("themedIcons=").append(settings.themedIcons).append('\n')
+        append("glassIcons=").append(settings.glassIcons).append('\n')
         append("monochromeIconTint=").append(settings.monochromeIconTint.name).append('\n')
         append("appListStyle=").append(settings.appListStyle.name).append('\n')
         append("appListPivot=").append(settings.appListPivot).append('\n')
@@ -566,6 +569,7 @@ object SettingsCodec {
         var homeStyle = d.homeStyle
         var iconShape = d.iconShape
         var themedIcons = d.themedIcons
+        var glassIcons = d.glassIcons
         var monochromeIconTint = d.monochromeIconTint
         var appListStyle = d.appListStyle
         var appListPivot = d.appListPivot
@@ -650,6 +654,7 @@ object SettingsCodec {
                 "homeStyle" -> HomeStyle.entries.find { it.name == value }?.let { homeStyle = it }
                 "iconShape" -> IconShape.entries.find { it.name == value }?.let { iconShape = it }
                 "themedIcons" -> themedIcons = value.toBooleanStrictOrNull() ?: themedIcons
+                "glassIcons" -> glassIcons = value.toBooleanStrictOrNull() ?: glassIcons
                 "monochromeIconTint" ->
                     MonochromeIconTint.entries.find { it.name == value }?.let { monochromeIconTint = it }
                 "appListCustomCategories" -> appListCustomCategories = if (value.isEmpty()) emptyList()
@@ -747,6 +752,7 @@ object SettingsCodec {
             homeStyle = homeStyle,
             iconShape = iconShape,
             themedIcons = themedIcons,
+            glassIcons = glassIcons,
             monochromeIconTint = monochromeIconTint,
             appListStyle = appListStyle,
             appListPivot = appListPivot,

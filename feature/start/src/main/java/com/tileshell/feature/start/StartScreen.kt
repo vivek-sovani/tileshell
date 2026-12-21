@@ -1268,6 +1268,7 @@ fun StartScreen(
         LocalTileGradient provides (settings.tileFill == TileFill.GRADIENT),
         com.tileshell.core.design.LocalTileTinted provides settings.tintedTiles,
         com.tileshell.core.design.LocalTileTintStrength provides settings.tintStrength,
+        com.tileshell.core.design.LocalGlassIcons provides settings.glassIcons,
         LocalTileFont provides tileFont,
         LocalTextStyle provides baseTextStyle.copy(fontFamily = tileFont),
         LocalTileFaceColor provides Glass.faceTextColor(
@@ -10295,6 +10296,8 @@ private fun PersonalizeSheetLayer(
         onIconShapeChange = viewModel::setIconShape,
         themedIcons = settings.themedIcons,
         onThemedIconsChange = viewModel::setThemedIcons,
+        glassIcons = settings.glassIcons,
+        onGlassIconsChange = viewModel::setGlassIcons,
         monochromeIconTint = settings.monochromeIconTint,
         onMonochromeIconTintChange = viewModel::setMonochromeIconTint,
         appListStyle = settings.appListStyle,

@@ -288,6 +288,16 @@ private fun surroundColor(osBitmap: ImageBitmap, rawBitmap: ImageBitmap, adaptiv
  */
 @Composable
 internal fun SquareOriginalIcon(loaded: MaskableAppIcon, size: Dp, modifier: Modifier = Modifier) {
+    if (com.tileshell.core.design.LocalGlassIcons.current) {
+        com.tileshell.core.design.GlassIconPlate(
+            glyph = loaded.monochromeBitmap,
+            color = loaded.dominantColor ?: loaded.surroundColor,
+            shape = RectangleShape,
+            size = size,
+            modifier = modifier,
+        )
+        return
+    }
     Box(
         modifier = modifier.size(size).clipToBounds().background(loaded.surroundColor),
         contentAlignment = Alignment.Center,
@@ -396,6 +406,16 @@ internal fun MaskedAppIcon(
     glyphScale: Float = 1f,
     plateColor: Color? = null,
 ) {
+    if (com.tileshell.core.design.LocalGlassIcons.current) {
+        com.tileshell.core.design.GlassIconPlate(
+            glyph = loaded.monochromeBitmap,
+            color = loaded.dominantColor ?: loaded.plateColor ?: LocalAccent.current,
+            shape = shape.toShape() ?: RoundedCornerShape(percent = 30),
+            size = size,
+            modifier = modifier,
+        )
+        return
+    }
     if (themedIcons) {
         val mono = loaded.monochromeBitmap
         val accent = when (monochromeIconTint) {

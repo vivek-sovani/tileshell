@@ -612,6 +612,8 @@ internal data class MaskableIcon(
      * same fix. Null for an adaptive icon, which never uses a plate.
      */
     val plateColor: Color?,
+    /** The icon's own colour, the wash of the tinted glass style. */
+    val glassColor: Color? = null,
 )
 
 /**
@@ -646,6 +648,7 @@ internal fun rememberMaskableIcon(packageName: String, activityName: String, siz
                     // Only the legacy branch renders a plate, so don't pay for
                     // the scan on an adaptive icon. See MaskableIcon.plateColor.
                     plateColor = if (isAdaptive) null else dominantIconColor(osBitmap),
+                    glassColor = dominantIconColor(osBitmap),
                 )
             }
             // An app shortcut has no resolvable ComponentName and publishes its
@@ -810,7 +813,16 @@ private fun maskedOrGlyphIcon(
     val composeShape = shape.toComposeShape()
     val mono = loaded?.monochromeBitmap
 
+    val glass = com.tileshell.core.design.LocalGlassIcons.current
     when {
+        useAppIcon && glass && mono != null -> {
+            com.tileshell.core.design.GlassIconPlate(
+                glyph = mono,
+                color = loaded?.glassColor ?: accent,
+                shape = composeShape ?: RoundedCornerShape(percent = 30),
+                size = size,
+            )
+        }
         useAppIcon && themedIcons && mono != null -> {
             // A monochrome glyph is a transparent silhouette, not a real icon's
             // own opaque bitmap — dropping the plate for ORIGINAL (tried along

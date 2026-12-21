@@ -1,6 +1,10 @@
 package com.tileshell.core.design
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -22,6 +26,9 @@ val LocalTileGradient = staticCompositionLocalOf { false }
 
 /** True while the "tinted" tile style is on: tiles are a wash of their colour with light or deep text of it. */
 val LocalTileTinted = staticCompositionLocalOf { false }
+
+/** True while "tinted glass icons" is on: app icons are a glass wash of their own colour with a tinted glyph. */
+val LocalGlassIcons = staticCompositionLocalOf { false }
 
 /** The "tinted" style's wash strength, 0..1 (personalize › tint strength). */
 val LocalTileTintStrength = staticCompositionLocalOf { 0.5f }
@@ -154,3 +161,37 @@ private fun lerp(color: Color, other: Color, fraction: Float): Color = Color(
     blue = color.blue + (other.blue - color.blue) * fraction,
     alpha = color.alpha,
 )
+
+
+/**
+ * An app icon as tinted glass: [glyph] (a white-on-transparent silhouette) in a shade of [color] on a see-through wash
+ * of [color] with a top sheen and a gradient edge, the same recipe as a tinted tile ([TileTint]).
+ */
+@Composable
+fun GlassIconPlate(
+    glyph: androidx.compose.ui.graphics.ImageBitmap,
+    color: Color,
+    shape: androidx.compose.ui.graphics.Shape,
+    size: androidx.compose.ui.unit.Dp,
+    modifier: Modifier = Modifier,
+) {
+    val dark = LocalColorTokens.current.bg.luminance() < 0.5f
+    val strength = LocalTileTintStrength.current
+    androidx.compose.foundation.layout.Box(
+        modifier = modifier
+            .size(size)
+            .clip(shape)
+            .background(TileTint.glassFill(color, dark, strength))
+            .background(TileTint.sheen(dark))
+            .border(1.dp, TileTint.edge(color, dark), shape),
+        contentAlignment = androidx.compose.ui.Alignment.Center,
+    ) {
+        androidx.compose.foundation.Image(
+            bitmap = glyph,
+            contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(TileTint.face(color, dark, strength)),
+            modifier = Modifier.size(size),
+        )
+    }
+}
