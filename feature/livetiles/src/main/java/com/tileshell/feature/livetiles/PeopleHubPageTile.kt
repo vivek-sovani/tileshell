@@ -70,6 +70,10 @@ private const val WHATS_NEW_ITEM_CYCLE_MS = 2_600L
 // approximates the shared scheduler's real per-tile cadence.
 private const val WHATS_NEW_FLIP_MS = 15_000L
 
+// The apps tile (inbox apps on one side, social on the other) has no messages to read, so it turns at the same
+// pace as the shopping and health tiles instead of the 15 s dwell above (user-reported: slower than the others).
+private const val PEOPLE_APPS_FLIP_MS = 6_000L
+
 /**
  * The live face for a People Hub page pinned to Start ([PeopleHubTile] in
  * `:core:data`) — user-requested: a "what's new"/"recent" tile must **not**
@@ -370,7 +374,7 @@ private fun PeopleAppsTileFace(size: TileSize, active: Boolean, fallback: @Compo
             return@LaunchedEffect
         }
         while (true) {
-            delay(WHATS_NEW_FLIP_MS)
+            delay(PEOPLE_APPS_FLIP_MS)
             flipped = !flipped
         }
     }

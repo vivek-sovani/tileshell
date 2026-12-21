@@ -12012,3 +12012,6 @@ The weather / agenda / now-playing cards, news cards, search pill, hosted widget
 
 ## News hub images follow the tile corner radius
 The lead story picture, the story row thumbnails and the live tv thumbnails in the news hub are clipped to the tile corner radius (`LocalTileCornerRadius`); the glance page's article pictures already follow it through their card.
+
+## Apps tiles flip every 6 s, not 15 s
+The people apps tile (inbox apps / social) and the music + videos apps tile waited 15 s on each face, the same dwell as the tiles that cycle messages, so they felt slower than the other tiles (the shopping and health tiles use 6 s). Both now turn every 6 s (`PEOPLE_APPS_FLIP_MS`, `MEDIA_APPS_FLIP_MS`); the turn itself (0.4 s) was always the same. The productivity tile and the people "what's new" tile still dwell 15 s.

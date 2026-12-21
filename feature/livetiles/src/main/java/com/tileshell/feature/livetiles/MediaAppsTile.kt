@@ -76,7 +76,7 @@ fun mediaAppsOf(
 }
 
 // How long each face stays up before the tile turns, like the people apps tile.
-private const val MEDIA_APPS_FLIP_MS = 15_000L
+private const val MEDIA_APPS_FLIP_MS = 6_000L
 
 /**
  * The tile for the music + videos hub's "apps" page ("pin" on that page):
