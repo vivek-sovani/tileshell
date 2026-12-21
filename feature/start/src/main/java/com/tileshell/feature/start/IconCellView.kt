@@ -8,6 +8,9 @@ import android.os.Build
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.runtime.CompositionLocalProvider
+import com.tileshell.core.design.LocalTileFaceColor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -201,7 +204,7 @@ internal fun IconCellView(
                 WeatherSmallFace(
                     location = WeatherTile.decode(tile.activityName),
                     fallback = {
-                        IconCellGlyph(tile = tile, tint = tokens.fg, shape = iconShape, size = 40.dp, glyphSize = 32.dp, themedIcons = themedIcons, accent = themedGlyphColor)
+                        IconCellGlyph(tile = tile, tint = tokens.fg, shape = iconShape, size = 40.dp, glyphSize = 32.dp, themedIcons = themedIcons, accent = themedGlyphColor, glassAccent = accent)
                     },
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -231,7 +234,7 @@ internal fun IconCellView(
             }
             "steps" -> LiveIconTile(accent, badgeCount, darkTheme) {
                 StepsSmallFace(
-                    fallback = { IconCellGlyph(tile = tile, tint = tokens.fg, shape = iconShape, size = 40.dp, glyphSize = 32.dp, themedIcons = themedIcons, accent = themedGlyphColor) },
+                    fallback = { IconCellGlyph(tile = tile, tint = tokens.fg, shape = iconShape, size = 40.dp, glyphSize = 32.dp, themedIcons = themedIcons, accent = themedGlyphColor, glassAccent = accent) },
                     active = liveActive,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -239,7 +242,7 @@ internal fun IconCellView(
             "stock" -> LiveIconTile(accent, badgeCount, darkTheme) {
                 StockSmallFace(
                     selection = StockTile.decode(tile.activityName),
-                    fallback = { IconCellGlyph(tile = tile, tint = tokens.fg, shape = iconShape, size = 40.dp, glyphSize = 32.dp, themedIcons = themedIcons, accent = themedGlyphColor) },
+                    fallback = { IconCellGlyph(tile = tile, tint = tokens.fg, shape = iconShape, size = 40.dp, glyphSize = 32.dp, themedIcons = themedIcons, accent = themedGlyphColor, glassAccent = accent) },
                     active = liveActive,
                     refreshRate = stockRefreshRate,
                     modifier = Modifier.fillMaxSize(),
@@ -248,7 +251,7 @@ internal fun IconCellView(
             "commodity" -> LiveIconTile(accent, badgeCount, darkTheme) {
                 CommoditySmallFace(
                     symbol = CommodityTile.decode(tile.activityName)?.first,
-                    fallback = { IconCellGlyph(tile = tile, tint = tokens.fg, shape = iconShape, size = 40.dp, glyphSize = 32.dp, themedIcons = themedIcons, accent = themedGlyphColor) },
+                    fallback = { IconCellGlyph(tile = tile, tint = tokens.fg, shape = iconShape, size = 40.dp, glyphSize = 32.dp, themedIcons = themedIcons, accent = themedGlyphColor, glassAccent = accent) },
                     active = liveActive,
                     refreshRate = commodityRefreshRate,
                     modifier = Modifier.fillMaxSize(),
@@ -287,7 +290,7 @@ internal fun IconCellView(
                         // see the badgeCount = 0 comment on the IconCellChrome
                         // call above for why (user-reported).
                         Box(modifier = Modifier.size(size)) {
-                            IconCellGlyph(tile = tile, tint = tokens.fg, shape = iconShape, size = size, glyphSize = glyphSize, themedIcons = themedIcons, accent = themedGlyphColor)
+                            IconCellGlyph(tile = tile, tint = tokens.fg, shape = iconShape, size = size, glyphSize = glyphSize, themedIcons = themedIcons, accent = themedGlyphColor, glassAccent = accent)
                             if (badgeCount > 0) {
                                 // Scales with the icon itself (18dp at a SMALL
                                 // 40dp icon, up to a cap at the biggest
@@ -336,13 +339,25 @@ internal fun IconCellView(
  *  being no separate icon vs. cell distinction for these three). */
 @Composable
 private fun LiveIconTile(accent: Color, badgeCount: Int, darkTheme: Boolean, content: @Composable () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .clip(RoundedCornerShape(LIVE_ICON_CORNER_RADIUS))
-            .background(accent),
-    ) {
-        content()
+    val glass = com.tileshell.core.design.LocalGlassIcons.current
+    val strength = com.tileshell.core.design.LocalTileTintStrength.current
+    val shape = RoundedCornerShape(LIVE_ICON_CORNER_RADIUS)
+    var box = Modifier.fillMaxSize().clip(shape)
+    box = if (glass) {
+        box.background(com.tileshell.core.design.TileTint.glassFill(accent, darkTheme, strength))
+            .background(com.tileshell.core.design.TileTint.sheen(darkTheme))
+            .border(1.dp, com.tileshell.core.design.TileTint.edge(accent, darkTheme), shape)
+    } else {
+        box.background(accent)
+    }
+    Box(modifier = box) {
+        if (glass) {
+            CompositionLocalProvider(
+                LocalTileFaceColor provides com.tileshell.core.design.TileTint.face(accent, darkTheme, strength),
+            ) { content() }
+        } else {
+            content()
+        }
         if (badgeCount > 0) {
             NotificationBadge(
                 count = badgeCount,
@@ -803,6 +818,7 @@ private fun maskedOrGlyphIcon(
     // plate default).
     themedIcons: Boolean = false,
     accent: Color = tint,
+    glassAccent: Color = accent,
 ) {
     val useAppIcon = packageName.isNotBlank()
     // Decode at the actual on-screen resolution, not a fixed 96px — a "show
@@ -849,6 +865,16 @@ private fun maskedOrGlyphIcon(
                     // isAdaptive branch below (also drawn at full [size]).
                     modifier = Modifier.size(size),
                 )
+            }
+        }
+        !useAppIcon && glass -> {
+            // A hub / live tile with no app behind it: its glyph on a glass plate of its own colour.
+            com.tileshell.core.design.GlassPlate(
+                color = glassAccent,
+                shape = composeShape ?: RoundedCornerShape(percent = 30),
+                size = size,
+            ) { face ->
+                Icon(imageVector = TileIcons[iconKey], contentDescription = label, tint = face, modifier = Modifier.size(glyphSize))
             }
         }
         !useAppIcon || loaded == null -> {
@@ -921,6 +947,7 @@ private fun IconCellGlyph(
     glyphSize: Dp,
     themedIcons: Boolean = false,
     accent: Color = tint,
+    glassAccent: Color = accent,
 ) {
     maskedOrGlyphIcon(
         iconKey = tile.iconKey,
@@ -933,6 +960,7 @@ private fun IconCellGlyph(
         glyphSize = glyphSize,
         themedIcons = themedIcons,
         accent = accent,
+        glassAccent = glassAccent,
     )
 }
 
@@ -992,7 +1020,7 @@ private fun IconFolderChildGlyph(child: FolderChild, tint: Color, size: Dp, them
  *  and the current theme's own fg token (near-white in dark theme, near-
  *  black in light — the same neutral every other themeaware surface in this
  *  app already uses, rather than inventing a new hardcoded colour). */
-private fun MonochromeIconTint.resolve(accent: Color, darkTheme: Boolean): Color = when (this) {
+internal fun MonochromeIconTint.resolve(accent: Color, darkTheme: Boolean): Color = when (this) {
     MonochromeIconTint.ACCENT -> accent
     MonochromeIconTint.NEUTRAL -> colorTokens(darkTheme).fg
 }

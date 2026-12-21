@@ -1270,6 +1270,9 @@ fun StartScreen(
         com.tileshell.core.design.LocalTileTinted provides settings.tintedTiles,
         com.tileshell.core.design.LocalTileTintStrength provides settings.tintStrength,
         com.tileshell.core.design.LocalGlassIcons provides settings.glassIcons,
+        com.tileshell.core.design.LocalMonochromeIconPlate provides (
+            if (settings.themedIcons) settings.monochromeIconTint.resolve(wallpaperAccent ?: accent, dark) else null
+        ),
         LocalTileFont provides tileFont,
         LocalTextStyle provides baseTextStyle.copy(fontFamily = tileFont),
         LocalTileFaceColor provides Glass.faceTextColor(

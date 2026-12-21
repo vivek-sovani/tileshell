@@ -520,6 +520,25 @@ fun HubPlate(
     val accent = TileAccents.forId(colorId)
     val dark = LocalColorTokens.current.bg.luminance() < 0.5f
     val glyph = if (dark) lerp(accent, Color.White, 0.3f) else lerp(accent, Color.Black, 0.2f)
+    if (com.tileshell.core.design.LocalGlassIcons.current) {
+        com.tileshell.core.design.GlassPlate(accent, plateShape, size, modifier) { face ->
+            Icon(TileIcons[hubPlateGlyph(glyphKey)], null, tint = face, modifier = Modifier.size(size * 0.62f))
+        }
+        return
+    }
+    com.tileshell.core.design.LocalMonochromeIconPlate.current?.let { plate ->
+        Box(
+            modifier = modifier.size(size).clip(plateShape).background(plate),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                TileIcons[hubPlateGlyph(glyphKey)], null,
+                tint = Glass.faceTextColor(isLightBackground(plate)),
+                modifier = Modifier.size(size * 0.62f),
+            )
+        }
+        return
+    }
     Box(
         modifier = modifier.size(size).clip(plateShape).background(accent.copy(alpha = if (dark) 0.24f else 0.18f)),
         contentAlignment = Alignment.Center,

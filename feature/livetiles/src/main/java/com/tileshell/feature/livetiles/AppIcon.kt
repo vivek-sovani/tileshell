@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.RectangleShape
@@ -96,6 +97,7 @@ private data class MaskableAppIcon(
     val unmaskedBitmap: ImageBitmap,
     val isAdaptive: Boolean,
     val monochromeBitmap: ImageBitmap,
+    val glassColor: Color? = null,
 )
 
 /**
@@ -124,7 +126,7 @@ private fun rememberMaskableAppIcon(packageName: String, sizePx: Int = 96): Mask
                     val isAdaptive = drawable is AdaptiveIconDrawable
                     val osBitmap = drawable.toBitmap(width = sizePx, height = sizePx).asImageBitmap()
                     val rawBitmap = if (isAdaptive) unmaskedIconBitmap(drawable, sizePx) else osBitmap
-                    MaskableAppIcon(osBitmap, rawBitmap, isAdaptive, monochromeIconBitmap(drawable, sizePx, rawBitmap))
+                    MaskableAppIcon(osBitmap, rawBitmap, isAdaptive, monochromeIconBitmap(drawable, sizePx, rawBitmap), glassIconColor(osBitmap))
                 }.getOrNull()
             }?.also { maskableIconCache.put("$packageName@$sizePx", it) }
         }
@@ -230,6 +232,19 @@ fun AppIconCorner(
     themedIcons: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
+    if (com.tileshell.core.design.LocalGlassIcons.current) {
+        val loaded = rememberMaskableAppIcon(packageName)
+        if (loaded != null) {
+            com.tileshell.core.design.GlassIconPlate(
+                glyph = loaded.monochromeBitmap,
+                color = loaded.glassColor ?: LocalTileFaceColor.current,
+                shape = (if (homeStyle == HomeStyle.ICONS) iconShape.toComposeShape() else null) ?: RoundedCornerShape(percent = 30),
+                size = APP_ICON_CORNER_SIZE,
+                modifier = modifier,
+            )
+            return
+        }
+    }
     if (themedIcons) {
         val loaded = rememberMaskableAppIcon(packageName)
         val mono = loaded?.monochromeBitmap
@@ -264,4 +279,29 @@ fun AppIconCorner(
         contentScale = ContentScale.Fit,
         modifier = modifier.size(APP_ICON_CORNER_SIZE),
     )
+}
+
+
+/** The icon's own colour for the glass style: its saturation-weighted average, else the plain average. */
+private fun glassIconColor(bitmap: ImageBitmap): Color? {
+    val w = bitmap.width
+    val h = bitmap.height
+    if (w == 0 || h == 0) return null
+    val px = IntArray(w * h)
+    runCatching { bitmap.asAndroidBitmap().getPixels(px, 0, w, 0, 0, w, h) }.getOrElse { return null }
+    var wr = 0.0; var wg = 0.0; var wb = 0.0; var wSum = 0.0
+    var ar = 0.0; var ag = 0.0; var ab = 0.0; var aN = 0
+    for (p in px) {
+        if ((p ushr 24 and 0xff) < 128) continue
+        val r = p ushr 16 and 0xff; val g = p ushr 8 and 0xff; val b = p and 0xff
+        ar += r; ag += g; ab += b; aN++
+        val mx = maxOf(r, g, b)
+        val sat = if (mx == 0) 0f else (mx - minOf(r, g, b)).toFloat() / mx
+        if (sat > 0.25f && mx > 40) { wr += r * sat; wg += g * sat; wb += b * sat; wSum += sat }
+    }
+    return when {
+        wSum > 0 -> Color((wr / wSum).toInt(), (wg / wSum).toInt(), (wb / wSum).toInt())
+        aN > 0 -> Color((ar / aN).toInt(), (ag / aN).toInt(), (ab / aN).toInt())
+        else -> null
+    }
 }

@@ -163,6 +163,31 @@ private fun lerp(color: Color, other: Color, fraction: Float): Color = Color(
 )
 
 
+/** True with the "monochrome" icon style: the plate colour (accent, or a fixed neutral), else null. */
+val LocalMonochromeIconPlate = staticCompositionLocalOf<Color?> { null }
+
+/** A tinted glass plate of [color] (the tinted tiles' recipe: wash, sheen, gradient edge) with [content] drawn on it in the glass glyph colour. */
+@Composable
+fun GlassPlate(
+    color: Color,
+    shape: androidx.compose.ui.graphics.Shape,
+    size: androidx.compose.ui.unit.Dp,
+    modifier: Modifier = Modifier,
+    content: @Composable (glyph: Color) -> Unit,
+) {
+    val dark = LocalColorTokens.current.bg.luminance() < 0.5f
+    val strength = LocalTileTintStrength.current
+    androidx.compose.foundation.layout.Box(
+        modifier = modifier
+            .size(size)
+            .clip(shape)
+            .background(TileTint.glassFill(color, dark, strength))
+            .background(TileTint.sheen(dark))
+            .border(1.dp, TileTint.edge(color, dark), shape),
+        contentAlignment = androidx.compose.ui.Alignment.Center,
+    ) { content(TileTint.face(color, dark, strength)) }
+}
+
 /**
  * An app icon as tinted glass: [glyph] (a white-on-transparent silhouette) in a shade of [color] on a see-through wash
  * of [color] with a top sheen and a gradient edge, the same recipe as a tinted tile ([TileTint]).
@@ -175,22 +200,12 @@ fun GlassIconPlate(
     size: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier,
 ) {
-    val dark = LocalColorTokens.current.bg.luminance() < 0.5f
-    val strength = LocalTileTintStrength.current
-    androidx.compose.foundation.layout.Box(
-        modifier = modifier
-            .size(size)
-            .clip(shape)
-            .background(TileTint.glassFill(color, dark, strength))
-            .background(TileTint.sheen(dark))
-            .border(1.dp, TileTint.edge(color, dark), shape),
-        contentAlignment = androidx.compose.ui.Alignment.Center,
-    ) {
+    GlassPlate(color, shape, size, modifier) { face ->
         androidx.compose.foundation.Image(
             bitmap = glyph,
             contentDescription = null,
             contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(TileTint.face(color, dark, strength)),
+            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(face),
             modifier = Modifier.size(size),
         )
     }

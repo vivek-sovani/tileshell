@@ -11979,3 +11979,6 @@ Personalize › start › "tinted glass icons" (`LauncherSettings.glassIcons`, d
 
 ## Icon style: solid, tinted glass, monochrome
 Personalize › start › "icon style" replaces the two icon switches with one three-way choice (`IconStyle`, derived from the stored `glassIcons` / `themedIcons` flags, so saved settings and backups are unchanged; `SettingsRepository.setIconStyle` keeps them exclusive). Tinted glass now also draws the closed folder mini-grid's icons in tiles mode (`FolderChildIcon`); icons mode folder cells already went through the shared glass path. Not seen on screen.
+
+## Icon style reaches corner icons, hub plates and Start's icon cells
+Tinted glass also covers the app icon in a live tile face's corner (`AppIconCorner`), the app list / quick-search hub plates (`HubPlate`, via the new `GlassPlate`), and in Start's icons mode the live mini tiles (`LiveIconTile`: glass wash, sheen, edge, face colour from `TileTint.face`) and blank-package hub glyph cells (glyph on a glass plate of the tile's own colour). The monochrome style gives hub plates the monochrome plate colour (`LocalMonochromeIconPlate`). Quick search's plain app icons and tiles-mode monoline glyphs are unchanged. Not seen on screen.
