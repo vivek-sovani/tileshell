@@ -1,6 +1,6 @@
 # TileShell — Play Store Listing & Data Safety
 
-*Updated for v5.5.0 (everything since 5.0.0; 5.1.0 and 5.2.0 were burned in Play, 5.3.0 is live) — listing texts refreshed 2026-10-11; release notes and checklist below*
+*Release notes and checklist for v6.0.0 added 2026-12-21 (listing texts unchanged since 5.6.0). Earlier: updated for v5.5.0 (everything since 5.0.0; 5.1.0 and 5.2.0 were burned in Play, 5.3.0 is live) — listing texts refreshed 2026-10-11; release notes and checklist below*
 
 ---
 
@@ -285,6 +285,64 @@ cert SHA-256 1a904ad5…), keyboard left out. Permissions new since 4.5.0:
 labeled sections — "New features:" and "Bugs fixed:" — each a short bulleted list, replacing the older
 "• New: / • Improved: / • Fixed:" per-line style used in every entry before this one (those keep their
 original format as the historical record, unchanged). Still capped at Play's 500-character limit.*
+
+## Release notes (v6.0.0)
+
+*Everything since 5.7.1 (versionCode 571), which is the last build live on Play. It includes 5.8.4 (584), which is uploaded to Play Console but not yet published by Google, so these notes and the in-app what's-new card cover 5.8.4 as well; 6.0.0 replaces it as the build to publish. versionCode is 620, not 600: the owner's phone runs test builds numbered 609 and 610, and Android refuses to install a lower versionCode over them. 580 to 584 were never published (580 never uploaded; 581 to 583 test installs).*
+
+### Play-facing blurb (500 chars max, 468)
+```
+TileShell 6.0.0
+
+New features:
+• Tinted glass tiles in five glass
+  colours: tile, smoke, wallpaper,
+  accent, frost
+• Icon style: match tiles, solid,
+  tinted glass, monochrome
+• App list: category pivot, grid and
+  2 col styles
+• Water and movement reminders
+• Walks end by themselves
+
+Bugs fixed:
+• Android Auto, exact reminders
+  were missing from the build
+• Launcher stalled after a hub closed
+• Wallpaper vanished at home / lock
+• Taps lost when the finger slid
+```
+
+### Full changelog since 5.7.1 (including 5.8.4)
+
+**Tinted glass tiles.** Personalize › tiles › tile style gains "tinted glass": every tile is a see-through wash of its own colour with a soft sheen and a gradient edge, the glyph and text a light or deep shade of the same colour (checked for 4.5:1 contrast). A tint strength slider sets the wash. "Glass colour" chooses where the wash takes its colour: tile colour (each tile's own), smoke (a dark grey veil with light text, readable on any wallpaper), wallpaper (the wallpaper's main colour), accent, or frost (each tile shows its own window of a softened copy of the wallpaper photo under a light veil; gradient wallpapers get just the veil). Folder cells, stack members, the glance cards and hosted widget edges follow. "Tile outline" also applies.
+
+**Icon style.** Personalize › start › icon style: "match tiles" (default: glass icons with tinted glass tiles, solid otherwise), "solid", "tinted glass" and "monochrome". App icons everywhere (Start, the app list, quick search, folder mini-grids, hub plates, tile corner icons), notification count badges, the weather picture and the sunrise / sunset marks, and the music transport buttons follow it; monochrome icons sit on a glass plate with the tinted glass tile style. A settings file from before keeps an explicit glass or monochrome choice.
+
+**Glance and news pages.** The weather, agenda and now-playing cards, the news cards and the search pill follow the tile style (tinted glass, transparent glass, widget cards) and the tile corner radius; the news hub's pictures follow the corner radius.
+
+**Tiles.** The people apps tile, the music + videos apps tile, productivity and people's what's new flip every 6 seconds (they waited 15). The music tile's equaliser and text no longer run under the playing app's icon.
+
+**App list** (5.8.x). Category pivot (all, recent and a page per category), "grid" and "2 col" styles, move apps between categories, your own categories, a jump list on long pages, TalkBack and right-to-left support.
+
+**Health hub.** Water and movement reminders (health hub settings, off by default; exact alarms when allowed, notification buttons, a step-counter check for movement). A walk ends by itself after 3 / 5 / 10 minutes without a step (default 5, or never).
+
+**Backup.** A backup carries the pictures behind live photos, the slideshow and the photo wallpaper (at most 60, embedded). A backup made before this has no pictures: photos whose files are missing are dropped and must be picked again.
+
+**Android Auto and task reminders are back in the build.** The manifest switches replaced each other, so 5.6.0 to 5.8.0 shipped without the Android Auto meta-data and without `SCHEDULE_EXACT_ALARM`; all enabled switches now take effect.
+
+**Fixes.** A closing hub no longer stalls the launcher for three seconds; a hub task that closes right after a save waits for it; a picked wallpaper no longer vanishes at the home / lock choice; "save a snapshot now" and "reset start layout" work from personalize; a quick tap that slides up to 12 dp launches (it was 7); the home settings guide button is highlighted instead of the guide opening by itself.
+
+**Internal.** Settings codec tests restored; hub task safety test added.
+
+### Play Console checklist for 6.0.0 (upload day)
+
+Build: `release-out/tileshell-6.0.0-release.aab`, versionCode 620, signed with the upload key.
+
+- [ ] Discard the 5.8.4 (584) draft or release if it is still not published, and upload this AAB instead. Paste the blurb above into "What's new".
+- [ ] Check Play Console > App content > Exact alarms and Setup > Advanced settings > Form factors (Android Auto ticked): the manifest now has `SCHEDULE_EXACT_ALARM` and the Android Auto meta-data. Test TileShell Music on the Desktop Head Unit or in a car if one is at hand (never tested).
+- [ ] No new permissions, foreground-service types or data collection since 5.7.1 apart from what the 5.7.0 checklist already lists (health and location foreground services, precise location, OpenStreetMap tiles): confirm those declarations and the Data safety answers are in place, and the hosted privacy policy page (`docs/index.html`) is published. Health Connect stays off (no health permissions in the APK).
+- [ ] The store listing texts are unchanged; add a line about tinted glass and the icon style to the full description if there is room (3944 of 4000 characters used).
 
 ## Release notes (v5.8.4)
 

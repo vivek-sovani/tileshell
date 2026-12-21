@@ -683,8 +683,13 @@ android {
         //   backup that carries the live photo, slideshow and wallpaper pictures, a walk that ends by
         //   itself after minutes without a step, and fixes from a review of 5.8.0 (hub task saves lost on
         //   a fast close, app list pivot recent badges / stale dialogs / rename / RTL / TalkBack).
-        versionCode = 584
-        versionName = "5.8.4"
+        //   6.0.0 (620): everything since 5.7.1, including 5.8.4 (584, uploaded to Play but not published):
+        //   the tinted glass tile style with five glass colours, the icon style (match tiles, solid, tinted
+        //   glass, monochrome) carried onto icons, badges, the glance and news pages, water and movement
+        //   reminders, the app list layouts. 620 rather than 600 so it installs over the owner's test builds
+        //   (610 on the phone, where Android refuses a lower versionCode).
+        versionCode = 620
+        versionName = "6.0.0"
     }
 
     // Manifest switches (gradle.properties): tileshell.taskReminders (default on), tileshell.androidAuto
