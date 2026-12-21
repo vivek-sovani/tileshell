@@ -1274,10 +1274,10 @@ fun PersonalizeSheet(
                                     }
                                 }
                                 Text("icon style", color = tokens.fgDim, fontSize = 13.sp)
-                                Row(modifier = Modifier.fillMaxWidth()) {
-                                    SegCell("solid", selected = iconStyle == com.tileshell.core.data.settings.IconStyle.SOLID, accent = accent, fg = tokens.fg) { onIconStyleChange(com.tileshell.core.data.settings.IconStyle.SOLID) }
-                                    SegCell("tinted glass", selected = iconStyle == com.tileshell.core.data.settings.IconStyle.TINTED_GLASS, accent = accent, fg = tokens.fg) { onIconStyleChange(com.tileshell.core.data.settings.IconStyle.TINTED_GLASS) }
-                                    SegCell("monochrome", selected = iconStyle == com.tileshell.core.data.settings.IconStyle.MONOCHROME, accent = accent, fg = tokens.fg) { onIconStyleChange(com.tileshell.core.data.settings.IconStyle.MONOCHROME) }
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    SegCell("solid", selected = iconStyle == com.tileshell.core.data.settings.IconStyle.SOLID, accent = accent, fg = tokens.fg, equalWidth = false) { onIconStyleChange(com.tileshell.core.data.settings.IconStyle.SOLID) }
+                                    SegCell("tinted glass", selected = iconStyle == com.tileshell.core.data.settings.IconStyle.TINTED_GLASS, accent = accent, fg = tokens.fg, equalWidth = false) { onIconStyleChange(com.tileshell.core.data.settings.IconStyle.TINTED_GLASS) }
+                                    SegCell("monochrome", selected = iconStyle == com.tileshell.core.data.settings.IconStyle.MONOCHROME, accent = accent, fg = tokens.fg, equalWidth = false) { onIconStyleChange(com.tileshell.core.data.settings.IconStyle.MONOCHROME) }
                                 }
                                 if (iconStyle == com.tileshell.core.data.settings.IconStyle.TINTED_GLASS) {
                                     Text(
@@ -2303,13 +2303,15 @@ private fun RowScope.SegCell(
     accent: Color,
     fg: Color,
     swatch: Color? = null,
+    // false: the cell is as wide as its label (for a row with SpaceBetween, so the
+    // gaps are equal even when the labels differ in length).
+    equalWidth: Boolean = true,
     onClick: () -> Unit,
 ) {
     // Lumia-style: plain light text, the selected one in the accent colour
     // (was an accent-filled cell in a bordered row).
     Box(
-        modifier = Modifier
-            .weight(1f)
+        modifier = (if (equalWidth) Modifier.weight(1f) else Modifier)
             .clickable(onClick = onClick)
             .semantics { this.selected = selected }
             .padding(vertical = 8.dp),
