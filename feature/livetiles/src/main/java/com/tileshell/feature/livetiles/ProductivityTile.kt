@@ -42,7 +42,7 @@ import com.tileshell.core.data.TileSize
 import com.tileshell.core.design.LocalTileFaceColor
 import kotlinx.coroutines.delay
 
-// Same slow dwell as the People Hub page tiles.
+// Same dwell as the People Hub page tiles and the shopping and health tiles.
 private const val PRODUCTIVITY_FLIP_MS = 6_000L
 
 /**

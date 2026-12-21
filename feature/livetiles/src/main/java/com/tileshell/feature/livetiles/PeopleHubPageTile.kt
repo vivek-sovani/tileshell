@@ -68,10 +68,10 @@ private const val WHATS_NEW_ITEM_CYCLE_MS = 2_600L
 // it drives its own dwell time instead — user-reported the original 2.6s
 // flip felt "very fast" compared to a real mail tile; this longer dwell
 // approximates the shared scheduler's real per-tile cadence.
-private const val WHATS_NEW_FLIP_MS = 15_000L
+private const val WHATS_NEW_FLIP_MS = 6_000L
 
-// The apps tile (inbox apps on one side, social on the other) has no messages to read, so it turns at the same
-// pace as the shopping and health tiles instead of the 15 s dwell above (user-reported: slower than the others).
+// The apps tile (inbox apps on one side, social on the other) turns at the same pace as the what's new tile
+// and the shopping and health tiles (user-reported: 15 s felt slower than the others).
 private const val PEOPLE_APPS_FLIP_MS = 6_000L
 
 /**
