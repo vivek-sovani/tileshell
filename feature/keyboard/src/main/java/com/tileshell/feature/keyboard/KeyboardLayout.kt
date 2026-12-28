@@ -214,7 +214,9 @@ object KeyboardLayouts {
         ),
         KeyRow(
             listOf(
-                Key(KeyKind.SYMBOL, "*", display = "*#", functionColour = true, popup = listOf("#", "+", "(", ")", ",", ";", "/", "N")),
+                // A way out: some fields ask for numbers yet take names too.
+                Key(KeyKind.LAYER, "abc", 0.5f),
+                Key(KeyKind.SYMBOL, "*", units = 0.5f, display = "*#", functionColour = true, popup = listOf("#", "+", "(", ")", ",", ";", "/", "N")),
                 Key(KeyKind.SYMBOL, "0", sub = "+", popup = listOf("+")),
                 Key(KeyKind.SYMBOL, ".", functionColour = true, popup = listOf(",")),
                 Key(KeyKind.ENTER, "enter"),

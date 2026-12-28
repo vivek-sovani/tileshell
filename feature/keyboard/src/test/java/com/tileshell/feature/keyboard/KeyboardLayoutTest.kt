@@ -49,16 +49,19 @@ class KeyboardLayoutTest {
     }
 
     @Test
-    fun `number pad is four by four with the phone letters`() {
+    fun `number pad is four wide with the phone letters and a way to letters`() {
         val pad = KeyboardLayouts.numpad
-        assertEquals(listOf(4, 4, 4, 4), pad.map { it.keys.size })
+        assertEquals(listOf(4, 4, 4, 5), pad.map { it.keys.size })
+        assertTrue(pad.all { row -> row.keys.sumOf { it.units.toDouble() } == 4.0 })
         assertEquals("ABC", pad[0].keys[1].sub)
         assertEquals("WXYZ", pad[2].keys[2].sub)
-        assertEquals("*#", pad[3].keys[0].display)
-        assertEquals(KeyKind.ENTER, pad[3].keys[3].kind)
+        assertEquals(KeyKind.LAYER, pad[3].keys[0].kind)
+        assertEquals("abc", pad[3].keys[0].label)
+        assertEquals("*#", pad[3].keys[1].display)
+        assertEquals(KeyKind.ENTER, pad[3].keys[4].kind)
         assertTrue(pad[0].keys[3].isFunction)
-        assertTrue("#" in KeyPopups.options(pad[3].keys[0], upper = false))
-        assertEquals(listOf("+"), KeyPopups.options(pad[3].keys[1], upper = false))
+        assertTrue("#" in KeyPopups.options(pad[3].keys[1], upper = false))
+        assertEquals(listOf("+"), KeyPopups.options(pad[3].keys[2], upper = false))
     }
 
     @Test

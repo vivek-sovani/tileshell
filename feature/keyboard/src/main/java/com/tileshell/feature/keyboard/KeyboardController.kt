@@ -217,6 +217,10 @@ class KeyboardController(
         val imeOptions = info?.imeOptions ?: 0
         enterAction = TypingRules.enterAction(imeOptions, inputType)
         layer = TypingRules.startLayer(inputType)
+        // For reports of a number pad on a text box: which app, and what it asked for.
+        if (layer == KeyboardLayer.NUMPAD) {
+            android.util.Log.i("TileShellKeyboard", "number pad: inputType=0x${Integer.toHexString(inputType)} app=${info?.packageName}")
+        }
         fieldMode = TypingRules.fieldMode(inputType)
         learnHere = TypingRules.canLearn(inputType, imeOptions)
         shift = ShiftState.OFF
@@ -242,6 +246,9 @@ class KeyboardController(
      */
     fun onSelectionChanged(composing: Boolean) {
         if (!composing && latin.isNotEmpty()) {
+            // Leave the letters as plain text: a composing region left behind would be
+            // overwritten by the next letter, wherever the cursor or a paste had gone.
+            service.currentInputConnection?.finishComposingText()
             latin.clear()
             translitBest = null
         }

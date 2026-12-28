@@ -12054,3 +12054,10 @@ Health hub settings › "ask to start a walk" (`HealthSettings.askToStart`, off 
 - **Earlier distance:** from Google's on-phone step history (Recording API, `play-services-fitness`), subscribed only while the setting is on, read in 1-minute buckets for the last 30 minutes, again 90 s later for late steps. `walkedBefore` goes back from the tap: a minute with 30+ steps is walking, 3 quiet minutes separate an earlier walk, the last steps may be up to 10 minutes old, nothing before the last saved walk. Start time, steps, walking time, distance (steps x stride) and km marks (spread evenly, not announced) are added. The route and elevation start at the tap. A walk started by hand while the prompt is up takes the earlier part too.
 - **Units** follow the region / Personalize choice as before (`Units.load` in `WalkSession.start` for a cold process).
 - Two new dependencies (`play-services-location`, `play-services-fitness`), Google Play services only; without it the setting says so. No new runtime permission; the manifest adds the GMS activity-recognition entry for Android 9 and older.
+
+## Number pad has an "abc" key
+
+Some apps ask for a number or phone field where names are typed too, and the pad had no way
+to letters. "abc" shares the "*#" key's place (half each), so the columns stay aligned. The
+keyboard logs the field type and app when it opens the pad (logcat `TileShellKeyboard`), to
+trace reports of a pad on a text box; no cause for that has been confirmed.
