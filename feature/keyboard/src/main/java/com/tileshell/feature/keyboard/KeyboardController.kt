@@ -291,11 +291,14 @@ class KeyboardController(
                 }
             }
             KeyKind.SYMBOL -> when {
+                key.label in PUNCTUATION -> {
+                    commitTranslit(separator = "")
+                    punctuation(key.label, spaced)
+                }
                 translit -> {
                     commitTranslit(separator = "")
                     commit(key.label)
                 }
-                key.label in PUNCTUATION -> punctuation(key.label, spaced)
                 else -> commit(key.label)
             }
             KeyKind.SPACE -> {
@@ -771,6 +774,7 @@ class KeyboardController(
             ic.deleteSurroundingText(1, 0)
             ic.commitText(". ", 1)
             ic.endBatchEdit()
+            autoSpaced = true
             return
         }
         learnPairNext = true
@@ -785,17 +789,19 @@ class KeyboardController(
         }
     }
 
-    /** . , ! ? ; : — corrects the word before it, and replaces a space the keyboard added. */
+    /** . , ! ? ; : — corrects the word before it, and replaces a space before it. */
     private fun punctuation(mark: String, spaced: Boolean) {
         val ic = service.currentInputConnection ?: return
         val before = ic.getTextBeforeCursor(CONTEXT_CHARS, 0)
         // The mark sits on the word, whoever put the spaces in: "hello  ." → "hello. ".
-        val spaces = TypingRules.spacesBeforePunctuation(before)
-        if (spaces > 0 || (spaced && before?.endsWith(" ") == true)) {
+        val spaces = TypingRules.spacesToReplace(before, spaced)
+        if (spaces > 0) {
             ic.beginBatchEdit()
-            ic.deleteSurroundingText(maxOf(spaces, 1), 0)
+            ic.deleteSurroundingText(spaces, 0)
             ic.commitText("$mark ", 1)
             ic.endBatchEdit()
+            // Our space again, so the next mark goes straight on: "..." and "!!".
+            autoSpaced = true
             return
         }
         if (!autocorrectWord(before, mark)) ic.commitText(mark, 1)

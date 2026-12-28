@@ -165,6 +165,15 @@ class TypingRulesTest {
     }
 
     @Test
+    fun `repeated marks stay together after the space the keyboard added`() {
+        assertEquals(1, TypingRules.spacesToReplace("hello. ", ownSpace = true))
+        assertEquals(1, TypingRules.spacesToReplace("wow! ", ownSpace = true))
+        assertEquals(0, TypingRules.spacesToReplace("hello. ", ownSpace = false))
+        assertEquals(2, TypingRules.spacesToReplace("hello  ", ownSpace = false))
+        assertEquals(0, TypingRules.spacesToReplace("hello.", ownSpace = true))
+    }
+
+    @Test
     fun `punctuation sits on the word, taking out the spaces before it`() {
         assertEquals(1, TypingRules.spacesBeforePunctuation("hello "))
         assertEquals(3, TypingRules.spacesBeforePunctuation("hello   "))

@@ -211,6 +211,17 @@ object TypingRules {
         return if (attaches) n else 0
     }
 
+    /**
+     * How many spaces a . , ! ? ; or : takes the place of: those
+     * [spacesBeforePunctuation] finds, else the one the keyboard itself just added
+     * ([ownSpace]) even after another mark, so "hello. " then "." gives "hello.. ".
+     */
+    fun spacesToReplace(textBefore: CharSequence?, ownSpace: Boolean): Int {
+        val spaces = spacesBeforePunctuation(textBefore)
+        if (spaces > 0) return spaces
+        return if (ownSpace && textBefore?.endsWith(" ") == true) 1 else 0
+    }
+
     /** Number, phone and date fields open on the number pad. */
     fun startLayer(inputType: Int): KeyboardLayer = when (inputType and InputType.TYPE_MASK_CLASS) {
         InputType.TYPE_CLASS_NUMBER, InputType.TYPE_CLASS_PHONE, InputType.TYPE_CLASS_DATETIME ->
