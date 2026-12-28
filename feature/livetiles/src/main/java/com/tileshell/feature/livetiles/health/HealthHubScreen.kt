@@ -133,7 +133,7 @@ fun HealthHubScreen(
     var airRefresh by remember { mutableStateOf(0) }
     val hourly by HealthStore.hourly.collectAsStateWithLifecycle()
     val walks by WalkSession.walks.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { WalkSession.loadWalks(context); SleepReminder.sync(context); HealthReminders.syncAll(context) }
+    LaunchedEffect(Unit) { WalkSession.loadWalks(context); SleepReminder.sync(context); HealthReminders.syncAll(context); AutoWalk.sync(context) }
     val s = settings ?: HealthSettings()
 
     SheetStage(rightHalf = rightHalf, spanHinge = true, modifier = modifier) {
@@ -515,6 +515,7 @@ private fun HealthSettingsPage(settings: HealthSettings, tokens: ColorTokens, ac
             }
             Text("the time is spoken by the phone's text-to-speech, for example \"2 kilometres, 9 minutes 40 seconds for the last one\".", color = tokens.fgDim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
         }
+        AskToStartSetting(settings, tokens, accent)
         Column {
             Text("end a walk by itself", color = tokens.fg, fontSize = 15.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
@@ -584,6 +585,37 @@ private fun minuteLabel(min: Int): String {
 }
 
 /** Water and movement reminders (off by default), with the active hours they share. */
+@Composable
+private fun AskToStartSetting(settings: HealthSettings, tokens: ColorTokens, accent: Color) {
+    val context = LocalContext.current
+    val available = remember { AutoWalk.available(context) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { AutoWalk.sync(context) }
+    Column {
+        Text("ask to start a walk", color = tokens.fg, fontSize = 15.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+            listOf(true to "on", false to "off").forEach { (v, label) ->
+                HubFilter(label, settings.askToStart == v, tokens, accent) {
+                    if (v && !available) return@HubFilter
+                    HealthPrefs.update(context) { it.copy(askToStart = v) }
+                    AutoWalk.sync(context)
+                    if (v) {
+                        val wanted = buildList {
+                            add(Manifest.permission.ACTIVITY_RECOGNITION)
+                            if (android.os.Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                        ask.launch(wanted.toTypedArray())
+                    }
+                }
+            }
+        }
+        Text(
+            if (available) "when the phone notices you walking, a notification with a sound asks to start a walk. tap it and what you have already walked is counted too (the route on the map begins at the tap). noticing takes a minute or two."
+            else "needs an up to date google play services, which this phone does not have.",
+            color = tokens.fgDim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp),
+        )
+    }
+}
+
 @Composable
 private fun RemindersGroup(settings: HealthSettings, tokens: ColorTokens, accent: Color) {
     val context = LocalContext.current

@@ -62,6 +62,9 @@ object WalkSession {
     private var counterBase: Float? = null
     private var stepsAccum = 0
     private var clock = WalkClock()
+    /** Walked before the walk was started, when it was started from the walking prompt. */
+    @Volatile private var earlier: EarlierWalk? = null
+    private var earlierMarks = 0
     private var resumedAt = 0L
     private var listener: SensorEventListener? = null
     @Volatile private var walksLoaded = false
@@ -110,6 +113,8 @@ object WalkSession {
         ascent.restart()
         stepsAccum = 0
         clock = WalkClock()
+        earlier = null
+        earlierMarks = 0
         counterBase = null
         route = RouteTracker()
         splits.clear()
@@ -120,6 +125,8 @@ object WalkSession {
         autoStopMin = settings.autoStopMin
         appContext = app
         wantRoute = settings.recordRoute && canRoute(app)
+        // A walk started from a notification may be in a fresh process: km or miles as the user chose.
+        Units.load(app)
         intervalM = if (Units.isImperial) 1609.344 else 1000.0
         nextMarkM = intervalM
         if (kmAlert > 0) announcer = WalkAnnouncer(app)
@@ -127,6 +134,32 @@ object WalkSession {
         _state.value = WalkState(running = true, startMs = now, hasBarometer = hasBarometer(app))
         resume(app)
         runCatching { ContextCompat.startForegroundService(app, Intent(app, WalkService::class.java)) }
+        // Started while the walking prompt was up: what was walked before belongs to this walk.
+        AutoWalk.onWalkStarted(app, now)
+    }
+
+    /**
+     * Puts what was walked before the start in front of the walk that began at [startedMs]. May be called again with a
+     * better reading of the same stretch: it replaces the last one.
+     */
+    fun addEarlier(startedMs: Long, e: EarlierWalk) {
+        handler.post {
+            val s = _state.value
+            val before = earlier
+            if (!s.running || (s.startMs != startedMs && s.startMs != before?.startMs)) return@post
+            val stride = strideMeters(heightCm)
+            val preMeters = e.steps * stride
+            val own = splits.drop(earlierMarks).map { it - (before?.activeMs ?: 0L) }
+            val pre = earlierSplits(preMeters, e.activeMs, intervalM)
+            splits.clear()
+            splits += pre
+            splits += own.map { it + e.activeMs }
+            earlierMarks = pre.size
+            nextMarkM = (splits.size + 1) * intervalM
+            earlier = e
+            val since = if (route.meters > 0) route.meters else stepsAccum * stride
+            _state.value = s.copy(startMs = e.startMs, steps = stepsAccum + e.steps, activeMs = e.activeMs + clock.walkedMs, meters = (preMeters + since).toInt())
+        }
     }
 
     /** Fine location is granted, so a route can be recorded. */
@@ -139,7 +172,7 @@ object WalkSession {
         clock.pause(SystemClock.elapsedRealtime())
         handler.removeCallbacks(idleCheck)
         unregister(context.applicationContext)
-        _state.value = s.copy(paused = true, activeMs = clock.walkedMs)
+        _state.value = s.copy(paused = true, activeMs = earlierMs() + clock.walkedMs)
     }
 
     fun resume(context: Context) {
@@ -206,7 +239,7 @@ object WalkSession {
         if (!s.running) return null
         handler.removeCallbacks(idleCheck)
         // Ended by itself: only the time up to the last step. By hand: also the moment since it.
-        val active = if (s.paused || trimIdleMs > 0L) clock.walkedMs else clock.live(SystemClock.elapsedRealtime())
+        val active = earlierMs() + if (s.paused || trimIdleMs > 0L) clock.walkedMs else clock.live(SystemClock.elapsedRealtime())
         unregister(app)
         announcer?.shutdown()
         announcer = null
@@ -215,6 +248,7 @@ object WalkSession {
         val hasRoute = points.size >= 2
         val walk = Walk(s.startMs, end, active, s.steps, s.floors, s.meters, splits.toList(), hasRoute, s.ascentM)
         _state.value = WalkState()
+        AutoWalk.onWalkEnded(app)
         runCatching { app.stopService(Intent(app, WalkService::class.java)) }
         if (walk.steps > 0 || walk.activeMs > 60_000L) {
             // Shown at once (a list read right after stop sees it); the files follow on the worker thread.
@@ -261,8 +295,10 @@ object WalkSession {
     /** The walking time right now (pauses and standing still left out), for the ticking timer. */
     fun elapsedMs(): Long {
         val s = _state.value
-        return if (!s.running) 0L else if (s.paused) clock.walkedMs else clock.live(SystemClock.elapsedRealtime())
+        return if (!s.running) 0L else earlierMs() + if (s.paused) clock.walkedMs else clock.live(SystemClock.elapsedRealtime())
     }
+
+    private fun earlierMs(): Long = earlier?.activeMs ?: 0L
 
     private fun register(context: Context) {
         val sm = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return
@@ -280,7 +316,7 @@ object WalkSession {
                             clock.step(at, (c - base).toInt())
                         }
                         counterBase = c
-                        _state.value = _state.value.copy(steps = stepsAccum, activeMs = clock.walkedMs)
+                        _state.value = _state.value.copy(steps = stepsAccum + (earlier?.steps ?: 0), activeMs = earlierMs() + clock.walkedMs)
                         updateDistance()
                     }
                     Sensor.TYPE_PRESSURE -> {
@@ -305,7 +341,9 @@ object WalkSession {
     private fun updateDistance() {
         val s = _state.value
         val gps = route.meters > 0
-        val raw = if (gps) route.meters else s.steps * strideMeters(heightCm)
+        // What was walked before the start is always from the steps; the route only covers what came after.
+        val stride = strideMeters(heightCm)
+        val raw = (earlier?.steps ?: 0) * stride + if (gps) route.meters else stepsAccum * stride
         val m = maxOf(raw, s.meters.toDouble())
         if (m.toInt() != s.meters || gps != s.gps) _state.value = s.copy(meters = m.toInt(), gps = gps)
         while (m >= nextMarkM) {

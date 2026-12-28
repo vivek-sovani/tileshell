@@ -46,6 +46,8 @@ class WalkService : Service() {
             runCatching { getSystemService(NotificationManager::class.java).notify(ID, build()) }
             return START_NOT_STICKY
         }
+        // A tap on the walking prompt. A start from a notification may use location, so the route records too.
+        if (intent?.action == ACTION_DETECTED) WalkSession.start(this)
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "walking", NotificationManager.IMPORTANCE_LOW).apply {
             description = "shown while a walk is being counted"
@@ -107,6 +109,7 @@ class WalkService : Service() {
     companion object {
         private const val CHANNEL = "walk"
         private const val ID = 7421
+        const val ACTION_DETECTED = "com.tileshell.walk.DETECTED"
         const val ACTION_STOP = "com.tileshell.walk.STOP"
         const val ACTION_PAUSE = "com.tileshell.walk.PAUSE"
         const val ACTION_RESUME = "com.tileshell.walk.RESUME"

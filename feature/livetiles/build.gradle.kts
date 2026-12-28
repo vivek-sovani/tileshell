@@ -45,6 +45,9 @@ dependencies {
     implementation(libs.androidx.datastore)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.media) // MediaBrowserServiceCompat for Android Auto
+    // "ask to start a walk": walking detection, and the on-phone step history for what was walked before the tap
+    implementation(libs.play.services.location)
+    implementation(libs.play.services.fitness)
     implementation(libs.androidx.health.connect.client) // Health Connect (tileshell.healthConnect switch)
 
     implementation(platform(libs.androidx.compose.bom))

@@ -50,6 +50,7 @@ class HealthSampleWorker(context: Context, params: WorkerParameters) : Coroutine
         val resolution = resolveSteps(counter, baseline, today)
         if (resolution.newBaseline != baseline) StepsPrefs.saveBaseline(context, resolution.newBaseline)
         WalkSession.loadWalks(context)
+        AutoWalk.sync(context)
         HealthStore.record(context, today, maxOf(resolution.stepsToday, WalkSession.walkStepsToday()))
         return Result.success()
     }

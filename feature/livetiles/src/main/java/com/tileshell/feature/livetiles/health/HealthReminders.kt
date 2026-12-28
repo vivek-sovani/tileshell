@@ -210,6 +210,7 @@ class ReminderActionReceiver : BroadcastReceiver() {
 class ReminderBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         HealthReminders.syncAll(context)
+        AutoWalk.sync(context)
     }
 }
 
