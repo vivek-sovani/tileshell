@@ -522,7 +522,7 @@ private fun HealthSettingsPage(settings: HealthSettings, tokens: ColorTokens, ac
                     HubFilter(if (v == 0) "never" else "$v min", settings.autoStopMin == v, tokens, accent) { HealthPrefs.update(context) { it.copy(autoStopMin = v) } }
                 }
             }
-            Text("after this long without a step the walk is saved as it was at the last step, and a notification says so. a paused walk is never ended. applies from the next walk.", color = tokens.fgDim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            Text("standing still is never counted as walking time. after this long without a step the walk is saved as it was at the last step, and a notification says so. a paused walk is never ended. applies from the next walk.", color = tokens.fgDim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
         }
         Column {
             Text("record the route", color = tokens.fg, fontSize = 15.sp)

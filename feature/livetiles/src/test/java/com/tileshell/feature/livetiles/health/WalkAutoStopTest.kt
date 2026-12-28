@@ -34,17 +34,6 @@ class WalkAutoStopTest {
         assertFalse(shouldAutoStop(60 * m, 0))
     }
 
-    @Test fun `trim takes the standing still off the end and the walking time`() {
-        val (end, active) = trimmedWalkEnd(nowWallMs = 1_000 * m, activeMs = 40 * m, idleMs = 5 * m, activeBeforeMs = 10 * m)
-        assertEquals(995 * m, end)
-        assertEquals(35 * m, active)
-    }
-
-    @Test fun `trim never goes below the time walked before the last resume`() {
-        assertEquals(10 * m, trimmedWalkEnd(1_000 * m, 12 * m, 5 * m, 10 * m).second)
-        assertEquals(0L, trimmedWalkEnd(1_000 * m, 2 * m, 5 * m, 0L).second)
-    }
-
     @Test fun `warning shows after a minute of standing`() {
         assertNull(idleNote(59_000L, 5))
         assertNull(idleNote(3 * m, 0))

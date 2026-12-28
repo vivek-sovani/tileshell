@@ -166,7 +166,7 @@ fun WalkPage(granted: Boolean, settings: HealthSettings, tokens: ColorTokens, ac
                 Column(modifier = Modifier.padding(top = 10.dp, bottom = 6.dp)) {
                     Text("0:00", color = tokens.fgDim, fontSize = 56.sp, fontWeight = FontWeight.ExtraLight)
                     Text(
-                        "counts steps, distance${if (hasBaro) ", elevation gain" else ""} and pace, records your route with GPS, beeps at each ${if (Units.isImperial) "mile" else "kilometre"}, and keeps going with the screen off",
+                        "counts steps, distance${if (hasBaro) ", elevation gain" else ""} and pace (time standing still is left out), records your route with GPS, beeps at each ${if (Units.isImperial) "mile" else "kilometre"}, and keeps going with the screen off",
                         color = tokens.fgDim, fontSize = 12.sp, modifier = Modifier.padding(bottom = 12.dp),
                     )
                     FlatButton("start walk", true, accent, tokens, Modifier.fillMaxWidth()) {

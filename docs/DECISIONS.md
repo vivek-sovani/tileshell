@@ -11923,7 +11923,7 @@ A walk's calories are (MET - 1) x weight x hours, MET from the walk's speed (Com
 
 ## A walk ends by itself after minutes without a step (user-requested)
 Health hub settings › "end a walk by itself": never / 3 / 5 / 10 min, default 5 (`HealthSettings.autoStopMin`, `health_auto_stop_min` in `tileshell.prefs`, carried by backups). While a walk runs unpaused, `WalkSession` checks every 15 s how long since the last step (`walkIdleMs`; from the start or resume when no step came yet). Past the limit it first calls `SensorManager.flush` on the step counter and decides 4 s later, because a phone asleep in a pocket hands steps over late in a batch. Steps are dated by the sensor event's own timestamp (`stepEventTimeMs`, delivery time when the stamp is missing, in the future or over ten minutes old), so batched steps count when they were taken.
-- The walk is saved as it was at the last step: the standing still is taken off the end time and the walking time (`trimmedWalkEnd`), so a forgotten walk does not show a long slow tail. A walk with nothing counted is not saved, as with a manual stop.
+- The walk is saved as it was at the last step: the standing still is taken off the end time and the walking time (the walking time stops at the last step anyway, see "Standing still is not walking time"), so a forgotten walk does not show a long slow tail. A walk with nothing counted is not saved, as with a manual stop.
 - A dismissable notification says "walk ended · no steps for 5 min" with time, steps and distance (`WalkService.notifyAutoStopped`). From one minute of standing, the ongoing notification and the walk page show "no steps for n min · ends at 5" (`idleNote`), so the end is never a surprise.
 - No auto-pause: the sensors are unregistered while a walk is paused, so a paused walk cannot notice walking again; a paused walk is never ended by itself (the user chose to pause). No "resume" after an automatic end either: the walk is already saved, and a new walk is one tap.
 - GPS movement does not count as walking (it would keep a walk alive on a bus); only steps do.
@@ -12037,3 +12037,14 @@ The glass edge's bright top is fainter (16% dark / 35% light, from 42% / 90%) fo
 
 ## Release 6.0.0 (versionCode 620)
 Cut from `main` after 5.8.4 (584, uploaded to Play but not yet published), so its notes and the what's-new card include 5.8.4. The versionCode is 620 rather than 600 because the owner's phone has test installs numbered 609 and 610 (Android refuses a lower versionCode), and 620 is unused in Play. Store listing texts, privacy policy and permissions are unchanged.
+
+## Standing still is not walking time (2026-12-28, user-reported)
+A break shorter than the auto-stop limit was counted in the walking time, so also in km / mile times, pace, steps a minute and calories. The walking time now comes from `WalkClock`: it runs while steps come and stops 5 s (`BREAK_AFTER_MS`) after the last one. Steps are dated by the sensor event's time, so a sleeping phone's late reports are placed correctly; one report covering many steps is credited up to 1 s a step, capped at the gap. The live timer never goes back. Page, tile, notification, splits, spoken times and the saved walk all read this one clock. Start and end times stay wall-clock. Walks saved earlier are unchanged (they cannot be recomputed). Each break still counts for up to 5 s. GPS distance is left as before (a point needs 4 m of movement), so GPS drift while standing could still add a little distance.
+
+## Auto start of a walk: checked, not built (2026-12-28, owner to decide)
+Checked against Android's foreground-service documentation.
+- **Possible:** Google's Activity Recognition Transition API reports "started walking" with the permission the app already has (ACTIVITY_RECOGNITION), and that event is an allowed reason to start a foreground service from the background. A `health` service needs nothing more.
+- **Limit 1, no route:** a `location` service cannot be created from the background without ACCESS_BACKGROUND_LOCATION (a Play declaration with a video). An auto-started walk would have steps, time and step-based distance, no map.
+- **Limit 2:** needs the `play-services-location` library (new dependency) and Google Play services; detection takes a while, so the first minute or so is missed.
+- **Alternative:** the same detection posts "you seem to be walking: start?" and a tap starts the walk. A start from a notification may use location, so the route works without background location.
+- **Not workable:** a 15-minute background check (cannot start the service without the battery-optimisation exemption, and is far too late), or a service listening all the time (permanent notification, battery).

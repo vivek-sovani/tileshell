@@ -61,7 +61,7 @@ object WalkSession {
     private val ascent = AscentTracker()
     private var counterBase: Float? = null
     private var stepsAccum = 0
-    private var activeBefore = 0L
+    private var clock = WalkClock()
     private var resumedAt = 0L
     private var listener: SensorEventListener? = null
     @Volatile private var walksLoaded = false
@@ -109,7 +109,7 @@ object WalkSession {
         loadWalks(app)
         ascent.restart()
         stepsAccum = 0
-        activeBefore = 0L
+        clock = WalkClock()
         counterBase = null
         route = RouteTracker()
         splits.clear()
@@ -136,10 +136,10 @@ object WalkSession {
     fun pause(context: Context) {
         val s = _state.value
         if (!s.running || s.paused) return
-        activeBefore += SystemClock.elapsedRealtime() - resumedAt
+        clock.pause(SystemClock.elapsedRealtime())
         handler.removeCallbacks(idleCheck)
         unregister(context.applicationContext)
-        _state.value = s.copy(paused = true, activeMs = activeBefore)
+        _state.value = s.copy(paused = true, activeMs = clock.walkedMs)
     }
 
     fun resume(context: Context) {
@@ -150,6 +150,7 @@ object WalkSession {
         ascent.restart()
         route.breakSegment()
         resumedAt = SystemClock.elapsedRealtime()
+        clock.resume(resumedAt)
         register(app)
         _state.value = s.copy(paused = false)
         scheduleIdleCheck()
@@ -204,12 +205,12 @@ object WalkSession {
         val s = _state.value
         if (!s.running) return null
         handler.removeCallbacks(idleCheck)
-        val untrimmed = if (s.paused) activeBefore else activeBefore + SystemClock.elapsedRealtime() - resumedAt
+        // Ended by itself: only the time up to the last step. By hand: also the moment since it.
+        val active = if (s.paused || trimIdleMs > 0L) clock.walkedMs else clock.live(SystemClock.elapsedRealtime())
         unregister(app)
         announcer?.shutdown()
         announcer = null
-        val (end, active) = if (trimIdleMs > 0L) trimmedWalkEnd(System.currentTimeMillis(), untrimmed, trimIdleMs, activeBefore)
-        else System.currentTimeMillis() to untrimmed
+        val end = System.currentTimeMillis() - trimIdleMs
         val points = route.points.toList()
         val hasRoute = points.size >= 2
         val walk = Walk(s.startMs, end, active, s.steps, s.floors, s.meters, splits.toList(), hasRoute, s.ascentM)
@@ -257,10 +258,10 @@ object WalkSession {
     fun loadRoute(context: Context, startMs: Long): List<RoutePoint> =
         runCatching { decodeRoute(routeFile(context.applicationContext.filesDir, startMs).readText()) }.getOrDefault(emptyList())
 
-    /** The elapsed walking time right now, for the ticking timer. */
+    /** The walking time right now (pauses and standing still left out), for the ticking timer. */
     fun elapsedMs(): Long {
         val s = _state.value
-        return if (!s.running) 0L else if (s.paused) activeBefore else activeBefore + SystemClock.elapsedRealtime() - resumedAt
+        return if (!s.running) 0L else if (s.paused) clock.walkedMs else clock.live(SystemClock.elapsedRealtime())
     }
 
     private fun register(context: Context) {
@@ -273,9 +274,13 @@ object WalkSession {
                         val base = counterBase
                         // The first reading after a start or resume is the starting point; a lower one is a reboot.
                         if (base != null && c >= base) stepsAccum += (c - base).toInt()
-                        if (base != null && c > base) lastStepAt = maxOf(lastStepAt, stepEventTimeMs(event.timestamp, SystemClock.elapsedRealtime()))
+                        if (base != null && c > base) {
+                            val at = stepEventTimeMs(event.timestamp, SystemClock.elapsedRealtime())
+                            lastStepAt = maxOf(lastStepAt, at)
+                            clock.step(at, (c - base).toInt())
+                        }
                         counterBase = c
-                        _state.value = _state.value.copy(steps = stepsAccum)
+                        _state.value = _state.value.copy(steps = stepsAccum, activeMs = clock.walkedMs)
                         updateDistance()
                     }
                     Sensor.TYPE_PRESSURE -> {

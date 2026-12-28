@@ -14,7 +14,7 @@ import java.util.Locale
 data class Walk(
     val startMs: Long,
     val endMs: Long,
-    /** Time actually walking, without pauses. */
+    /** Time actually walking: without pauses and without standing still ([WalkClock]). */
     val activeMs: Long,
     val steps: Int,
     val floors: Int,
@@ -178,6 +178,51 @@ fun kmAnnouncement(n: Int, splitMs: Long, totalMs: Long, miles: Boolean): String
 /** The time of each full kilometre (mile) from the walking times at the marks. */
 fun splitTimes(splits: List<Long>): List<Long> = splits.mapIndexed { i, t -> t - (splits.getOrNull(i - 1) ?: 0L) }
 
+// --- walking time ----------------------------------------------------------------------------------------------------
+
+/** A gap between steps longer than this is standing still, not walking. */
+const val BREAK_AFTER_MS = 5_000L
+/** The slowest walking that one late report of many steps is credited for, per step. */
+const val SLOW_STEP_MS = 1_000L
+
+/**
+ * The walking time of a walk: it runs while steps come and stops [BREAK_AFTER_MS] after the last one, so a break counts
+ * for that much at most. Times are on the `elapsedRealtime` clock. [step] takes each step report at the time it
+ * happened; a report that covers many steps (a phone that hands them over in a lump) is credited for them, up to the
+ * whole gap. [live] never goes down.
+ */
+class WalkClock {
+    /** Walking time up to the last step (or up to the pause). */
+    var walkedMs: Long = 0L
+        @Synchronized get
+        private set
+    /** The last step, or the (re)start. */
+    private var markMs = 0L
+
+    @Synchronized
+    fun resume(nowMs: Long) {
+        markMs = nowMs
+    }
+
+    @Synchronized
+    fun step(atMs: Long, steps: Int) {
+        val gap = atMs - markMs
+        if (gap <= 0L) return
+        walkedMs += minOf(gap, maxOf(BREAK_AFTER_MS, steps * SLOW_STEP_MS))
+        markMs = atMs
+    }
+
+    /** The walking time as of [nowMs], including the moment since the last step. */
+    @Synchronized
+    fun live(nowMs: Long): Long = walkedMs + (nowMs - markMs).coerceIn(0L, BREAK_AFTER_MS)
+
+    @Synchronized
+    fun pause(nowMs: Long) {
+        walkedMs = live(nowMs)
+        markMs = nowMs
+    }
+}
+
 // --- auto-stop ------------------------------------------------------------------------------------------------------
 
 /** The auto-stop choices in settings, minutes without a step; 0 = off. */
@@ -200,13 +245,6 @@ fun walkIdleMs(nowElapsedMs: Long, lastStepAtMs: Long, resumedAtMs: Long): Long 
 
 /** A running walk ends by itself once no step came for [autoStopMin] minutes (0 = never). */
 fun shouldAutoStop(idleMs: Long, autoStopMin: Int): Boolean = autoStopMin > 0 && idleMs >= autoStopMin * 60_000L
-
-/**
- * A walk that ended by itself is cut back to its last step: the standing still is neither walking time nor part of
- * the walk. Returns the end (wall clock) and the walking time.
- */
-fun trimmedWalkEnd(nowWallMs: Long, activeMs: Long, idleMs: Long, activeBeforeMs: Long): Pair<Long, Long> =
-    (nowWallMs - idleMs) to (activeMs - idleMs).coerceAtLeast(activeBeforeMs).coerceAtLeast(0L)
 
 /** The notification's warning once the walker has stood still a minute: "no steps for 2 min · ends at 5". */
 fun idleNote(idleMs: Long, autoStopMin: Int): String? {
