@@ -12061,3 +12061,11 @@ Some apps ask for a number or phone field where names are typed too, and the pad
 to letters. "abc" shares the "*#" key's place (half each), so the columns stay aligned. The
 keyboard logs the field type and app when it opens the pad (logcat `TileShellKeyboard`), to
 trace reports of a pad on a text box; no cause for that has been confirmed.
+
+## Space bar: flick switches language, drag moves the cursor
+
+With more than one language on, a slide of 40dp or more that ends within 250ms switches
+language (right = next). A touch held longer, or a shorter slide, moves the cursor as before.
+With English only, the cursor drag is unchanged. The globe key is now worked out from the field
+each time it is drawn, and the keys are redrawn each time the keyboard appears (it was reported
+missing until &123 was tapped; the cause was not reproduced).

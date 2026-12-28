@@ -67,7 +67,7 @@ private val POPUP_GAP = 2.dp
 private val POPUP_INSET = 4.dp
 
 /** A drag this far along the space bar starts moving the cursor; each step is one character. */
-private val CURSOR_START = 12.dp
+private val CURSOR_START = SpaceGesture.SLIDE_DP.dp
 private val CURSOR_STEP = 10.dp
 
 /** The key a touch went to, and how well the touch fitted each letter (for spatial autocorrect). */
@@ -87,6 +87,9 @@ private class Touch(
     var done = false
     var timer: Job? = null
     var lastX = down.x
+
+    /** Where the finger on the space bar was last seen. */
+    var upX = down.x
     val path = ArrayList<Offset>()
 
     enum class Mode { PRESS, POPUP, CURSOR, SWIPE }
@@ -116,6 +119,7 @@ internal fun KeyArea(
 ) {
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
+    val shows = controller.shows
     val rows = KeyboardLayouts.rowsFor(
         controller.layer,
         controller.languageKey,
@@ -317,10 +321,14 @@ internal fun KeyArea(
                     when (t.mode) {
                         Touch.Mode.PRESS -> {
                             if (t.done) return
+                            if (t.key.kind == KeyKind.SPACE) t.upX = pos.x
                             if (t.key.kind == KeyKind.SPACE && abs(pos.x - t.down.x) > px(CURSOR_START)) {
+                                // Too soon to tell from a language flick: wait for the lift, or longer.
+                                val canSwitch = ctl.languageKey
+                                if (canSwitch && System.currentTimeMillis() - t.downAt < SpaceGesture.FLICK_MS) return
                                 t.timer?.cancel()
                                 t.mode = Touch.Mode.CURSOR
-                                t.lastX = pos.x
+                                t.lastX = if (canSwitch) t.down.x + (if (pos.x > t.down.x) 1 else -1) * px(CURSOR_START) else pos.x
                                 ctl.beginCursor()
                             } else if (t.key.kind == KeyKind.CHAR && ctl.swipeEnabled) {
                                 swipeDecoder() ?: return
@@ -357,7 +365,24 @@ internal fun KeyArea(
                 fun onUp(t: Touch, cancelled: Boolean) {
                     t.timer?.cancel()
                     when (t.mode) {
-                        Touch.Mode.PRESS -> if (!t.done && !cancelled) ctl.onKey(t.key, t.evidence)
+                        Touch.Mode.PRESS -> if (!t.done && !cancelled) {
+                            val dx = t.upX - t.down.x
+                            val slid = if (t.key.kind != KeyKind.SPACE) SpaceGesture.Result.SPACE else SpaceGesture.released(
+                                dx / density.density, System.currentTimeMillis() - t.downAt, ctl.languageKey,
+                            )
+                            when (slid) {
+                                SpaceGesture.Result.SPACE -> ctl.onKey(t.key, t.evidence)
+                                SpaceGesture.Result.NEXT_LANGUAGE -> ctl.switchLanguage(1)
+                                SpaceGesture.Result.PREVIOUS_LANGUAGE -> ctl.switchLanguage(-1)
+                                SpaceGesture.Result.CURSOR -> {
+                                    val past = dx - (if (dx > 0) 1 else -1) * px(CURSOR_START)
+                                    val steps = (past / px(CURSOR_STEP)).toInt()
+                                    ctl.beginCursor()
+                                    ctl.moveCursor(if (steps != 0) steps else if (dx > 0) 1 else -1)
+                                    ctl.endCursor()
+                                }
+                            }
+                        }
                         Touch.Mode.POPUP -> {
                             val p = popup
                             popup = null
@@ -402,7 +427,7 @@ internal fun KeyArea(
             },
     ) {
         val unit = (maxWidth - keyGap * 9) / 10
-        Column(verticalArrangement = Arrangement.spacedBy(rowGap)) {
+        androidx.compose.runtime.key(shows) { Column(verticalArrangement = Arrangement.spacedBy(rowGap)) {
             rows.forEachIndexed { r, row ->
                 Row(
                     modifier = Modifier
@@ -430,7 +455,7 @@ internal fun KeyArea(
                     }
                 }
             }
-        }
+        } }
 
         if (trail.size > 1) {
             Canvas(Modifier.fillMaxSize()) {

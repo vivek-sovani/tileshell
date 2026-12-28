@@ -320,7 +320,7 @@ private fun KeyboardSettingsScreen(prefs: KeyboardPrefs) {
             BasicText("English (India)", style = TextStyle(color = tokens.fg, fontSize = 22.sp, fontWeight = FontWeight.Light))
             LanguageRow("मराठी", settings.marathi, accent, tokens) { on -> prefs.update { it.copy(marathi = on) } }
             LanguageRow("हिन्दी", settings.hindi, accent, tokens) { on -> prefs.update { it.copy(hindi = on) } }
-            Note("Tap the globe key beside emoji to switch language.", tokens)
+            Note("Tap the globe key beside emoji, or flick along the space bar, to switch language.", tokens)
         }
 
         Group("How to type मराठी and हिन्दी", tokens) {

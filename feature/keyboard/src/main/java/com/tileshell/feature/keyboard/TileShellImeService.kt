@@ -125,6 +125,11 @@ class TileShellImeService : InputMethodService(), LifecycleOwner, SavedStateRegi
         controller.onStartInput(info)
     }
 
+    override fun onWindowShown() {
+        super.onWindowShown()
+        controller.onShown(currentInputEditorInfo)
+    }
+
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
         controller.onHidden()

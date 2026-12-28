@@ -6,6 +6,7 @@ import android.media.AudioManager
 import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
@@ -96,8 +97,9 @@ class KeyboardController(
         private set
 
     /** The globe key shows while more than one language can be typed here. */
-    var languageKey by mutableStateOf(false)
-        private set
+    /** Worked out when asked, never stored: a stored copy could miss the globe out. */
+    val languageKey: Boolean
+        get() = languagesHere && settings.modes.size > 1 && layer != KeyboardLayer.NUMPAD
 
     /** The space bar's label: "English", "abc-मराठी" / "abc-हिंदी" (English letters), "मराठी" (Devanagari keys). */
     val spaceLabel: String
@@ -124,7 +126,12 @@ class KeyboardController(
 
     /** मराठी / हिन्दी words by their English-letter spelling, for swipe typing. */
     private val swipeLexicons = HashMap<KeyboardLanguage, RomanizedLexicon>()
-    private var inputType = 0
+    /** Snapshot state: the keys are drawn from it (the globe key). */
+    private var inputType by mutableIntStateOf(0)
+
+    /** Bumped each time the keyboard comes on screen, so the keys are drawn afresh. */
+    var shows by mutableIntStateOf(0)
+        private set
 
     /** The letters typed so far in the current word (English letters), or null when unknown; read by [touchPriors]. */
     private var touchPrefix: String? = null
@@ -237,6 +244,15 @@ class KeyboardController(
             scope.launch { emojiWords = runCatching { EmojiStore.words(service) }.getOrNull() }
         }
         refresh()
+    }
+
+    /**
+     * The keyboard came on screen. If the field is not the one the keys were set
+     * up for (a number pad left over on a text box), set up again.
+     */
+    fun onShown(info: EditorInfo?) {
+        if (info != null && info.inputType != inputType) onStartInput(info) else refresh()
+        shows++
     }
 
     /**
@@ -964,7 +980,6 @@ class KeyboardController(
     /** Re-reads the text round the cursor: auto capital and the strip. */
     private fun refresh() {
         devanagariKeys = language.indic && !settings.lettersNow
-        languageKey = languagesHere && settings.modes.size > 1 && layer != KeyboardLayer.NUMPAD
         val ic = service.currentInputConnection
         val before = ic?.getTextBeforeCursor(CONTEXT_CHARS, 0)
         fullVowels = !TypingRules.endsInConsonant(before)

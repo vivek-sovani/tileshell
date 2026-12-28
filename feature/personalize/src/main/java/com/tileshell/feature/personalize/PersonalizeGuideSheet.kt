@@ -360,7 +360,7 @@ fun PersonalizeGuideSheet(
                                     "keyboard settings (open it from the personalize row, the keyboard's tools row or android's keyboard list) has key size, key spacing and \"use the windows phone look\", haptic strength, autocorrect level, theme and accent colour",
                                     "smart touch makes the letters likely to come next a little easier to hit, and touch calibration learns where your thumbs land; both can be switched off, and nothing is kept but a few numbers",
                                     "the tools row (the menu icon at the start of an empty strip) opens clipboard, one-handed mode and settings; the emoji key has search; hold space and slide to move the cursor",
-                                    "for मराठी or हिन्दी, turn the language on in keyboard settings and press the globe key to step between languages; then either spell words in english letters (\"namaskar\" → नमस्कार) and pick from the strip, or use the devanagari keys",
+                                    "for मराठी or हिन्दी, turn the language on in keyboard settings and press the globe key or flick along the space bar to step between languages; then either spell words in english letters (\"namaskar\" → नमस्कार) and pick from the strip, or use the devanagari keys",
                                     "learned words, clipboard history and your spellings stay on this phone and can be cleared in keyboard settings; it is a beta, so some words may still come out wrong",
                                 ),
                             )

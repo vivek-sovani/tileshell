@@ -489,7 +489,7 @@ fun AboutSheet(
                                     "smart touch and touch calibration: likely next letters are easier to hit, and the keyboard learns where your thumbs land — only a few numbers are kept, never what you type",
                                     "key size, key spacing and a one-tap \"windows phone look\" (large keys, tight gaps), and light, medium or strong key haptics",
                                     "next-word suggestions from what you've just typed and your own habits — \"good\" offers morning, afternoon, evening or night by the time of day",
-                                    "type मराठी or हिन्दी two ways: spell it in english letters (\"namaskar\" → नमस्कार, \"energy\" → एनर्जी), or use devanagari keys in varnamala order — the globe key steps through english, मराठी and हिन्दी",
+                                    "type मराठी or हिन्दी two ways: spell it in english letters (\"namaskar\" → नमस्कार, \"energy\" → एनर्जी), or use devanagari keys in varnamala order — the globe key, or a quick flick along the space bar, steps through english, मराठी and हिन्दी",
                                     "emoji with search, and the emoji for the word you type in the strip (\"pizza\" → 🍕), clipboard history, a number pad for number fields, one-handed mode, and hold space to move the cursor",
                                     "everything you type, learn or copy stays on your phone — the keyboard never connects to the internet, and nothing is learned in password fields",
                                     "beta: it is still being tuned, marathi and hindi typing and wordflow especially — if a word comes out wrong, the strip offers other spellings",
