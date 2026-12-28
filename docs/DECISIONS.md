@@ -12069,3 +12069,11 @@ language (right = next). A touch held longer, or a shorter slide, moves the curs
 With English only, the cursor drag is unchanged. The globe key is now worked out from the field
 each time it is drawn, and the keys are redrawn each time the keyboard appears (it was reported
 missing until &123 was tapped; the cause was not reproduced).
+
+## Marathi spellings: real words lead, every combination in the strip
+
+"chan" gave चॅन: छ and the long vowel each cost points, a final "n" became the dot (चं), and
+ॅ spellings paid little. Now "ch" as छ costs less, a plain final "an" is rarely the dot in
+Marathi, and ॅ / ॲ spellings the rules make rank below Marathi words (English loan spellings
+are unaffected). The strip offers up to 12 (it scrolls): real words, completions, then other
+letter combinations.

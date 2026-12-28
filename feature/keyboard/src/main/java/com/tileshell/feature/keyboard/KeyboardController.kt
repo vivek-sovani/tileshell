@@ -1099,6 +1099,8 @@ class KeyboardController(
                 listOf(StripWord(typed, StripWord.Kind.TYPED, best = englishFirst)) +
                     words.filter { it != typed }.mapIndexed { i, w -> StripWord(w, StripWord.Kind.WORD, best = !englishFirst && i == 0) },
                 emojiWords?.get(typed),
+                // The strip scrolls: keep every spelling, the emoji after them.
+                size = TRANSLIT_STRIP + 2,
             )
         }
     }
@@ -1111,7 +1113,7 @@ class KeyboardController(
         next: List<String> = emptyList(),
     ) = Transliterator.candidates(
         typed, lang, lex, remembered,
-        loans = loanWords[lang], english = lexicons[KeyboardLanguage.ENGLISH], next = next,
+        limit = TRANSLIT_STRIP, loans = loanWords[lang], english = lexicons[KeyboardLanguage.ENGLISH], next = next,
     )
 
     /**
@@ -1150,6 +1152,9 @@ class KeyboardController(
 
     private companion object {
         const val CONTEXT_CHARS = 64
+
+        /** मराठी / हिन्दी spellings offered for the letters typed (the strip scrolls). */
+        const val TRANSLIT_STRIP = 12
 
         /** How many likely next words a swipe's ranking looks at. */
         const val SWIPE_CONTEXT_WORDS = 8

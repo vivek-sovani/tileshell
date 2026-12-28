@@ -225,8 +225,11 @@ private fun Strip(controller: KeyboardController, colors: KeyboardColors, accent
                         // As wide as its text, up to the room the strip has.
                         Box(Modifier.weight(1f)) { FreshClipChip(fresh, colors) { controller.pasteClip(fresh) } }
                     } else {
+                        // New letters, new words: start from the best one again.
+                        val scroll = rememberScrollState()
+                        LaunchedEffect(controller.strip) { scroll.scrollTo(0) }
                         Row(
-                            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                            modifier = Modifier.weight(1f).horizontalScroll(scroll),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             for (word in controller.strip) StripWordCell(word, colors, accent) { controller.onStripWord(word) }

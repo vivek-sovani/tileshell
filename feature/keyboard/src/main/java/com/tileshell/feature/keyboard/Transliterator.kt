@@ -113,7 +113,8 @@ object Transliterator {
             // paschim → पश्चिम, nischay → निश्चय typed with the s.
             "sch" to o("श्च" to 0f, "स्च" to 0.8f),
             "kh" to if (marathi) one("ख") else o("ख" to 0f, "ख़" to 1.0f), "gh" to one("घ"),
-            "ch" to o("च" to 0f, "छ" to 1f),
+            // छ is very often typed with one h (chan → छान).
+            "ch" to o("च" to 0f, "छ" to 0.4f),
             "jh" to one("झ"),
             // tt is त्त (उत्तर, सत्ता) or ट्ट (पट्टा, नट्टापट्टा, सुट्टी); the word list says which.
             "tt" to o("त्त" to 0f, "ट्ट" to 0.7f, "तत" to 0.8f, "ट्त" to 1.2f, "त्ट" to 1.2f, "टट" to 1.5f, "टत" to 2.0f, "तट" to 2.0f),
@@ -150,6 +151,10 @@ object Transliterator {
     private const val NASAL_STAYS_BEFORE = "यरवलळमनण"
     private const val NASAL_JOIN_COST = 0.3f
     private const val FINAL_DOT_COST = 0.5f
+    private const val MARATHI_END_DOT_COST = 1.5f
+
+    /** ॅ / ॲ write English sounds: a spelling the rules alone made with them ranks below Marathi words. */
+    private const val ENGLISH_VOWEL_PENALTY = 40f
 
     /** kh, ch, th… read as a consonant then ह (कहा for kaha) cost this much more than the aspirate, so "cha" is चा and not चहा. */
     private const val SPLIT_H_COST = 3.2f
@@ -261,7 +266,9 @@ object Transliterator {
                             next += State(s.text + opt.text, s.cost + opt.cost, true, nasal)
                             // A final n after a vowel is usually nasal: nahin → नहीं, main → मैं, maan → माँ.
                             if (last && nasal && s.text.isNotEmpty()) {
-                                next += State(s.text + ANUSVARA, s.cost + 0.4f, false, false)
+                                // Marathi rarely types a plain "an" for the dot (chan is छान, not चं).
+                                val dot = if (lang == KeyboardLanguage.MARATHI) MARATHI_END_DOT_COST else 0.4f
+                                next += State(s.text + ANUSVARA, s.cost + dot, false, false)
                                 next += State(s.text + CHANDRABINDU, s.cost + 0.2f + chandraCost, false, false)
                             }
                             // h after a vowel can be the visarga (स्वतःला, दुःख).
@@ -335,7 +342,8 @@ object Transliterator {
         val byText = HashMap<String, Float>()
         for ((text, cost) in spelled) {
             val e = lexicon?.lookup(text)
-            byText[text] = if (e != null) REAL_WORD + e.freq - cost * COST_WEIGHT else -cost * COST_WEIGHT
+            val english = if (text.any { it == 'ॅ' || it == 'ॲ' }) ENGLISH_VOWEL_PENALTY else 0f
+            byText[text] = if (e != null) REAL_WORD + e.freq - cost * COST_WEIGHT - english else -cost * COST_WEIGHT - english
         }
         // Each further spelling of the English word a little behind the first.
         loanSpellings.forEachIndexed { i, text ->
@@ -376,7 +384,9 @@ object Transliterator {
         for ((prefix, _) in spelled.take(2)) {
             for (w in next) if (w.length > prefix.length && w.startsWith(prefix) && out.size < limit) out += w
         }
-        if (lexicon != null && out.size < limit) {
+        // A long strip keeps room for the other letter combinations after the words.
+        val room = if (limit > LITERAL_SLOTS * 2) limit - LITERAL_SLOTS else limit
+        if (lexicon != null && out.size < room) {
             // Completions of the likeliest spellings together, the commonest (and
             // the closest to what was typed) first, not just the first spelling's.
             val pool = HashMap<String, Float>()
@@ -387,7 +397,7 @@ object Transliterator {
                     pool[c.word] = maxOf(pool[c.word] ?: Float.NEGATIVE_INFINITY, score)
                 }
             }
-            for ((w, _) in pool.entries.sortedByDescending { it.value }) if (out.size < limit) out += w
+            for ((w, _) in pool.entries.sortedByDescending { it.value }) if (out.size < room) out += w
         }
         if (loans != null && latin.length >= MIN_LOAN_PREFIX) {
             for (c in loans.completions(latin, 1)) if (out.size < limit) out += c
@@ -453,6 +463,7 @@ object Transliterator {
     private val ENGLISH_PRIORITY_LETTERS = 3..5
 
     private const val COMPLETION_SPELLINGS = 6
+    private const val LITERAL_SLOTS = 5
     private const val COMPLETIONS_PER_SPELLING = 3
 
     /** Letters that make one sound, which on their own mean that sound's letter. */

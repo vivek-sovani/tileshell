@@ -187,4 +187,12 @@ class TransliteratorTest {
         assertEquals("एकही", mr("ekhi"))
         assertEquals("अपहरण", mr("apharan"))
     }
+
+    @Test
+    fun `chan is the Marathi word, with the other spellings offered too`() {
+        assertEquals("छान", mr("chan"))
+        val all = Transliterator.candidates("chan", KeyboardLanguage.MARATHI, marathi, limit = 12)
+        for (w in listOf("छान", "चान", "चन", "चॅन")) assertTrue(w, w in all)
+        assertTrue(all.indexOf("चन") < all.indexOf("चॅन"))
+    }
 }
