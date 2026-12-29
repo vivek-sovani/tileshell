@@ -439,6 +439,7 @@ fun AboutSheet(
                             accent = accent,
                             tokens = tokens,
                             items = listOf(
+                                "search settings in personalize — type what you want to change and tap the result to jump to it",
                                 "14 accent colours to choose from",
                                 "per-tile colour — give any tile its own colour in edit mode",
                                 "tile colour from app icon — auto-picks the dominant colour",

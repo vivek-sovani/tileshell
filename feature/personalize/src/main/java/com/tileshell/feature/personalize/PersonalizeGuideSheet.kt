@@ -121,6 +121,15 @@ fun PersonalizeGuideSheet(
                     when (page) {
                     0 -> {
                         FeatureGroup(
+                            title = "find a setting",
+                            accent = accent,
+                            tokens = tokens,
+                            items = listOf(
+                                "personalize · tap \"search settings\" under the title, or the search button in the bottom bar, and type what you want to change — everyday words work: font, dark mode, gap, backup",
+                                "tap a result: personalize goes to that setting and lights it for a moment, or opens its own screen. back clears the search first",
+                            ),
+                        )
+                        FeatureGroup(
                             title = "colours",
                             accent = accent,
                             tokens = tokens,

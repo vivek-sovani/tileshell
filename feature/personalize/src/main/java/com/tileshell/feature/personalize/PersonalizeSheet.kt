@@ -376,6 +376,13 @@ fun PersonalizeSheet(
     var showLiveTilesPermissionPrompt by remember { mutableStateOf(false) }
     // "live data refresh" opens as its own screen on top of the sheet.
     var liveRefreshOpen by remember { mutableStateOf(false) }
+    // Settings search: its own screen on top of the sheet.
+    var searchOpen by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+    // A result on the panorama, waiting to be scrolled to and lit.
+    var searchTarget by remember { mutableStateOf<SettingDestination.Section?>(null) }
+    val spotlight = remember { SettingSpotlight() }
+    if (!sessionOpen) searchOpen = false
 
     // Android back / back-gesture closes the sheet. When a sub-sheet (about,
     // folders, bing history) is open on top, its own handler — registered later —
@@ -383,6 +390,10 @@ fun PersonalizeSheet(
     BackHandler(enabled = visible) { onDismiss() }
     // Registered after the sheet's own handler, so it takes back first.
     BackHandler(enabled = visible && liveRefreshOpen) { liveRefreshOpen = false }
+    // Back clears the search first, then closes it.
+    BackHandler(enabled = visible && searchOpen) {
+        if (searchQuery.isNotEmpty()) searchQuery = "" else searchOpen = false
+    }
 
     if (showResetTileStyleConfirm) {
         AlertDialog(
@@ -433,6 +444,36 @@ fun PersonalizeSheet(
         snapshotFlow { sectionPager.currentPage }.collect { PersonalizeSectionMemory.page = it }
     }
 
+    LaunchedEffect(searchTarget) {
+        val target = searchTarget ?: return@LaunchedEffect
+        sectionPager.scrollToPage(target.section)
+        spotlight.reveal(target)
+        searchTarget = null
+    }
+    val openSearch = {
+        searchQuery = ""
+        searchOpen = true
+    }
+    fun openResult(entry: SettingEntry) {
+        searchOpen = false
+        when (val d = entry.destination) {
+            is SettingDestination.Section -> searchTarget = d
+            is SettingDestination.Screen -> when (d.screen) {
+                SettingScreen.REFRESH_RATES -> liveRefreshOpen = true
+                SettingScreen.FOLDERS -> onFolders()
+                SettingScreen.DOCK -> onEdgeStrip()
+                SettingScreen.NEWS_REGION -> onNewsRegion()
+                SettingScreen.PERMISSIONS -> onPermissions()
+                SettingScreen.HIDDEN_APPS -> onHiddenApps()
+                SettingScreen.SNAPSHOTS -> onOpenBackup(BackupSection.SNAPSHOTS)
+                SettingScreen.BACKUP_FILE -> onOpenBackup(BackupSection.FILE)
+                SettingScreen.RESET -> onOpenBackup(BackupSection.RESET)
+                SettingScreen.GUIDE -> onPersonalizeGuide()
+                SettingScreen.ABOUT -> onAbout()
+            }
+        }
+    }
+
     SheetStage(rightHalf = rightHalf, spanHinge = true, modifier = modifier) {
         // Scrim (prototype rgba(0,0,0,.5)); tap to dismiss.
         Box(
@@ -469,7 +510,13 @@ fun PersonalizeSheet(
                 pagerState = sectionPager,
                 tokens = tokens,
                 modifier = Modifier.weight(1f),
+                belowTitle = { SettingSearchBox(tokens, openSearch) },
             ) { page ->
+                androidx.compose.runtime.CompositionLocalProvider(
+                    LocalSettingSpotlight provides spotlight,
+                    LocalSettingSection provides page,
+                    LocalSettingAccent provides accent,
+                ) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -934,9 +981,11 @@ fun PersonalizeSheet(
                                 // gesture.
                                 var transparencyDraft by remember(transparency) { mutableFloatStateOf(transparency) }
                                 Spacer(Modifier.height(14.dp))
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("tile transparency", color = tokens.fgDim, fontSize = 13.sp)
-                                    Text("${(transparencyDraft * 100).roundToInt()}%", color = tokens.fgDim, fontSize = 13.sp)
+                                SettingAnchor("tile transparency", accent) {
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("tile transparency", color = tokens.fgDim, fontSize = 13.sp)
+                                        Text("${(transparencyDraft * 100).roundToInt()}%", color = tokens.fgDim, fontSize = 13.sp)
+                                    }
                                 }
                                 Spacer(Modifier.height(4.dp))
                                 Slider(
@@ -952,7 +1001,7 @@ fun PersonalizeSheet(
                             if (currentBackground == TileBackgroundStyle.TINTED) {
                                 var strengthDraft by remember(tintStrength) { mutableFloatStateOf(tintStrength) }
                                 Spacer(Modifier.height(14.dp))
-                                Text("glass colour", color = tokens.fgDim, fontSize = 13.sp)
+                                SettingAnchor("glass colour", accent) { Text("glass colour", color = tokens.fgDim, fontSize = 13.sp) }
                                 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
                                 androidx.compose.foundation.layout.FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
                                     listOf(
@@ -977,9 +1026,11 @@ fun PersonalizeSheet(
                                     fontSize = 13.sp,
                                 )
                                 Spacer(Modifier.height(10.dp))
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("tint strength", color = tokens.fgDim, fontSize = 13.sp)
-                                    Text("${(strengthDraft * 100).roundToInt()}%", color = tokens.fgDim, fontSize = 13.sp)
+                                SettingAnchor("tint strength", accent) {
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("tint strength", color = tokens.fgDim, fontSize = 13.sp)
+                                        Text("${(strengthDraft * 100).roundToInt()}%", color = tokens.fgDim, fontSize = 13.sp)
+                                    }
                                 }
                                 Spacer(Modifier.height(4.dp))
                                 Slider(
@@ -1009,9 +1060,11 @@ fun PersonalizeSheet(
                                 HorizontalDivider(color = tokens.tileLine)
                                 Spacer(Modifier.height(18.dp))
 
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("corner radius", color = tokens.fgDim, fontSize = 13.sp)
-                                    Text("${cornerRadius.roundToInt()}", color = tokens.fgDim, fontSize = 13.sp)
+                                SettingAnchor("corner radius", accent) {
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("corner radius", color = tokens.fgDim, fontSize = 13.sp)
+                                        Text("${cornerRadius.roundToInt()}", color = tokens.fgDim, fontSize = 13.sp)
+                                    }
                                 }
                                 Spacer(Modifier.height(4.dp))
                                 Row(
@@ -1054,9 +1107,11 @@ fun PersonalizeSheet(
                                 // gaps never fragment the show-through wallpaper.
                                 if (!tiledWallpaper) {
                                     Spacer(Modifier.height(14.dp))
-                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text("tile spacing", color = tokens.fgDim, fontSize = 13.sp)
-                                        Text("${tileGap.roundToInt()}", color = tokens.fgDim, fontSize = 13.sp)
+                                    SettingAnchor("tile spacing", accent) {
+                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                            Text("tile spacing", color = tokens.fgDim, fontSize = 13.sp)
+                                            Text("${tileGap.roundToInt()}", color = tokens.fgDim, fontSize = 13.sp)
+                                        }
                                     }
                                     Spacer(Modifier.height(4.dp))
                                     Row(
@@ -1260,7 +1315,7 @@ fun PersonalizeSheet(
                                 // hidden entirely in TILES, where this setting is unused.
                                 if (homeStyle == HomeStyle.ICONS) {
                                     Spacer(Modifier.height(6.dp))
-                                    Text("icon shape", color = tokens.fgDim, fontSize = 13.sp)
+                                    SettingAnchor("icon shape", accent) { Text("icon shape", color = tokens.fgDim, fontSize = 13.sp) }
                                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                         IconShape.entries.forEach { candidate ->
                                             Column(
@@ -1300,7 +1355,7 @@ fun PersonalizeSheet(
                                         }
                                     }
                                 }
-                                Text("icon style", color = tokens.fgDim, fontSize = 13.sp)
+                                SettingAnchor("icon style", accent) { Text("icon style", color = tokens.fgDim, fontSize = 13.sp) }
                                 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
                                 androidx.compose.foundation.layout.FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
                                     SegCell("match tiles", selected = iconStyle == com.tileshell.core.data.settings.IconStyle.MATCH_TILES, accent = accent, fg = tokens.fg, equalWidth = false) { onIconStyleChange(com.tileshell.core.data.settings.IconStyle.MATCH_TILES) }
@@ -1465,7 +1520,7 @@ fun PersonalizeSheet(
                         }
                         // ---- lock layout ----
                         SettingGroup(label = "layout", tokens.fgDim) {
-                            if (!lockLayout) WallpaperNavRow("edit start", "edit ›", accent, tokens, onEditStart)
+                            if (!lockLayout) SettingAnchor("edit start", accent) { WallpaperNavRow("edit start", "edit ›", accent, tokens, onEditStart) }
                             ToggleRow("lock layout", on = lockLayout, accent = accent, tokens, onLockLayoutChange)
                             Text(
                                 "when on, edit mode never opens — nothing can be moved, resized, or removed by accident",
@@ -1505,49 +1560,53 @@ fun PersonalizeSheet(
                                     color = tokens.fgDim,
                                     fontSize = 12.sp,
                                 )
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable(onClick = {
-                                            if (notificationsEnabled) onNotificationAccess() else showLiveTilesPermissionPrompt = true
-                                        })
-                                        .padding(vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(text = "badges & live mail", color = tokens.fg, fontSize = 14.sp)
-                                    Spacer(Modifier.weight(1f))
-                                    Text(
-                                        text = if (notificationsEnabled) "on ›" else "allow access ›",
-                                        color = if (notificationsEnabled) accent else tokens.fgDim,
-                                        fontSize = 13.sp,
-                                    )
-                                }
-                                if (notificationsEnabled && !batteryOptimizationExempt) {
+                                SettingAnchor("badges & live mail", accent) {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clickable(onClick = onBatteryExemption)
+                                            .clickable(onClick = {
+                                                if (notificationsEnabled) onNotificationAccess() else showLiveTilesPermissionPrompt = true
+                                            })
                                             .padding(vertical = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = "background activity",
-                                                color = tokens.fg,
-                                                fontSize = 14.sp,
-                                            )
-                                            Text(
-                                                text = if (batteryGuidanceNote.isNotEmpty()) {
-                                                    batteryGuidanceNote
-                                                } else {
-                                                    "exempt from battery optimisation for reliable badges"
-                                                },
-                                                color = tokens.fgDim,
-                                                fontSize = 12.sp,
-                                            )
+                                        Text(text = "badges & live mail", color = tokens.fg, fontSize = 14.sp)
+                                        Spacer(Modifier.weight(1f))
+                                        Text(
+                                            text = if (notificationsEnabled) "on ›" else "allow access ›",
+                                            color = if (notificationsEnabled) accent else tokens.fgDim,
+                                            fontSize = 13.sp,
+                                        )
+                                    }
+                                }
+                                if (notificationsEnabled && !batteryOptimizationExempt) {
+                                    SettingAnchor("background activity", accent) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable(onClick = onBatteryExemption)
+                                                .padding(vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = "background activity",
+                                                    color = tokens.fg,
+                                                    fontSize = 14.sp,
+                                                )
+                                                Text(
+                                                    text = if (batteryGuidanceNote.isNotEmpty()) {
+                                                        batteryGuidanceNote
+                                                    } else {
+                                                        "exempt from battery optimisation for reliable badges"
+                                                    },
+                                                    color = tokens.fgDim,
+                                                    fontSize = 12.sp,
+                                                )
+                                            }
+                                            Spacer(Modifier.width(8.dp))
+                                            Text(text = "fix ›", color = accent, fontSize = 13.sp)
                                         }
-                                        Spacer(Modifier.width(8.dp))
-                                        Text(text = "fix ›", color = accent, fontSize = 13.sp)
                                     }
                                 }
                             }
@@ -1615,31 +1674,33 @@ fun PersonalizeSheet(
                                     color = tokens.fgDim,
                                     fontSize = 12.sp,
                                 )
-                                Column {
-                                    Text("your name", color = tokens.fgDim, fontSize = 13.sp)
-                                    Spacer(Modifier.height(6.dp))
-                                    BasicTextField(
-                                        value = userName,
-                                        onValueChange = onUserNameChange,
-                                        singleLine = true,
-                                        textStyle = TextStyle(color = tokens.fg, fontSize = 14.sp),
-                                        cursorBrush = SolidColor(accent),
-                                        keyboardOptions = KeyboardOptions(
-                                            capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Words,
-                                            imeAction = ImeAction.Done,
-                                        ),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            // Lumia's text box: square, with a plain border.
-                                            .border(2.dp, tokens.fgDim)
-                                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                                        decorationBox = { inner ->
-                                            if (userName.isEmpty()) {
-                                                Text("shown in the feed's greeting", color = tokens.fgDim, fontSize = 14.sp)
-                                            }
-                                            inner()
-                                        },
-                                    )
+                                SettingAnchor("your name", accent) {
+                                    Column {
+                                        Text("your name", color = tokens.fgDim, fontSize = 13.sp)
+                                        Spacer(Modifier.height(6.dp))
+                                        BasicTextField(
+                                            value = userName,
+                                            onValueChange = onUserNameChange,
+                                            singleLine = true,
+                                            textStyle = TextStyle(color = tokens.fg, fontSize = 14.sp),
+                                            cursorBrush = SolidColor(accent),
+                                            keyboardOptions = KeyboardOptions(
+                                                capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Words,
+                                                imeAction = ImeAction.Done,
+                                            ),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                // Lumia's text box: square, with a plain border.
+                                                .border(2.dp, tokens.fgDim)
+                                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                            decorationBox = { inner ->
+                                                if (userName.isEmpty()) {
+                                                    Text("shown in the feed's greeting", color = tokens.fgDim, fontSize = 14.sp)
+                                                }
+                                                inner()
+                                            },
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1717,26 +1778,28 @@ fun PersonalizeSheet(
                         SettingGroup(label = "system", tokens.fgDim) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (!isDefaultLauncher) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable(onClick = onSetDefaultLauncher)
-                                            .padding(vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(text = "default launcher", color = tokens.fg, fontSize = 14.sp)
-                                            Text(
-                                                text = "make tileshell your home screen",
-                                                color = tokens.fgDim,
-                                                fontSize = 12.sp,
-                                            )
+                                    SettingAnchor("default launcher", accent) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable(onClick = onSetDefaultLauncher)
+                                                .padding(vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(text = "default launcher", color = tokens.fg, fontSize = 14.sp)
+                                                Text(
+                                                    text = "make tileshell your home screen",
+                                                    color = tokens.fgDim,
+                                                    fontSize = 12.sp,
+                                                )
+                                            }
+                                            Spacer(Modifier.width(8.dp))
+                                            Text(text = "set ›", color = accent, fontSize = 13.sp)
                                         }
-                                        Spacer(Modifier.width(8.dp))
-                                        Text(text = "set ›", color = accent, fontSize = 13.sp)
                                     }
                                 }
-                                KeyboardRow(accent, tokens)
+                                SettingAnchor("tileshell keyboard", accent) { KeyboardRow(accent, tokens) }
                                 ToggleRow("hide status bar", on = hideStatusBar, accent = accent, tokens, onHideStatusBarChange)
                                 Text(
                                     "hides the clock/battery/signal strip at the top of the screen — swipe down " +
@@ -1787,7 +1850,7 @@ fun PersonalizeSheet(
                                 }
                                 Text(text = "open ›", color = accent, fontSize = 13.sp)
                             }
-                            QuickSettingsTileRow(tokens, accent)
+                            SettingAnchor("add to quick settings", accent) { QuickSettingsTileRow(tokens, accent) }
                         }
                         // ---- backup & restore ----
                         SettingGroup(label = "backups, snapshots & reset", tokens.fgDim) {
@@ -1851,6 +1914,7 @@ fun PersonalizeSheet(
                         }
                     }
                 }
+                }
             }
             // The device's own Settings icon, as on the sheet's "android settings" row (the gear glyph until it loads).
             val settingsAppIcon = rememberAndroidSettingsIcon()
@@ -1858,9 +1922,30 @@ fun PersonalizeSheet(
                 tokens = tokens,
                 actions = listOf(
                     HubAppBarAction("back", "close personalize", "back", onDismiss),
+                    HubAppBarAction("search", "search settings", "search", openSearch),
                     HubAppBarAction("help", "how to personalize", "guide", onPersonalizeGuide).highlighted(if (highlightGuide) accent else null),
                     HubAppBarAction("settings", "android settings", "android settings", onSystemSettings).withIcon(settingsAppIcon),
                 ),
+            )
+        }
+
+        if (searchOpen) {
+            val context = LocalContext.current
+            SettingSearchScreen(
+                query = searchQuery,
+                onQueryChange = { searchQuery = it },
+                availability = remember(isDefaultLauncher) {
+                    SettingsAvailability(
+                        keyboard = com.tileshell.core.data.KeyboardFeature.ENABLED,
+                        isDefaultLauncher = isDefaultLauncher,
+                        quickSettingsOffer = QuickSettingsTile.showInPersonalize(context),
+                    )
+                },
+                accent = accent,
+                tokens = tokens,
+                onClose = { searchOpen = false },
+                onPick = ::openResult,
+                modifier = Modifier.graphicsLayer { translationY = size.height * (1f - progress) },
             )
         }
 
@@ -2039,9 +2124,6 @@ private fun rememberPhotoThumbnail(uri: String, minSidePx: Int = 200): ImageBitm
     }.value
 }
 
-/** The personalize panorama's sections, in swipe order. */
-private val PERSONALIZE_SECTIONS = listOf("colours", "tiles", "wallpaper", "start", "live", "glance", "system")
-
 /** A compact tappable navigation row: dim label on the left, accent action on the right. */
 @Composable
 internal fun WallpaperNavRow(
@@ -2073,17 +2155,19 @@ private fun ToggleRow(
     tokens: com.tileshell.core.design.ColorTokens,
     onChange: (Boolean) -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onChange(!on) }
-            .semantics { stateDescription = if (on) "on" else "off" }
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text = label, color = tokens.fg, fontSize = 17.sp, fontWeight = FontWeight.Light, modifier = Modifier.weight(1f))
-        Spacer(Modifier.width(12.dp))
-        com.tileshell.core.design.LumiaSwitch(on, accent, tokens, onChange)
+    SettingAnchor(label, accent) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onChange(!on) }
+                .semantics { stateDescription = if (on) "on" else "off" }
+                .padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(text = label, color = tokens.fg, fontSize = 17.sp, fontWeight = FontWeight.Light, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(12.dp))
+            com.tileshell.core.design.LumiaSwitch(on, accent, tokens, onChange)
+        }
     }
 }
 
@@ -2106,17 +2190,21 @@ internal fun WallpaperCell(
     )
 }
 
+private val LocalSettingAccent = androidx.compose.runtime.staticCompositionLocalOf { Color.Transparent }
+
 /** A labelled settings group (prototype .set-group / .set-label). */
 @Composable
 private fun SettingGroup(label: String, labelColor: Color, content: @Composable () -> Unit) {
-    Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 18.dp)) {
-        Text(
-            text = label,
-            color = labelColor,
-            fontSize = 14.sp,
-            modifier = Modifier.padding(bottom = 6.dp),
-        )
-        content()
+    SettingAnchor(label, LocalSettingAccent.current) {
+        Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 18.dp)) {
+            Text(
+                text = label,
+                color = labelColor,
+                fontSize = 14.sp,
+                modifier = Modifier.padding(bottom = 6.dp),
+            )
+            content()
+        }
     }
 }
 

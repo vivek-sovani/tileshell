@@ -12077,3 +12077,10 @@ missing until &123 was tapped; the cause was not reproduced).
 Marathi, and ॅ / ॲ spellings the rules make rank below Marathi words (English loan spellings
 are unaffected). The strip offers up to 12 (it scrolls): real words, completions, then other
 letter combinations.
+
+## Search in personalize (2026-12-29, user-requested)
+- A "search settings" box under the personalize title, plus a search button in the app bar. It opens its own screen; back clears the text, then closes it.
+- The index is hand-written (`PersonalizeSearch.kt`): one entry per setting, sub-screens included, with everyday words. Every word typed must match (title, everyday words or where it lives); filler such as "how do i change" is ignored. **A new setting needs an entry here.**
+- A result on the panorama scrolls to the row, or to its group when the row isn't showing (the result says when it shows), and tints it for 1.6 s (`SettingSpotlight`). Groups and switches register themselves by label; other rows are wrapped in `SettingAnchor`, so an entry's `group` / `row` must equal the on-screen label.
+- A result on a sub-screen opens that screen; it does not scroll within it. Settings inside hubs are not covered.
+- Mocked up, not built: replacing the panorama with a Windows Phone style "system | applications" list (`design/mockups/personalize-list/`), after the user noted that Windows Phone settings were not a hub. Waiting for approval.
