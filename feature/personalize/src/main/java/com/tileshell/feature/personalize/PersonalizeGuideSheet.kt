@@ -125,7 +125,8 @@ fun PersonalizeGuideSheet(
                             accent = accent,
                             tokens = tokens,
                             items = listOf(
-                                "personalize · tap \"search settings\" under the title, or the search button in the bottom bar, and type what you want to change — everyday words work: font, dark mode, gap, backup",
+                                "personalize is a settings list in two pivots, \"system\" and \"applications\"; each row shows what it is set to and opens its own page, and back returns to the list",
+                                "tap \"search settings\" on the list, or the search button in the bottom bar, and type what you want to change — everyday words work: font, dark mode, gap, backup",
                                 "tap a result: personalize goes to that setting and lights it for a moment, or opens its own screen. back clears the search first",
                             ),
                         )
@@ -137,7 +138,7 @@ fun PersonalizeGuideSheet(
                             items = listOf(
                                 "personalize · accent colour sets the colour every tile uses by default",
                                 "in edit mode, tap the colour dot on a selected tile to give just that tile its own colour",
-                                "turn on \"tile colour from app icon\" (personalize · colour & fill) to auto-pick each app's dominant colour instead",
+                                "turn on \"tile colour from app icon\" (personalize · theme) to auto-pick each app's dominant colour instead",
                                 "pick \"multicolour\" as the tile colour source to keep each tile's own colour, grouped by purpose",
                                 "pick \"wallpaper\" as the tile colour source to tint every tile with the same wallpaper-derived accent the feed page and quick panel already use",
                                 "turn on \"gradient fill\" for a subtle diagonal gradient instead of a flat colour",
@@ -162,7 +163,7 @@ fun PersonalizeGuideSheet(
                             tokens = tokens,
                             visual = { TileLookVisual(accent, tokens) },
                             items = listOf(
-                                "personalize · tile background: none, transparent (glass), behind tiles, or widget cards",
+                                "personalize · tiles · tile style: none, transparent (glass), behind tiles, or widget cards",
                                 "with transparent chosen, drag \"tile transparency\" to control how see-through tiles are",
                                 "widget cards turns every tile into its own rounded, translucent card floating over the wallpaper, like a home-screen gadget — a fixed corner radius and gap replace the corner-radius/spacing sliders, which have no effect here",
                                 "widget cards also carries onto the feed page — weather, today, and now-playing become the same translucent cards there",
@@ -170,7 +171,7 @@ fun PersonalizeGuideSheet(
                                 "quick panel's brightness/volume sliders match too — a frosted translucent track instead of a solid bar",
                                 "personalize · tiles · units: °C · km or °F · mph · miles, or auto by region",
                                 "personalize · tiles · tile depth: off, tilt (leans when pressed) or lighting (highlight, shading and a floating face)",
-                                "personalize · colours · hub colour (with tile colour on \"wallpaper\"): hubs follow the tiles or keep your accent",
+                                "personalize · theme · hub colour (with tile colour on \"wallpaper\"): hubs follow the tiles or keep your accent",
                                 "\"tile outline\" (transparent, behind tiles and tinted glass) drops the thin edge line around each tile, so neighbours read as one continuous surface",
                                 "tile style · tinted glass: every tile is a see-through wash of its own colour with a soft sheen and edge; the tint strength slider sets how strong the wash is, and the text and icons keep a readable contrast",
                                 "tinted glass · glass colour: tile colour (each tile's own), smoke (a dark grey veil, reads on any wallpaper), wallpaper (the wallpaper's main colour), accent (your accent colour) or frost (the wallpaper behind each tile softened, with a light veil; photo wallpapers)",
@@ -191,14 +192,14 @@ fun PersonalizeGuideSheet(
                             items = listOf(
                                 "shown on first launch as a short setup: tiles or icons (with a live preview), then theme, tile colour, and default or custom apps",
                                 "\"custom\" lists your apps with the defaults already ticked — untick or add apps; hubs and live tiles are always kept",
-                                "personalize · backups, snapshots & reset · reset start layout runs the same setup again",
-                                "personalize · home style switches any time between \"tiles\" (the classic windows-phone look) and \"icons\" (a normal android-style grid)",
+                                "personalize · backups & reset · reset start layout runs the same setup again",
+                                "personalize · start · home style switches any time between \"tiles\" (the classic windows-phone look) and \"icons\" (a normal android-style grid)",
                                 "in icons mode, small tiles render as shaped icons; live tiles, folders, and widget stacks look exactly the same as in tiles mode",
                                 "growing an icon past its smallest size turns it into a live tile; shrinking one back down turns it back into an icon",
-                                "in icons mode, personalize · home style also lets you pick an icon shape — circle, squircle, rounded, square, or original (your device's own, unmasked shape)",
-                                "icon style (personalize · home style): \"match tiles\" (the default) gives tinted glass icons when the tile style is tinted glass and solid icons otherwise; \"solid\", \"tinted glass\" and \"monochrome\" override it",
+                                "in icons mode, personalize · start · home style also lets you pick an icon shape — circle, squircle, rounded, square, or original (your device's own, unmasked shape)",
+                                "icon style (personalize · start · home style): \"match tiles\" (the default) gives tinted glass icons when the tile style is tinted glass and solid icons otherwise; \"solid\", \"tinted glass\" and \"monochrome\" override it",
                                 "monochrome icons are flat glyphs — nothing-phone style — across start, the app list, quick search and folder mini-grids; choose whether they tint to your accent colour or a fixed black/white; with the tinted glass tile style they sit on a glass plate",
-                                "icons mode defaults to \"free\" arrangement (personalize · arrangement) — nothing moves unless you move it, and dropping onto another tile swaps the two instead of pushing everything down",
+                                "icons mode defaults to \"free\" arrangement (personalize · tiles · arrangement) — nothing moves unless you move it, and dropping onto another tile swaps the two instead of pushing everything down",
                             ),
                         )
                         FeatureGroup(
@@ -247,9 +248,9 @@ fun PersonalizeGuideSheet(
                                 "long-press any app for \"pin to start\", \"hide\", or \"uninstall\" — a light haptic buzz confirms the menu opened",
                                 "before the alphabetical list: a \"recent\" section shows your most-used and newly-installed apps, plus any with a pending notification even if it isn't pinned",
                                 "tap a letter on the right for the jump grid, to skip straight to that part of the alphabet",
-                                "personalize · start · app list style: icons, tiles, grid or 2 col; switch on \"category pivot\" to get a header of pages (all, recent, one per category) you tap or swipe between — tap the header you are on to see every category",
+                                "personalize · app list: icons, tiles, grid or 2 col; switch on \"category pivot\" to get a header of pages (all, recent, one per category) you tap or swipe between — tap the header you are on to see every category",
                                 "long-press an app · \"move to category\" puts it in another category or a new one you name; hold your own category's header to rename or delete it",
-                                "hid an app by mistake? personalize · app visibility · hidden apps brings it back with \"show\"",
+                                "hid an app by mistake? personalize · applications · hidden apps brings it back with \"show\"",
                             ),
                         )
                     }
@@ -262,7 +263,7 @@ fun PersonalizeGuideSheet(
                             items = listOf(
                                 "swipe right from start (or swipe left from the app list) to open the feed",
                                 "one continuous scroll: your greeting, live clock, weather, calendar events, now-playing, widgets, and news",
-                                "greeting auto-fills your name from your contact profile if available — edit or clear it any time in personalize · feed & glance",
+                                "greeting auto-fills your name from your contact profile if available — edit or clear it any time in personalize · glance & news",
                                 "tap the search pill to jump straight into quick search",
                                 "tap the weather card for the weather hub, the agenda card for the calendar hub, and the now-playing card for the music hub",
                                 "narrow widgets automatically pair up side by side — drag a widget's edge past the midpoint to switch it between side-by-side and full width",
@@ -274,7 +275,7 @@ fun PersonalizeGuideSheet(
                                 "drag a card's move handle (top) to reorder it, its edge handle to resize width or height, or its corner to resize both at once",
                                 "pick any number of news regions — india plus ~20 other countries, defaulting to your device's own",
                                 "tap the ⚙ in the news section to add your own rss/atom feeds and pick categories",
-                                "personalize · feed & glance · \"no background\" gives the feed its own flat look, independent of start's wallpaper",
+                                "personalize · glance & news · \"no background\" gives the feed its own flat look, independent of start's wallpaper",
                             ),
                         )
                     }
@@ -307,7 +308,7 @@ fun PersonalizeGuideSheet(
                             accent = accent,
                             tokens = tokens,
                             items = listOf(
-                                "personalize · live data refresh · refresh rates sets how often each kind of live data updates",
+                                "personalize · refresh rates sets how often each kind of live data updates",
                                 "weather and news: 15m, 30m (default), 1h, or 3h",
                                 "stocks and commodities: 1m (default), 5m, 15m, 30m, or 1h — they also slow down outside market hours by themselves",
                                 "sports: 90s (default), 5m, 15m, 30m, or 1h",
@@ -364,7 +365,7 @@ fun PersonalizeGuideSheet(
                                 accent = accent,
                                 tokens = tokens,
                                 items = listOf(
-                                    "to use it: personalize · system · tileshell keyboard — tap \"turn on\", switch it on in android's keyboard list (android shows its own warning for every keyboard), come back and tap \"choose\", then pick tileshell in the keyboard picker",
+                                    "to use it: personalize · keyboard · tileshell keyboard — tap \"turn on\", switch it on in android's keyboard list (android shows its own warning for every keyboard), come back and tap \"choose\", then pick tileshell in the keyboard picker",
                                     "wordflow: put a finger on the first letter and glide across the letters of a word without lifting; the word is typed when you lift, and the strip offers other words to swap in. turn it off in keyboard settings if you'd rather tap",
                                     "keyboard settings (open it from the personalize row, the keyboard's tools row or android's keyboard list) has key size, key spacing and \"use the windows phone look\", haptic strength, autocorrect level, theme and accent colour",
                                     "smart touch makes the letters likely to come next a little easier to hit, and touch calibration learns where your thumbs land; both can be switched off, and nothing is kept but a few numbers",
@@ -395,7 +396,7 @@ fun PersonalizeGuideSheet(
                             accent = accent,
                             tokens = tokens,
                             items = listOf(
-                                "personalize · backups, snapshots & reset has three rows, each opening its own screen: snapshots, backup file and reset start layout",
+                                "personalize · backups & reset has three rows, each opening its own screen: snapshots, backup file and reset start layout",
                                 "snapshots on this phone: turn on automatic snapshots, save one now, or restore a previous layout — they stay on this phone, so use a backup file for a new one",
                                 "backup file: export everything (layout, settings, notes, tasks, music favourites, live photo, slideshow and wallpaper pictures) to one file — save it to google drive for your next phone — or restore from one",
                                 "reset start layout, in its own section at the bottom, runs the setup again from the first step",

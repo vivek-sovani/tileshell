@@ -157,7 +157,7 @@ private fun KeyboardSettingsScreen(prefs: KeyboardPrefs) {
                 Box(Modifier.size(28.dp).background(accent))
                 Spacer(Modifier.width(12.dp))
                 BasicText(
-                    "tileshell's accent — change it in personalize → colours",
+                    "tileshell's accent — change it in personalize → theme",
                     style = TextStyle(color = tokens.fgDim, fontSize = 15.sp),
                 )
             }

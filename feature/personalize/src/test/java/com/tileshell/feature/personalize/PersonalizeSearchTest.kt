@@ -10,6 +10,16 @@ class PersonalizeSearchTest {
         searchSettings(query, availability).map { it.title }
 
     @Test
+    fun rowSummaries() {
+        assertEquals("follows the phone", themeSummary(followSystem = true, dark = false))
+        assertEquals("tinted glass, 5 columns, sticky", tilesSummary("tinted glass", 5, "sticky"))
+        assertEquals("2 col, category pivot", appListSummary("TWO_COLUMNS", pivot = true))
+        assertEquals("tiles", appListSummary("TILES", pivot = false))
+        assertEquals("none chosen", photosSummary(0))
+        assertEquals("1 photo", photosSummary(1))
+    }
+
+    @Test
     fun blankQueryFindsNothing() {
         assertTrue(titles("").isEmpty())
         assertTrue(titles("   ").isEmpty())
@@ -73,12 +83,8 @@ class PersonalizeSearchTest {
             searchSettings("sunrise").any { it.destination == SettingDestination.Screen(SettingScreen.PERMISSIONS) },
         )
         val screens = PERSONALIZE_SETTINGS.mapNotNull { (it.destination as? SettingDestination.Screen)?.screen }.toSet()
-        // The guide, about, folders, hidden apps and news region are reached through their row on the panorama.
-        val viaRows = setOf(
-            SettingScreen.GUIDE, SettingScreen.ABOUT, SettingScreen.FOLDERS,
-            SettingScreen.HIDDEN_APPS, SettingScreen.NEWS_REGION,
-        )
-        assertEquals(SettingScreen.entries.toSet() - viaRows, screens)
+        // News region is reached through its row on the glance page.
+        assertEquals(SettingScreen.entries.toSet() - SettingScreen.NEWS_REGION, screens)
     }
 
     @Test
@@ -93,6 +99,7 @@ class PersonalizeSearchTest {
     @Test
     fun sectionPathsNameWhereTheSettingLives() {
         assertEquals("tiles · tile style", searchSettings("tile spacing").first().path)
-        assertEquals("colours", searchSettings("theme").first().path)
+        assertEquals("theme", searchSettings("theme").first().path)
+        assertEquals("opens its own screen", searchSettings("dock").first().path)
     }
 }

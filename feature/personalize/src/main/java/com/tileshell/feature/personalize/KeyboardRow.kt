@@ -31,7 +31,7 @@ import com.tileshell.core.data.KeyboardFeature
 import com.tileshell.core.design.ColorTokens
 
 /**
- * "tileshell keyboard" in personalize → system, only in builds with the
+ * "tileshell keyboard" in personalize → keyboard, only in builds with the
  * keyboard switched on ([KeyboardFeature.ENABLED]). Walks through the two steps
  * Android requires: turn it on in keyboard settings, then choose it. Re-checked
  * on every resume, so coming back from Settings updates the row.

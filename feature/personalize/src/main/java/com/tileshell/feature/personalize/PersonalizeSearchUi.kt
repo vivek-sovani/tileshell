@@ -74,10 +74,10 @@ internal class SettingSpotlight {
         if (anchors[key] === requester) anchors.remove(key)
     }
 
-    /** Waits for [target]'s section to be laid out, then shows its row, or its group. */
-    suspend fun reveal(target: SettingDestination.Section) {
-        val rowKey = target.row?.let { anchorKey(target.section, it) }
-        val groupKey = anchorKey(target.section, target.group)
+    /** Waits for [target]'s page to be laid out, then shows its row, or its group. */
+    suspend fun reveal(target: SettingDestination.Page) {
+        val rowKey = target.row?.let { anchorKey(target.page.ordinal, it) }
+        val groupKey = anchorKey(target.page.ordinal, target.group)
         // A row can appear a little after its group, so give it some frames first.
         var frames = 0
         while (frames < 30 && (anchors[groupKey] == null || (rowKey != null && anchors[rowKey] == null && frames < 10))) {
@@ -102,7 +102,7 @@ private fun anchorKey(section: Int, label: String) = "$section/$label"
 
 internal val LocalSettingSpotlight = staticCompositionLocalOf<SettingSpotlight?> { null }
 
-/** The panorama page being composed, so equal labels on two sections stay apart. */
+/** The settings page being composed, so equal labels on two pages stay apart. */
 internal val LocalSettingSection = staticCompositionLocalOf { 0 }
 
 /** Makes [label]'s row or group a place search can jump to, tinted while lit. */
@@ -150,7 +150,7 @@ internal fun SettingSearchBox(tokens: ColorTokens, onClick: () -> Unit) {
     }
 }
 
-/** The search screen over the panorama: a box, and the matching settings under it. */
+/** The search screen over the settings list: a box, and the matching settings under it. */
 @Composable
 internal fun SettingSearchScreen(
     query: String,

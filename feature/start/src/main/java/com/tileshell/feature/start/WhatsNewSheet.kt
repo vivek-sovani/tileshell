@@ -177,7 +177,7 @@ private fun HubsIntro(accent: Color, onSetUp: () -> Unit, onKeep: () -> Unit) {
                 Text("windows phone-style keyboard · beta", color = Color(0xFFF6F6F8), fontSize = 14.sp)
                 Text(
                     "a keyboard like the one windows phone had, in your accent colour, with swipe typing, emoji and clipboard. type मराठी " +
-                        "and हिन्दी in english letters or on devanagari keys. turn it on in personalize › system › " +
+                        "and हिन्दी in english letters or on devanagari keys. turn it on in personalize › " +
                         "tileshell keyboard.",
                     color = Color(0xFF9A9AA8),
                     fontSize = 12.sp,
@@ -257,13 +257,13 @@ private fun KeyboardIntro(accent: Color) {
             Text(
                 "to turn it on: 1) tap the link below, find \"tileshell keyboard\" in android's keyboard list and switch it on; " +
                     "2) open any text box, tap the keyboard icon at the bottom right of the screen and choose tileshell keyboard. " +
-                    "you can also start from personalize › system › tileshell keyboard.",
+                    "you can also start from personalize › keyboard.",
                 color = Color(0xFF9A9AA8),
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
             )
             Text(
-                if (enabled) "turned on — choose it when you type, or in personalize › system" else "turn it on in android's keyboard settings  ›",
+                if (enabled) "turned on — choose it when you type, or in personalize › keyboard" else "turn it on in android's keyboard settings  ›",
                 color = accent,
                 fontSize = 13.sp,
                 modifier = Modifier

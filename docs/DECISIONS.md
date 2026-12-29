@@ -12083,4 +12083,10 @@ letter combinations.
 - The index is hand-written (`PersonalizeSearch.kt`): one entry per setting, sub-screens included, with everyday words. Every word typed must match (title, everyday words or where it lives); filler such as "how do i change" is ignored. **A new setting needs an entry here.**
 - A result on the panorama scrolls to the row, or to its group when the row isn't showing (the result says when it shows), and tints it for 1.6 s (`SettingSpotlight`). Groups and switches register themselves by label; other rows are wrapped in `SettingAnchor`, so an entry's `group` / `row` must equal the on-screen label.
 - A result on a sub-screen opens that screen; it does not scroll within it. Settings inside hubs are not covered.
-- Mocked up, not built: replacing the panorama with a Windows Phone style "system | applications" list (`design/mockups/personalize-list/`), after the user noted that Windows Phone settings were not a hub. Waiting for approval.
+- The user noted that Windows Phone settings were not a hub and approved the mockup (`design/mockups/personalize-list/`): see the next entry.
+
+## Personalize is a settings list, not a panorama (2026-12-29, user-approved mockup)
+- "system | applications" pivots, each row a title over its current value; a row opens its own page (`SettingsPage`) or goes straight to an existing sub-screen (dock, permissions, refresh rates, category folders, hidden apps). Back goes page → list → closed. Supersedes the panorama.
+- Rows added beyond the mockup: "android settings" (phone settings, quick settings button, default launcher) and "help & about" in place of "about". "start" and "app list" are separate pages.
+- Settings not stored in `LauncherSettings` (permissions, refresh rates, hidden apps, backups) have a fixed description instead of a current value.
+- On a split (foldable) window the list keeps to one screen, as other non-panorama sheets do.

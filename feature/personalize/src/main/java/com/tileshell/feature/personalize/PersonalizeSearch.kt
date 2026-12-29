@@ -21,12 +21,26 @@ internal enum class SettingScreen(val title: String) {
     ABOUT("about"),
 }
 
+/** The pages the settings list opens; [title] is the row and page heading. */
+internal enum class SettingsPage(val title: String) {
+    THEME("theme"),
+    WALLPAPER("wallpaper"),
+    TILES("tiles"),
+    START("start"),
+    LOCK("lock & status bar"),
+    KEYBOARD("keyboard"),
+    ANDROID("android settings"),
+    BACKUP("backups & reset"),
+    HELP("help & about"),
+    LIVE_TILES("live tiles"),
+    LIVE_PHOTOS("live photos"),
+    GLANCE("glance & news"),
+    APP_LIST("app list"),
+}
+
 internal sealed interface SettingDestination {
-    /**
-     * A place on the panorama: [section] (index into [PERSONALIZE_SECTIONS]), scrolled
-     * to [row] when that row is showing, else to its [group].
-     */
-    data class Section(val section: Int, val group: String, val row: String? = null) : SettingDestination
+    /** A place on a [page]: scrolled to [row] when that row is showing, else to its [group]. */
+    data class Page(val page: SettingsPage, val group: String, val row: String? = null) : SettingDestination
 
     data class Screen(val screen: SettingScreen) : SettingDestination
 }
@@ -50,35 +64,22 @@ internal data class SettingEntry(
     /** "tiles · tile style", shown under the title in results. */
     val path: String
         get() = when (val d = destination) {
-            is SettingDestination.Section -> {
-                val section = PERSONALIZE_SECTIONS[d.section]
-                if (d.group == title) section else "$section · ${d.group}"
-            }
+            is SettingDestination.Page ->
+                if (d.group == d.page.title || d.group == title) d.page.title else "${d.page.title} · ${d.group}"
             is SettingDestination.Screen ->
                 if (d.screen.title == title) "opens its own screen" else d.screen.title
         }
 }
 
-/** The personalize panorama's sections, in swipe order. */
-internal val PERSONALIZE_SECTIONS = listOf("colours", "tiles", "wallpaper", "start", "live", "glance", "system")
-
-private const val COLOURS = 0
-private const val TILES = 1
-private const val WALLPAPER = 2
-private const val START = 3
-private const val LIVE = 4
-private const val GLANCE = 5
-private const val SYSTEM = 6
-
 private fun entry(
     title: String,
-    section: Int,
+    page: SettingsPage,
     group: String,
     keywords: String = "",
     row: String? = null,
     note: String = "",
     available: (SettingsAvailability) -> Boolean = { true },
-) = SettingEntry(title, SettingDestination.Section(section, group, row), keywords, note, available)
+) = SettingEntry(title, SettingDestination.Page(page, group, row), keywords, note, available)
 
 private fun screen(title: String, screen: SettingScreen, keywords: String = "") =
     SettingEntry(title, SettingDestination.Screen(screen), keywords)
@@ -86,65 +87,65 @@ private fun screen(title: String, screen: SettingScreen, keywords: String = "") 
 /** Every searchable setting, in the order they appear on screen. */
 internal val PERSONALIZE_SETTINGS: List<SettingEntry> = listOf(
     // colours
-    entry("theme", COLOURS, "theme", "dark light auto mode night day black white appearance system"),
-    entry("accent colour", COLOURS, "accent colour", "color highlight blue red green orange purple pink shade tile colour"),
-    entry("tile color source", COLOURS, "tile color source", "colour multicolour multicolor app icon wallpaper accent rainbow different tiles"),
-    entry("hub colour", COLOURS, "hub colour", "color hubs sheets", note = "when tiles take the wallpaper's colour"),
-    entry("hub background", COLOURS, "hub background", "plain wallpaper tinted glass behind hubs blur"),
-    entry("typography", COLOURS, "typography", "font text typeface letters outfit nunito lettering"),
+    entry("theme", SettingsPage.THEME, "theme", "dark light auto mode night day black white appearance system"),
+    entry("accent colour", SettingsPage.THEME, "accent colour", "color highlight blue red green orange purple pink shade tile colour"),
+    entry("tile color source", SettingsPage.THEME, "tile color source", "colour multicolour multicolor app icon wallpaper accent rainbow different tiles"),
+    entry("hub colour", SettingsPage.THEME, "hub colour", "color hubs sheets", note = "when tiles take the wallpaper's colour"),
+    entry("hub background", SettingsPage.THEME, "hub background", "plain wallpaper tinted glass behind hubs blur"),
+    entry("typography", SettingsPage.THEME, "typography", "font text typeface letters outfit nunito lettering"),
     // tiles
-    entry("tile style", TILES, "tile style", "look appearance background transparent glass behind tiles widget cards tinted see through borderless"),
-    entry("tile outline", TILES, "tile style", "border line edge frame", row = "tile outline", note = "transparent, behind tiles and tinted glass styles"),
-    entry("tile transparency", TILES, "tile style", "opacity see through alpha faded", row = "tile transparency", note = "transparent and widget cards styles"),
-    entry("glass colour", TILES, "tile style", "color tint smoke frost wallpaper accent", row = "glass colour", note = "tinted glass style"),
-    entry("tint strength", TILES, "tile style", "how strong tinted glass opacity", row = "tint strength", note = "tinted glass style"),
-    entry("blur wallpaper", TILES, "tile style", "blurry frosted soft background", row = "blur wallpaper"),
-    entry("corner radius", TILES, "tile style", "rounded corners round square shape edges", row = "corner radius"),
-    entry("tile spacing", TILES, "tile style", "gap gaps space between margin padding", row = "tile spacing"),
-    entry("gradient fill", TILES, "tile style", "shading shaded fade flat", row = "gradient fill"),
-    entry("units", TILES, "units", "celsius fahrenheit temperature degrees km miles metric imperial weather wind distance"),
-    entry("tile depth", TILES, "tile depth", "tilt press animation lighting 3d movement effect"),
-    entry("grid columns", TILES, "grid columns", "number of tiles across 4 5 6 size smaller bigger density column"),
-    entry("arrangement", TILES, "arrangement", "sticky free dense gaps auto arrange move order layout empty space"),
-    entry("reset tile style", TILES, "reset", "default restore undo colour font corners"),
+    entry("tile style", SettingsPage.TILES, "tile style", "look appearance background transparent glass behind tiles widget cards tinted see through borderless"),
+    entry("tile outline", SettingsPage.TILES, "tile style", "border line edge frame", row = "tile outline", note = "transparent, behind tiles and tinted glass styles"),
+    entry("tile transparency", SettingsPage.TILES, "tile style", "opacity see through alpha faded", row = "tile transparency", note = "transparent and widget cards styles"),
+    entry("glass colour", SettingsPage.TILES, "tile style", "color tint smoke frost wallpaper accent", row = "glass colour", note = "tinted glass style"),
+    entry("tint strength", SettingsPage.TILES, "tile style", "how strong tinted glass opacity", row = "tint strength", note = "tinted glass style"),
+    entry("blur wallpaper", SettingsPage.TILES, "tile style", "blurry frosted soft background", row = "blur wallpaper"),
+    entry("corner radius", SettingsPage.TILES, "tile style", "rounded corners round square shape edges", row = "corner radius"),
+    entry("tile spacing", SettingsPage.TILES, "tile style", "gap gaps space between margin padding", row = "tile spacing"),
+    entry("gradient fill", SettingsPage.TILES, "tile style", "shading shaded fade flat", row = "gradient fill"),
+    entry("units", SettingsPage.TILES, "units", "celsius fahrenheit temperature degrees km miles metric imperial weather wind distance"),
+    entry("tile depth", SettingsPage.TILES, "tile depth", "tilt press animation lighting 3d movement effect"),
+    entry("grid columns", SettingsPage.TILES, "grid columns", "number of tiles across 4 5 6 size smaller bigger density column"),
+    entry("arrangement", SettingsPage.TILES, "arrangement", "sticky free dense gaps auto arrange move order layout empty space"),
+    entry("reset tile style", SettingsPage.TILES, "reset", "default restore undo colour font corners"),
     // wallpaper
-    entry("wallpaper", WALLPAPER, "wallpaper", "background image picture none stock gradient change"),
-    entry("photo wallpaper", WALLPAPER, "wallpaper", "background my own picture gallery image reframe adjust position crop landscape scroll"),
-    entry("slideshow wallpaper", WALLPAPER, "wallpaper", "slides rotating changing photos interval home lock screen"),
-    entry("bing daily wallpaper", WALLPAPER, "wallpaper", "bing image of the day new every day automatic refresh"),
+    entry("wallpaper", SettingsPage.WALLPAPER, "wallpaper", "background image picture none stock gradient change"),
+    entry("photo wallpaper", SettingsPage.WALLPAPER, "wallpaper", "background my own picture gallery image reframe adjust position crop landscape scroll"),
+    entry("slideshow wallpaper", SettingsPage.WALLPAPER, "wallpaper", "slides rotating changing photos interval home lock screen"),
+    entry("bing daily wallpaper", SettingsPage.WALLPAPER, "wallpaper", "bing image of the day new every day automatic refresh"),
     // start
-    entry("home style", START, "home style", "tiles icons windows phone android launcher look"),
-    entry("icon shape", START, "home style", "circle squircle rounded square original icons", row = "icon shape", note = "when home style is icons"),
-    entry("icon style", START, "home style", "monochrome tinted glass solid icons colour match tiles", row = "icon style"),
-    entry("app list style", START, "app list style", "all apps drawer icons tiles grid two columns list"),
-    entry("category pivot", START, "app list style", "app list categories social media tabs headers groups recent", row = "category pivot"),
-    entry("category folders", START, "folders & categories", "create folder group apps organise organize"),
-    entry("dock", START, "dock", "edge strip quick launch shortcuts bar bottom favourites"),
-    entry("lock layout", START, "layout", "freeze prevent moving accidental stop editing", row = "lock layout"),
-    entry("edit start", START, "layout", "move resize remove tiles rearrange customise customize unpin", row = "edit start", note = "when the layout is not locked"),
+    entry("home style", SettingsPage.START, "home style", "tiles icons windows phone android launcher look"),
+    entry("icon shape", SettingsPage.START, "home style", "circle squircle rounded square original icons", row = "icon shape", note = "when home style is icons"),
+    entry("icon style", SettingsPage.START, "home style", "monochrome tinted glass solid icons colour match tiles", row = "icon style"),
+    entry("app list style", SettingsPage.APP_LIST, "app list style", "all apps drawer icons tiles grid two columns list"),
+    entry("category pivot", SettingsPage.APP_LIST, "app list style", "app list categories social media tabs headers groups recent", row = "category pivot"),
+    screen("category folders", SettingScreen.FOLDERS, "create folder group apps organise organize"),
+    screen("dock", SettingScreen.DOCK, "edge strip quick launch shortcuts bar bottom favourites"),
+    entry("lock layout", SettingsPage.START, "layout", "freeze prevent moving accidental stop editing", row = "lock layout"),
+    entry("edit start", SettingsPage.START, "layout", "move resize remove tiles rearrange customise customize unpin", row = "edit start", note = "when the layout is not locked"),
     // live
-    entry("live tile updates", LIVE, "live tiles", "flip flipping animation battery stop pause moving tiles", row = "live tile updates"),
-    entry("flip people photos", LIVE, "live tiles", "contacts faces pictures animation people tile", row = "flip people photos"),
-    entry("badges & live mail", LIVE, "live tiles", "notifications notification access unread count message preview dot", row = "badges & live mail"),
-    entry("background activity", LIVE, "live tiles", "battery optimisation optimization exempt badges stopped working", row = "background activity", note = "until battery optimisation is turned off for tileshell"),
-    entry("refresh rates", LIVE, "live data refresh", "how often update interval weather news stocks commodities sports battery data"),
-    entry("live photos", LIVE, "live photos", "photo tile pictures slideshow gallery pin add remove"),
+    entry("live tile updates", SettingsPage.LIVE_TILES, "live tiles", "flip flipping animation battery stop pause moving tiles", row = "live tile updates"),
+    entry("flip people photos", SettingsPage.LIVE_TILES, "live tiles", "contacts faces pictures animation people tile", row = "flip people photos"),
+    entry("badges & live mail", SettingsPage.LIVE_TILES, "live tiles", "notifications notification access unread count message preview dot", row = "badges & live mail"),
+    entry("background activity", SettingsPage.LIVE_TILES, "live tiles", "battery optimisation optimization exempt badges stopped working", row = "background activity", note = "until battery optimisation is turned off for tileshell"),
+    screen("refresh rates", SettingScreen.REFRESH_RATES, "how often update interval weather news stocks commodities sports battery data"),
+    entry("live photos", SettingsPage.LIVE_PHOTOS, "live photos", "photo tile pictures slideshow gallery pin add remove"),
     // glance
-    entry("show feed page", GLANCE, "feed & glance", "news glance page swipe right today turn off hide", row = "show feed page"),
-    entry("glance background", GLANCE, "feed & glance", "no background flat feed wallpaper", row = "no background"),
-    entry("your name", GLANCE, "feed & glance", "greeting hello good morning name", row = "your name"),
-    entry("news region", GLANCE, "news region", "country language india headlines hindi marathi"),
+    entry("show feed page", SettingsPage.GLANCE, "feed & glance", "news glance page swipe right today turn off hide", row = "show feed page"),
+    entry("glance background", SettingsPage.GLANCE, "feed & glance", "no background flat feed wallpaper", row = "no background"),
+    entry("your name", SettingsPage.GLANCE, "feed & glance", "greeting hello good morning name", row = "your name"),
+    entry("news region", SettingsPage.GLANCE, "news region", "country language india headlines hindi marathi"),
     // system
-    entry("permissions", SYSTEM, "permissions", "allow access contacts calendar location steps privacy"),
-    entry("hidden apps", SYSTEM, "app visibility", "show unhide missing app not in list"),
-    entry("default launcher", SYSTEM, "system", "home app set as home screen", row = "default launcher") { !it.isDefaultLauncher },
-    entry("tileshell keyboard", SYSTEM, "system", "typing input keys marathi hindi swipe beta", row = "tileshell keyboard") { it.keyboard },
-    entry("hide status bar", SYSTEM, "system", "full screen clock battery signal top notification bar", row = "hide status bar"),
-    entry("double tap to lock", SYSTEM, "system", "screen off sleep turn off display", row = "double tap to lock"),
-    entry("android settings", SYSTEM, "android settings", "phone device system settings wifi bluetooth"),
-    entry("add to quick settings", SYSTEM, "android settings", "quick tile panel personalize button swipe down", row = "add to quick settings") { it.quickSettingsOffer },
-    entry("how to personalize", SYSTEM, "help", "guide tutorial instructions manual learn"),
-    entry("features & info", SYSTEM, "about", "about version what can it do credits"),
+    screen("permissions", SettingScreen.PERMISSIONS, "allow access contacts calendar location steps privacy"),
+    screen("hidden apps", SettingScreen.HIDDEN_APPS, "show unhide missing app not in list visibility"),
+    entry("default launcher", SettingsPage.ANDROID, "home app", "home app set as home screen", row = "default launcher") { !it.isDefaultLauncher },
+    entry("tileshell keyboard", SettingsPage.KEYBOARD, "keyboard", "typing input keys marathi hindi swipe beta", row = "tileshell keyboard") { it.keyboard },
+    entry("hide status bar", SettingsPage.LOCK, "lock & status bar", "full screen clock battery signal top notification bar", row = "hide status bar"),
+    entry("double tap to lock", SettingsPage.LOCK, "lock & status bar", "screen off sleep turn off display", row = "double tap to lock"),
+    entry("android settings", SettingsPage.ANDROID, "android settings", "phone device system settings wifi bluetooth"),
+    entry("add to quick settings", SettingsPage.ANDROID, "android settings", "quick tile panel personalize button swipe down", row = "add to quick settings") { it.quickSettingsOffer },
+    screen("how to personalize", SettingScreen.GUIDE, "guide tutorial instructions manual learn help"),
+    screen("features & info", SettingScreen.ABOUT, "about version what can it do credits"),
     // sub-screens
     screen("enable dock", SettingScreen.DOCK, "turn on edge strip quick launch"),
     screen("dock background and handle", SettingScreen.DOCK, "colour color handle size thin thick wallpaper"),
