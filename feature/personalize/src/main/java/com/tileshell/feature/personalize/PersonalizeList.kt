@@ -100,7 +100,7 @@ internal fun SettingsList(
                             .padding(horizontal = 20.dp, vertical = 8.dp),
                     ) {
                         Text(row.title, color = tokens.fg, fontSize = 22.sp, fontWeight = FontWeight.Light)
-                        Text(row.value, color = accent, fontSize = 13.sp)
+                        Text(row.value, color = tokens.fgDim, fontSize = 13.sp)
                     }
                 }
             }

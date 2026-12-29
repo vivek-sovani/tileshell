@@ -38,6 +38,10 @@ internal enum class SettingsPage(val title: String) {
     APP_LIST("app list"),
 }
 
+/** Whether [label] is on the tiles page's "layout" half rather than "look". */
+internal fun tilesShowsLayout(label: String): Boolean =
+    label in setOf("grid columns", "arrangement", "tile depth", "units", "reset")
+
 internal sealed interface SettingDestination {
     /** A place on a [page]: scrolled to [row] when that row is showing, else to its [group]. */
     data class Page(val page: SettingsPage, val group: String, val row: String? = null) : SettingDestination

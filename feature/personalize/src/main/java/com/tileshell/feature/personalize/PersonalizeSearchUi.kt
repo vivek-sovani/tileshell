@@ -80,7 +80,9 @@ internal class SettingSpotlight {
         val groupKey = anchorKey(target.page.ordinal, target.group)
         // A row can appear a little after its group, so give it some frames first.
         var frames = 0
-        while (frames < 30 && (anchors[groupKey] == null || (rowKey != null && anchors[rowKey] == null && frames < 10))) {
+        while (frames < 30) {
+            if (rowKey != null && anchors[rowKey] != null) break
+            if (anchors[groupKey] != null && (rowKey == null || frames >= 10)) break
             withFrameNanos { }
             frames++
         }

@@ -20,6 +20,19 @@ class PersonalizeSearchTest {
     }
 
     @Test
+    fun searchOpensTheRightHalfOfTheTilesPage() {
+        PERSONALIZE_SETTINGS.mapNotNull { it.destination as? SettingDestination.Page }
+            .filter { it.page == SettingsPage.TILES }
+            .forEach {
+                val label = it.row ?: it.group
+                val layout = label in listOf("grid columns", "arrangement", "tile depth", "units", "reset")
+                assertEquals(label, layout, tilesShowsLayout(label))
+            }
+        assertTrue(tilesShowsLayout("grid columns"))
+        assertTrue(!tilesShowsLayout("corner radius"))
+    }
+
+    @Test
     fun blankQueryFindsNothing() {
         assertTrue(titles("").isEmpty())
         assertTrue(titles("   ").isEmpty())

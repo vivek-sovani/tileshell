@@ -125,7 +125,7 @@ fun PersonalizeGuideSheet(
                             accent = accent,
                             tokens = tokens,
                             items = listOf(
-                                "personalize is a settings list in two pivots, \"system\" and \"applications\"; each row shows what it is set to and opens its own page, and back returns to the list",
+                                "personalize is a settings list in two pivots, \"system\" and \"applications\"; each row shows what it is set to and opens its own page (tiles has \"look\" and \"layout\"), and back returns to the list",
                                 "tap \"search settings\" on the list, or the search button in the bottom bar, and type what you want to change — everyday words work: font, dark mode, gap, backup",
                                 "tap a result: personalize goes to that setting and lights it for a moment, or opens its own screen. back clears the search first",
                             ),

@@ -78,7 +78,7 @@ internal fun KeyboardRow(accent: Color, tokens: ColorTokens) {
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text = "tileshell keyboard", color = tokens.fg, fontSize = 14.sp)
+                Text(text = "tileshell keyboard", color = tokens.fg, fontSize = 22.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Light)
                 Spacer(Modifier.width(8.dp))
                 // Still maturing (Marathi/Hindi typing especially), so it's labelled beta.
                 Text(
@@ -91,7 +91,7 @@ internal fun KeyboardRow(accent: Color, tokens: ColorTokens) {
                         .padding(horizontal = 5.dp, vertical = 1.dp),
                 )
             }
-            Text(text = subtitle, color = tokens.fgDim, fontSize = 12.sp)
+            Text(text = subtitle, color = tokens.fgDim, fontSize = 13.sp)
         }
         Spacer(Modifier.width(8.dp))
         Text(text = action, color = accent, fontSize = 13.sp)

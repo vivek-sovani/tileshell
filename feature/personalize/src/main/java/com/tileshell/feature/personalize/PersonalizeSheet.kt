@@ -385,6 +385,7 @@ fun PersonalizeSheet(
     var searchTarget by remember { mutableStateOf<SettingDestination.Page?>(null) }
     val spotlight = remember { SettingSpotlight() }
     var openPage by remember { mutableStateOf(PersonalizeSectionMemory.open) }
+    var tilesLayout by remember { mutableStateOf(false) }
     fun show(page: SettingsPage?) {
         openPage = page
         PersonalizeSectionMemory.open = page
@@ -458,6 +459,7 @@ fun PersonalizeSheet(
 
     LaunchedEffect(searchTarget) {
         val target = searchTarget ?: return@LaunchedEffect
+        if (target.page == SettingsPage.TILES) tilesLayout = tilesShowsLayout(target.row ?: target.group)
         show(target.page)
         spotlight.reveal(target)
         searchTarget = null
@@ -578,8 +580,7 @@ fun PersonalizeSheet(
                 androidx.compose.runtime.CompositionLocalProvider(
                     LocalSettingSpotlight provides spotlight,
                     LocalSettingSection provides page.ordinal,
-                    LocalSettingAccent provides accent,
-                    LocalSettingsPageTitle provides page.title,
+                    LocalSettingStyle provides SettingStyle(accent, tokens),
                 ) {
                     SettingsCaption(tokens)
                     Text(
@@ -598,183 +599,110 @@ fun PersonalizeSheet(
                                 .padding(bottom = 24.dp),
                         ) {
                             when (page) {
-                            SettingsPage.THEME -> {
-                                // ---- theme: dark/light/auto as small square tiles, matching the
-                                // Quick Panel's WP-style tile grid (accent fill selected, neutral
-                                // chip fill otherwise) instead of a plain segmented row ----
-                                SettingGroup(label = "theme", tokens.fgDim) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        ThemeTile(
-                                            ThemePreview.DARK, "dark", selected = !followSystemTheme && dark,
-                                            accent = accent, tokens = tokens,
-                                            modifier = Modifier.weight(1f),
+                                SettingsPage.THEME -> {
+                                    SettingBlock("theme") {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         ) {
-                                            onFollowSystemThemeChange(false)
-                                            onThemeChange(true)
-                                        }
-                                        ThemeTile(
-                                            ThemePreview.LIGHT, "light", selected = !followSystemTheme && !dark,
-                                            accent = accent, tokens = tokens,
-                                            modifier = Modifier.weight(1f),
-                                        ) {
-                                            onFollowSystemThemeChange(false)
-                                            onThemeChange(false)
-                                        }
-                                        ThemeTile(
-                                            ThemePreview.AUTO, "auto", selected = followSystemTheme,
-                                            accent = accent, tokens = tokens,
-                                            modifier = Modifier.weight(1f),
-                                        ) {
-                                            onFollowSystemThemeChange(true)
+                                            ThemeTile(
+                                                ThemePreview.DARK, "dark", selected = !followSystemTheme && dark,
+                                                accent = accent, tokens = tokens, modifier = Modifier.weight(1f),
+                                            ) {
+                                                onFollowSystemThemeChange(false)
+                                                onThemeChange(true)
+                                            }
+                                            ThemeTile(
+                                                ThemePreview.LIGHT, "light", selected = !followSystemTheme && !dark,
+                                                accent = accent, tokens = tokens, modifier = Modifier.weight(1f),
+                                            ) {
+                                                onFollowSystemThemeChange(false)
+                                                onThemeChange(false)
+                                            }
+                                            ThemeTile(
+                                                ThemePreview.AUTO, "auto", selected = followSystemTheme,
+                                                accent = accent, tokens = tokens, modifier = Modifier.weight(1f),
+                                            ) {
+                                                onFollowSystemThemeChange(true)
+                                            }
                                         }
                                     }
-                                }
-                                // ---- accent colour ----
-                                SettingGroup(label = "accent colour", tokens.fgDim) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        TileAccents.swatches.chunked(7).forEach { row ->
-                                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                                row.forEach { (id, color) ->
-                                                    Swatch(
-                                                        color = color,
-                                                        selected = id == accentId,
-                                                        ring = tokens.fg,
-                                                        modifier = Modifier.weight(1f),
-                                                        onClick = { onAccentChange(id) },
-                                                    )
+                                    SettingBlock("accent colour") {
+                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            TileAccents.swatches.chunked(7).forEach { row ->
+                                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    row.forEach { (id, color) ->
+                                                        Swatch(
+                                                            color = color,
+                                                            selected = id == accentId,
+                                                            ring = tokens.fg,
+                                                            modifier = Modifier.weight(1f),
+                                                            onClick = { onAccentChange(id) },
+                                                        )
+                                                    }
+                                                    repeat(7 - row.size) { Spacer(Modifier.weight(1f)) }
                                                 }
-                                                repeat(7 - row.size) { Spacer(Modifier.weight(1f)) }
                                             }
                                         }
                                     }
-                                }
-                                // ---- tile color source: same label-above / bordered-segmented-row
-                                // convention every other selector on this sheet uses (home style,
-                                // arrangement, wallpaper type) — a bespoke same-line label+pills
-                                // row squeezed "wallpaper" down to near-zero width once it grew a
-                                // swatch dot, wrapping its text one letter per line instead of
-                                // just overflowing ----
-                                SettingGroup(label = "tile color source", tokens.fgDim) {
-                                    // Two rows of two (like tile style) — four labels squeezed on
-                                    // one line.
-                                    Column(modifier = Modifier.fillMaxWidth()) {
-                                    Row(modifier = Modifier.fillMaxWidth()) {
-                                        SegCell(
-                                            "accent",
-                                            selected = tileColorSource == TileColorSource.GLOBAL_ACCENT,
-                                            accent = accent,
-                                            fg = tokens.fg,
-                                        ) {
-                                            onTileColorSourceChange(TileColorSource.GLOBAL_ACCENT)
-                                        }
-                                        SegCell(
-                                            "multicolour",
-                                            selected = tileColorSource == TileColorSource.MULTICOLOR,
-                                            accent = accent,
-                                            fg = tokens.fg,
-                                        ) {
-                                            onTileColorSourceChange(TileColorSource.MULTICOLOR)
-                                        }
-                                    }
-                                    Row(modifier = Modifier.fillMaxWidth()) {
-                                        SegCell(
-                                            "app icon",
-                                            selected = tileColorSource == TileColorSource.APP_ICON,
-                                            accent = accent,
-                                            fg = tokens.fg,
-                                        ) {
-                                            onTileColorSourceChange(TileColorSource.APP_ICON)
-                                        }
-                                        // Carries an actual swatch dot sampled from the current
-                                        // wallpaper (the same colour the feed/glance page and Quick
-                                        // Panel already use) so the user sees the real colour before
-                                        // switching to it — accent/app-icon need no such preview
-                                        // (accent already fills the whole cell when selected; app
-                                        // icon has no single colour to show ahead of time).
-                                        SegCell(
-                                            "wallpaper",
-                                            selected = tileColorSource == TileColorSource.WALLPAPER_ACCENT,
-                                            accent = accent,
-                                            fg = tokens.fg,
-                                            swatch = wallpaperAccentPreview,
-                                        ) {
-                                            onTileColorSourceChange(TileColorSource.WALLPAPER_ACCENT)
-                                        }
-                                    }
-                                    }
-                                }
-                                // Only when tiles take the wallpaper's colour: otherwise hubs have one colour to use anyway.
-                                if (tileColorSource == TileColorSource.WALLPAPER_ACCENT) {
-                                    SettingGroup(label = "hub colour", tokens.fgDim) {
-                                        Row(modifier = Modifier.fillMaxWidth()) {
-                                            SegCell("same as tiles", selected = hubsFollowTiles, accent = accent, fg = tokens.fg) {
-                                                onHubsFollowTilesChange(true)
-                                            }
-                                            SegCell("accent", selected = !hubsFollowTiles, accent = accent, fg = tokens.fg) {
-                                                onHubsFollowTilesChange(false)
-                                            }
-                                        }
-                                        Text(
-                                            text = "the colour of hubs and sheets: the wallpaper colour the tiles use, or the accent you chose",
-                                            color = tokens.fgDim,
-                                            fontSize = 12.sp,
+                                    SettingChoice(
+                                        "tile color source",
+                                        listOf(
+                                            TileColorSource.GLOBAL_ACCENT to "accent",
+                                            TileColorSource.MULTICOLOR to "multicolour",
+                                            TileColorSource.APP_ICON to "app icon",
+                                            TileColorSource.WALLPAPER_ACCENT to "wallpaper",
+                                        ),
+                                        tileColorSource,
+                                        swatch = { if (it == TileColorSource.WALLPAPER_ACCENT) wallpaperAccentPreview else null },
+                                        onPick = onTileColorSourceChange,
+                                    )
+                                    // Only when tiles take the wallpaper's colour: otherwise hubs have one colour to use anyway.
+                                    if (tileColorSource == TileColorSource.WALLPAPER_ACCENT) {
+                                        SettingChoice(
+                                            "hub colour",
+                                            listOf(true to "same as tiles", false to "accent"),
+                                            hubsFollowTiles,
+                                            onPick = onHubsFollowTilesChange,
                                         )
                                     }
-                                }
-                                SettingGroup(label = "hub background", tokens.fgDim) {
-                                    Row(modifier = Modifier.fillMaxWidth()) {
+                                    SettingChoice(
+                                        "hub background",
                                         listOf(
                                             com.tileshell.core.data.settings.HubBackground.PLAIN to "plain",
                                             com.tileshell.core.data.settings.HubBackground.WALLPAPER to "wallpaper",
                                             com.tileshell.core.data.settings.HubBackground.GLASS to "tinted glass",
-                                        ).forEach { (mode, label) ->
-                                            SegCell(label, selected = hubBackground == mode, accent = accent, fg = tokens.fg) {
-                                                onHubBackgroundChange(mode)
-                                            }
-                                        }
-                                    }
+                                        ),
+                                        hubBackground,
+                                        hint = "what is behind hubs and settings",
+                                        onPick = onHubBackgroundChange,
+                                    )
                                     if (hubBackground != com.tileshell.core.data.settings.HubBackground.PLAIN) {
-                                        Spacer(Modifier.height(10.dp))
-                                        ToggleRow("blur wallpaper", on = hubBlur, accent = accent, tokens, onHubBlurChange)
+                                        SettingSwitch("blur wallpaper", on = hubBlur, onChange = onHubBlurChange)
                                     }
-                                    Text(
-                                        text = "what is behind a hub: the plain theme colour, your wallpaper under a veil, or the wallpaper under tinted glass",
-                                        color = tokens.fgDim,
-                                        fontSize = 12.sp,
+                                    SettingChoice(
+                                        "typography",
+                                        listOf(FontStyle.SYSTEM to "system", FontStyle.OUTFIT to "outfit", FontStyle.NUNITO to "nunito"),
+                                        fontStyle,
+                                        onPick = onFontStyleChange,
                                     )
                                 }
-                                // ---- typography ----
-                                SettingGroup(label = "typography", tokens.fgDim) {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                                        listOf(
-                                            FontStyle.SYSTEM to "system",
-                                            FontStyle.OUTFIT to "outfit",
-                                            FontStyle.NUNITO to "nunito",
-                                        ).forEach { entry ->
-                                            val style = entry.first
-                                            val label = entry.second
-                                            HubFilter(label, fontStyle == style, tokens, accent) { onFontStyleChange(style) }
-                                        }
-                                    }
-                                }
-                            }
-                            SettingsPage.WALLPAPER -> {
-                                // ---- wallpaper ----
-                                SettingGroup(label = "wallpaper", tokens.fgDim) {
-                                    val currentWallpaper =
+                                SettingsPage.WALLPAPER -> {
+                                    val current =
                                         if (bingPicked && !wallpaperSlideshowEnabled) WallpaperType.BING
                                         else currentWallpaperType(wallpaperId, photoWallpaper ?: customWallpaper, bingWallpaper, wallpaperSlideshowEnabled)
-
-                                    // Picking a type applies a sensible default immediately (opens the photo
-                                    // picker, turns slideshow/Bing on, picks the first stock gradient) — every
-                                    // transition reuses the same setters the old flat toggles called, which
-                                    // already clear the other, now-inactive types. The section below then asks
-                                    // for whatever more that type needs (which photo, which interval, …).
-                                    fun selectWallpaperType(type: WallpaperType) {
-                                        if (type == currentWallpaper) return
+                                    SettingChoice(
+                                        "wallpaper",
+                                        listOf(
+                                            WallpaperType.NONE to "none",
+                                            WallpaperType.PHOTO to "photo",
+                                            WallpaperType.SLIDESHOW to "slides",
+                                            WallpaperType.BING to "bing",
+                                            WallpaperType.STOCK to "stock",
+                                        ),
+                                        current,
+                                    ) { type ->
+                                        // A type applies a sensible default at once; the settings below ask for the rest.
                                         when (type) {
                                             WallpaperType.NONE -> onClearWallpaper()
                                             WallpaperType.PHOTO -> (onSelectPhotoType ?: onPickCustomWallpaper)()
@@ -783,612 +711,224 @@ fun PersonalizeSheet(
                                             WallpaperType.STOCK -> onSelectStockWallpaperType()
                                         }
                                     }
-
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth(),
-                                    ) {
-                                        val labels = listOf(
-                                            WallpaperType.NONE to "none",
-                                            WallpaperType.PHOTO to "photo",
-                                            WallpaperType.SLIDESHOW to "slides",
-                                            WallpaperType.BING to "bing",
-                                            WallpaperType.STOCK to "stock",
-                                        )
-                                        labels.forEach { (type, label) ->
-                                            SegCell(label, selected = type == currentWallpaper, accent = accent, fg = tokens.fg) {
-                                                selectWallpaperType(type)
-                                            }
-                                        }
-                                    }
-                                    Spacer(Modifier.height(14.dp))
-
-                                    when (currentWallpaper) {
-                                        WallpaperType.NONE -> Text(
-                                            text = "flat theme background, no photo or pattern",
-                                            color = tokens.fgDim,
-                                            fontSize = 13.sp,
-                                        )
+                                    when (current) {
+                                        WallpaperType.NONE -> SettingBlock(null) { SettingHint("a flat theme background") }
                                         WallpaperType.PHOTO -> {
-                                            WallpaperNavRow(
-                                                "photo",
-                                                if (photoWallpaper ?: customWallpaper) "change ›" else "choose ›",
-                                                accent, tokens, onPickCustomWallpaper,
-                                            )
                                             val isPhoto = photoWallpaper ?: customWallpaper
                                             if (isPhoto && customWallpaperUri != null) {
-                                                WallpaperPreview(customWallpaperUri, wallpaperAlignX, wallpaperAlignY, tokens, onAdjustWallpaper)
-                                            }
-                                            if (isPhoto) {
-                                                WallpaperNavRow("adjust position", "reframe ›", accent, tokens, onAdjustWallpaper)
-                                            }
-                                            if (isPhoto && startPageCount > 1) {
-                                                Text(
-                                                    "with more than one start page, a landscape photo can scroll across them",
-                                                    color = tokens.fgDim,
-                                                    fontSize = 13.sp,
-                                                    modifier = Modifier.padding(top = 10.dp, bottom = 6.dp),
-                                                )
-                                                Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                                                    HubFilter("landscape", wallpaperSpanPages, tokens, accent) { onWallpaperSpanPagesChange(true) }
-                                                    HubFilter("portrait", !wallpaperSpanPages, tokens, accent) { onWallpaperSpanPagesChange(false) }
+                                                SettingBlock(null) {
+                                                    WallpaperPreview(customWallpaperUri, wallpaperAlignX, wallpaperAlignY, tokens, onAdjustWallpaper)
                                                 }
+                                            }
+                                            SettingButton(if (isPhoto) "change photo" else "choose photo", anchor = null, onClick = onPickCustomWallpaper)
+                                            if (isPhoto) SettingButton("adjust position", anchor = null, onClick = onAdjustWallpaper)
+                                            if (isPhoto && startPageCount > 1) {
+                                                SettingChoice(
+                                                    "across start pages",
+                                                    listOf(true to "landscape, scrolls", false to "portrait, stays"),
+                                                    wallpaperSpanPages,
+                                                    onPick = onWallpaperSpanPagesChange,
+                                                )
                                             }
                                         }
                                         WallpaperType.SLIDESHOW -> {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                            ) {
-                                                Text(text = "every", color = tokens.fgDim, fontSize = 14.sp)
-                                                Spacer(Modifier.weight(1f))
-                                                listOf(15 to "15m", 30 to "30m", 60 to "1h", 180 to "3h").forEach { (min, label) ->
-                                                    HubFilter(label, wallpaperSlideshowIntervalMin == min, tokens, accent) {
-                                                        onWallpaperSlideshowIntervalChange(min)
-                                                    }
-                                                }
-                                            }
-                                            Spacer(Modifier.height(10.dp))
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                            ) {
-                                                Text(text = "set on", color = tokens.fgDim, fontSize = 14.sp)
-                                                Spacer(Modifier.weight(1f))
-                                                val t = com.tileshell.core.data.settings.WallpaperSyncTarget.entries
-                                                listOf(t[1] to "home", t[2] to "lock", t[3] to "both").forEach { (target, label) ->
-                                                    HubFilter(label, (wallpaperSyncTarget.takeIf { it != com.tileshell.core.data.settings.WallpaperSyncTarget.NONE } ?: t[3]) == target, tokens, accent) {
-                                                        onWallpaperSyncTargetChange(target)
-                                                    }
-                                                }
-                                            }
-                                            Spacer(Modifier.height(10.dp))
-                                            Text(
-                                                "slideshow photos",
-                                                color = tokens.fgDim,
-                                                fontSize = 14.sp,
-                                                modifier = Modifier.padding(bottom = 6.dp),
+                                            SettingChoice(
+                                                "change every",
+                                                listOf(15 to "15 minutes", 30 to "30 minutes", 60 to "1 hour", 180 to "3 hours"),
+                                                wallpaperSlideshowIntervalMin,
+                                                onPick = onWallpaperSlideshowIntervalChange,
                                             )
-                                            PhotoGrid(
-                                                uris = wallpaperSlideshowUris,
-                                                accent = accent,
-                                                tokens = tokens,
-                                                onAdd = onPickWallpaperSlideshowPhotos,
-                                                onRemove = onRemoveWallpaperSlideshowPhoto,
-                                                onRemoveAll = onClearWallpaperSlideshowPhotos,
+                                            val targets = com.tileshell.core.data.settings.WallpaperSyncTarget.entries
+                                            SettingChoice(
+                                                "set on",
+                                                listOf(targets[1] to "home screen", targets[2] to "lock screen", targets[3] to "both"),
+                                                wallpaperSyncTarget.takeIf { it != com.tileshell.core.data.settings.WallpaperSyncTarget.NONE } ?: targets[3],
+                                                onPick = onWallpaperSyncTargetChange,
                                             )
+                                            SettingBlock("slideshow photos") {
+                                                PhotoGrid(
+                                                    uris = wallpaperSlideshowUris,
+                                                    accent = accent,
+                                                    tokens = tokens,
+                                                    onAdd = onPickWallpaperSlideshowPhotos,
+                                                    onRemove = onRemoveWallpaperSlideshowPhoto,
+                                                    onRemoveAll = onClearWallpaperSlideshowPhotos,
+                                                )
+                                            }
                                         }
                                         WallpaperType.BING -> {
-                                            // "daily" follows Bing's image of the day; "select"
-                                            // shows the recent ones to pick from, right here.
+                                            // "daily" follows Bing's image of the day; "select" shows the recent ones to pick from.
                                             var selecting by remember { mutableStateOf(!bingWallpaper) }
-                                            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                                                HubFilter("daily", bingWallpaper && !selecting, tokens, accent) {
-                                                    selecting = false
-                                                    if (!bingWallpaper) onBingWallpaperChange(true)
-                                                }
-                                                HubFilter("select", selecting || !bingWallpaper, tokens, accent) { selecting = true }
+                                            val showSelect = selecting || !bingWallpaper
+                                            SettingChoice(
+                                                "bing picture",
+                                                listOf(false to "a new one every day", true to "pick one"),
+                                                showSelect,
+                                            ) { pick ->
+                                                selecting = pick
+                                                if (!pick && !bingWallpaper) onBingWallpaperChange(true)
                                             }
-                                            // The Bing image in use, as it sits on Start, with reframe.
-                                            val showCurrent = customWallpaper && customWallpaperUri != null
-                                            if (selecting || !bingWallpaper) {
-                                                // Selected wallpaper first, then the recent ones to pick from.
-                                                if (showCurrent) {
-                                                    WallpaperPreview(customWallpaperUri!!, wallpaperAlignX, wallpaperAlignY, tokens, onAdjustWallpaper)
-                                                    WallpaperNavRow("adjust position", "reframe ›", accent, tokens, onAdjustWallpaper)
+                                            if (customWallpaper && customWallpaperUri != null) {
+                                                SettingBlock(null) {
+                                                    WallpaperPreview(customWallpaperUri, wallpaperAlignX, wallpaperAlignY, tokens, onAdjustWallpaper)
                                                 }
-                                                Text(
-                                                    "tap one to set it as your wallpaper",
-                                                    color = tokens.fgDim,
-                                                    fontSize = 13.sp,
-                                                    modifier = Modifier.padding(top = 10.dp, bottom = 10.dp),
-                                                )
-                                                bingRecentImages()
+                                                SettingButton("adjust position", anchor = null, onClick = onAdjustWallpaper)
+                                            }
+                                            if (showSelect) {
+                                                SettingBlock("tap one to use it") { bingRecentImages() }
                                             } else {
-                                                Text(
-                                                    "a new image of the day every morning",
-                                                    color = tokens.fgDim,
-                                                    fontSize = 13.sp,
-                                                    modifier = Modifier.padding(top = 4.dp, bottom = 6.dp),
-                                                )
-                                                WallpaperNavRow("refresh daily wallpaper", "refresh ›", accent, tokens, onRefreshBing)
-                                                if (showCurrent) {
-                                                    WallpaperPreview(customWallpaperUri!!, wallpaperAlignX, wallpaperAlignY, tokens, onAdjustWallpaper)
-                                                    WallpaperNavRow("adjust position", "reframe ›", accent, tokens, onAdjustWallpaper)
+                                                SettingButton("refresh daily wallpaper", anchor = null, onClick = onRefreshBing)
+                                            }
+                                        }
+                                        WallpaperType.STOCK -> SettingBlock("pattern") {
+                                            // Chunked, a short last row padded, so every swatch is the same size.
+                                            Wallpapers.all.chunked(WALLPAPER_GRID_COLUMNS).forEachIndexed { index, row ->
+                                                if (index > 0) Spacer(Modifier.height(10.dp))
+                                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                                    row.forEach { wp ->
+                                                        WallpaperCell(
+                                                            wallpaper = wp,
+                                                            selected = wp.id == wallpaperId,
+                                                            ring = tokens.fg,
+                                                            modifier = Modifier.weight(1f),
+                                                            onClick = { onWallpaperChange(wp.id) },
+                                                        )
+                                                    }
+                                                    repeat(WALLPAPER_GRID_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
                                                 }
                                             }
                                         }
-                                        WallpaperType.STOCK -> {
-                                            // Fixed 3 per row. This used to be a hardcoded
-                                            // take(3)/drop(3) pair, which silently meant "3, then
-                                            // everything else" — adding a 7th wallpaper made the
-                                            // second row four narrower cells than the first. Rows
-                                            // are chunked instead, and a short final row is padded
-                                            // with weighted spacers, so every swatch is the same
-                                            // size whatever the list length.
-                                            Wallpapers.all.chunked(WALLPAPER_GRID_COLUMNS)
-                                                .forEachIndexed { index, row ->
-                                                    if (index > 0) Spacer(Modifier.height(10.dp))
-                                                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                                        row.forEach { wp ->
-                                                            WallpaperCell(
-                                                                wallpaper = wp,
-                                                                selected = wp.id == wallpaperId,
-                                                                ring = tokens.fg,
-                                                                modifier = Modifier.weight(1f),
-                                                                onClick = { onWallpaperChange(wp.id) },
-                                                            )
-                                                        }
-                                                        repeat(WALLPAPER_GRID_COLUMNS - row.size) {
-                                                            Spacer(Modifier.weight(1f))
-                                                        }
-                                                    }
-                                                }
-                                        }
                                     }
-
                                 }
-                            }
-                            SettingsPage.TILES -> {
-                                // ---- tile style (merged: background style + transparency/blur +
-                                // shape/spacing + gradient fill + reset) ----
-                                SettingGroup(label = "tile style", tokens.fgDim) {
-                                    val currentBackground =
-                                        currentTileBackgroundStyle(glass, tiledWallpaper, borderlessTiles, tintedTiles)
-
-                                    // Same pattern as the wallpaper type selector above: picking an option
-                                    // applies it immediately (the two are already mutually exclusive at the
-                                    // data layer — SettingsRepository.setGlass/setTiledWallpaper), and the
-                                    // section below asks for whatever more that option needs.
-                                    fun selectBackground(style: TileBackgroundStyle) {
-                                        if (style == currentBackground) return
-                                        when (style) {
-                                            TileBackgroundStyle.NONE -> {
-                                                onGlassChange(false)
-                                                onTiledWallpaperChange(false)
-                                                onBorderlessTilesChange(false)
-                                                onTintedTilesChange(false)
-                                            }
-                                            TileBackgroundStyle.TRANSPARENT -> onGlassChange(true)
-                                            TileBackgroundStyle.BEHIND_TILES -> onTiledWallpaperChange(true)
-                                            TileBackgroundStyle.BORDERLESS -> onBorderlessTilesChange(true)
-                                            TileBackgroundStyle.TINTED -> onTintedTilesChange(true)
-                                        }
-                                    }
-
-                                    // 2×2 rather than one 4-wide row: two of these four labels
-                                    // are now two words ("behind tiles", "widget cards"), which
-                                    // squeezed badly at quarter-width in a single row (user-
-                                    // reported "too crowded in horizontal space"). Each cell gets
-                                    // roughly double the room this way, at the cost of one extra
-                                    // row of height — the same trade the wallpaper swatch grid
-                                    // above already makes.
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth(),
-                                    ) {
-                                        val labels = listOf(
-                                            TileBackgroundStyle.NONE to "none",
-                                            TileBackgroundStyle.TRANSPARENT to "transparent",
-                                            TileBackgroundStyle.BEHIND_TILES to "behind tiles",
-                                            TileBackgroundStyle.BORDERLESS to "widget cards",
-                                            TileBackgroundStyle.TINTED to "tinted glass",
-                                        )
-                                        labels.chunked(2).forEachIndexed { index, row ->
-                                            if (index > 0) HorizontalDivider(color = tokens.tileLine)
-                                            Row(modifier = Modifier.fillMaxWidth()) {
-                                                row.forEach { (style, label) ->
-                                                    SegCell(
-                                                        label,
-                                                        selected = style == currentBackground,
-                                                        accent = accent,
-                                                        fg = tokens.fg,
-                                                    ) {
-                                                        selectBackground(style)
-                                                    }
-                                                }
-                                                if (row.size < 2) Spacer(Modifier.weight(1f))
-                                            }
-                                        }
-                                    }
-
-                                    // The hairline only exists in the two styles that paint a tile
-                                    // surface the wallpaper shows through — a solid accent tile and a
-                                    // borderless one never draw one, so the toggle would be inert
-                                    // there. Off keeps the fill and drops just the edge line, so
-                                    // adjacent tiles read as one continuous surface (most noticeable
-                                    // in "behind tiles" at a small tile gap).
-                                    if (currentBackground == TileBackgroundStyle.TRANSPARENT ||
-                                        currentBackground == TileBackgroundStyle.BEHIND_TILES ||
-                                        currentBackground == TileBackgroundStyle.TINTED
-                                    ) {
-                                        Spacer(Modifier.height(14.dp))
-                                        ToggleRow("tile outline", on = tileOutline, accent = accent, tokens, onTileOutlineChange)
-                                    }
-
-                                    // Tile transparency controls the see-through amount for either
-                                    // style that paints a translucent surface: "transparent" (the
-                                    // accent-tinted glass fill) and "borderless" (its neutral
-                                    // widget-card fill) — the same slider, since both are "how
-                                    // much of the tile's own surface alpha shows through," just
-                                    // applied to a different base colour per style. Blur applies
-                                    // to "none"/"transparent"/"borderless" — all three render
-                                    // through the same non-tiled WallpaperBackground — but not
-                                    // "behind tiles": that mode has no single composable to blur
-                                    // (each tile draws its own window onto the wallpaper), and
-                                    // blurring every tile's window individually is prohibitively
-                                    // expensive (one RenderEffect layer per visible tile — tried
-                                    // it, caused an ANR).
-                                    if (currentBackground == TileBackgroundStyle.TRANSPARENT ||
-                                        currentBackground == TileBackgroundStyle.BORDERLESS
-                                    ) {
-                                        // Local draft so the thumb (and the % readout) track the
-                                        // finger at frame rate. The persisted value is debounced
-                                        // (StartViewModel's pendingSettingWrites) to avoid rewriting
-                                        // the whole settings blob on every frame of the drag, so
-                                        // binding straight to the persisted value would leave the
-                                        // slider visibly stuck mid-gesture. Re-keyed on the persisted
-                                        // value so an external change (reset tile style) still moves
-                                        // the thumb; no write lands mid-drag, so this can't fight the
-                                        // gesture.
-                                        var transparencyDraft by remember(transparency) { mutableFloatStateOf(transparency) }
-                                        Spacer(Modifier.height(14.dp))
-                                        SettingAnchor("tile transparency", accent) {
-                                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                                Text("tile transparency", color = tokens.fgDim, fontSize = 13.sp)
-                                                Text("${(transparencyDraft * 100).roundToInt()}%", color = tokens.fgDim, fontSize = 13.sp)
-                                            }
-                                        }
-                                        Spacer(Modifier.height(4.dp))
-                                        Slider(
-                                            value = transparencyDraft,
-                                            onValueChange = { transparencyDraft = it; onTransparencyChange(it) },
-                                            colors = SliderDefaults.colors(
-                                                thumbColor = accent,
-                                                activeTrackColor = accent,
-                                                inactiveTrackColor = tokens.tileLine,
-                                            ),
-                                        )
-                                    }
-                                    if (currentBackground == TileBackgroundStyle.TINTED) {
-                                        var strengthDraft by remember(tintStrength) { mutableFloatStateOf(tintStrength) }
-                                        Spacer(Modifier.height(14.dp))
-                                        SettingAnchor("glass colour", accent) { Text("glass colour", color = tokens.fgDim, fontSize = 13.sp) }
-                                        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-                                        androidx.compose.foundation.layout.FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                                SettingsPage.TILES -> {
+                                    SettingPivot(listOf("look", "layout"), if (tilesLayout) 1 else 0) { tilesLayout = it == 1 }
+                                    val style = currentTileBackgroundStyle(glass, tiledWallpaper, borderlessTiles, tintedTiles)
+                                    if (!tilesLayout) {
+                                        SettingChoice(
+                                            "tile style",
                                             listOf(
-                                                com.tileshell.core.data.settings.GlassColor.TILE to "tile colour",
-                                                com.tileshell.core.data.settings.GlassColor.SMOKE to "smoke",
-                                                com.tileshell.core.data.settings.GlassColor.WALLPAPER to "wallpaper",
-                                                com.tileshell.core.data.settings.GlassColor.ACCENT to "accent",
-                                                com.tileshell.core.data.settings.GlassColor.FROST to "frost",
-                                            ).forEach { (c, label) ->
-                                                SegCell(label, selected = glassColor == c, accent = accent, fg = tokens.fg, equalWidth = false) { onGlassColorChange(c) }
-                                            }
-                                        }
-                                        Text(
-                                            when (glassColor) {
-                                                com.tileshell.core.data.settings.GlassColor.TILE -> "each tile is a wash of its own colour"
-                                                com.tileshell.core.data.settings.GlassColor.SMOKE -> "a smoky grey veil on every tile, light text — reads on any wallpaper"
-                                                com.tileshell.core.data.settings.GlassColor.WALLPAPER -> "every tile takes the wallpaper's main colour, so tiles blend in"
-                                                com.tileshell.core.data.settings.GlassColor.ACCENT -> "every tile is a wash of your accent colour"
-                                                com.tileshell.core.data.settings.GlassColor.FROST -> "the wallpaper behind each tile is softened, with a light veil (photo wallpapers)"
-                                            },
-                                            color = tokens.fgDim,
-                                            fontSize = 13.sp,
-                                        )
-                                        Spacer(Modifier.height(10.dp))
-                                        SettingAnchor("tint strength", accent) {
-                                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                                Text("tint strength", color = tokens.fgDim, fontSize = 13.sp)
-                                                Text("${(strengthDraft * 100).roundToInt()}%", color = tokens.fgDim, fontSize = 13.sp)
-                                            }
-                                        }
-                                        Spacer(Modifier.height(4.dp))
-                                        Slider(
-                                            value = strengthDraft,
-                                            onValueChange = { strengthDraft = it; onTintStrengthChange(it) },
-                                            colors = SliderDefaults.colors(
-                                                thumbColor = accent,
-                                                activeTrackColor = accent,
-                                                inactiveTrackColor = tokens.tileLine,
+                                                TileBackgroundStyle.NONE to "none",
+                                                TileBackgroundStyle.TRANSPARENT to "transparent",
+                                                TileBackgroundStyle.BEHIND_TILES to "behind tiles",
+                                                TileBackgroundStyle.BORDERLESS to "widget cards",
+                                                TileBackgroundStyle.TINTED to "tinted glass",
                                             ),
-                                        )
-                                    }
-                                    if (currentBackground != TileBackgroundStyle.BEHIND_TILES) {
-                                        Spacer(Modifier.height(14.dp))
-                                        ToggleRow("blur wallpaper", on = blur, accent = accent, tokens, onBlurChange)
-                                    }
-
-                                    // Corner radius, tile spacing, and gradient fill all
-                                    // have zero visible effect on a borderless tile — it
-                                    // uses its own fixed corner radius/gap (see
-                                    // BORDERLESS_CORNER_RADIUS_DP/_TILE_GAP_DP in
-                                    // StartScreen.kt) and never reads useTileGradient. Hiding
-                                    // all three while this style is active avoids showing
-                                    // controls that visibly do nothing.
-                                    if (currentBackground != TileBackgroundStyle.BORDERLESS) {
-                                        Spacer(Modifier.height(18.dp))
-                                        HorizontalDivider(color = tokens.tileLine)
-                                        Spacer(Modifier.height(18.dp))
-
-                                        SettingAnchor("corner radius", accent) {
-                                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                                Text("corner radius", color = tokens.fgDim, fontSize = 13.sp)
-                                                Text("${cornerRadius.roundToInt()}", color = tokens.fgDim, fontSize = 13.sp)
+                                            style,
+                                        ) { picked ->
+                                            when (picked) {
+                                                TileBackgroundStyle.NONE -> {
+                                                    onGlassChange(false)
+                                                    onTiledWallpaperChange(false)
+                                                    onBorderlessTilesChange(false)
+                                                    onTintedTilesChange(false)
+                                                }
+                                                TileBackgroundStyle.TRANSPARENT -> onGlassChange(true)
+                                                TileBackgroundStyle.BEHIND_TILES -> onTiledWallpaperChange(true)
+                                                TileBackgroundStyle.BORDERLESS -> onBorderlessTilesChange(true)
+                                                TileBackgroundStyle.TINTED -> onTintedTilesChange(true)
                                             }
                                         }
-                                        Spacer(Modifier.height(4.dp))
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                        ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(22.dp)
-                                                    .background(accent),
-                                            )
-                                            // Local draft so the thumb tracks the finger at frame rate.
-                                            // The persisted value is debounced (StartViewModel's
-                                            // pendingSettingWrites) to avoid rewriting the whole settings
-                                            // blob on every frame of the drag, so binding the Slider
-                                            // straight to the persisted value would leave it visibly
-                                            // stuck mid-gesture. Re-keyed on the persisted value so an
-                                            // external change (reset tile style) still moves the thumb;
-                                            // no write lands mid-drag, so this can't fight the gesture.
-                                            var cornerDraft by remember(cornerRadius) { mutableFloatStateOf(cornerRadius) }
-                                            Slider(
-                                                value = cornerDraft,
-                                                onValueChange = { cornerDraft = it; onCornerRadiusChange(it) },
-                                                valueRange = 0f..20f,
-                                                colors = SliderDefaults.colors(
-                                                    thumbColor = accent,
-                                                    activeTrackColor = accent,
-                                                    inactiveTrackColor = tokens.tileLine,
+                                        if (style == TileBackgroundStyle.TINTED) {
+                                            SettingChoice(
+                                                "glass colour",
+                                                listOf(
+                                                    com.tileshell.core.data.settings.GlassColor.TILE to "tile colour",
+                                                    com.tileshell.core.data.settings.GlassColor.SMOKE to "smoke",
+                                                    com.tileshell.core.data.settings.GlassColor.WALLPAPER to "wallpaper",
+                                                    com.tileshell.core.data.settings.GlassColor.ACCENT to "accent",
+                                                    com.tileshell.core.data.settings.GlassColor.FROST to "frost",
                                                 ),
-                                                modifier = Modifier.weight(1f),
+                                                glassColor,
+                                                hint = when (glassColor) {
+                                                    com.tileshell.core.data.settings.GlassColor.TILE -> "each tile is a wash of its own colour"
+                                                    com.tileshell.core.data.settings.GlassColor.SMOKE -> "a grey veil, readable on any wallpaper"
+                                                    com.tileshell.core.data.settings.GlassColor.WALLPAPER -> "the wallpaper's main colour"
+                                                    com.tileshell.core.data.settings.GlassColor.ACCENT -> "a wash of your accent colour"
+                                                    com.tileshell.core.data.settings.GlassColor.FROST -> "softens the wallpaper behind each tile (photos)"
+                                                },
+                                                onPick = onGlassColorChange,
                                             )
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(22.dp)
-                                                    .clip(RoundedCornerShape(7.dp))
-                                                    .background(accent),
-                                            )
+                                            SettingSlider("tint strength", tintStrength, 0f..1f, { "${(it * 100).roundToInt()}%" }, onTintStrengthChange)
                                         }
-                                        // Tile spacing — hidden when wallpaper-behind-tiles is on so wider
-                                        // gaps never fragment the show-through wallpaper.
-                                        if (!tiledWallpaper) {
-                                            Spacer(Modifier.height(14.dp))
-                                            SettingAnchor("tile spacing", accent) {
-                                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                                    Text("tile spacing", color = tokens.fgDim, fontSize = 13.sp)
-                                                    Text("${tileGap.roundToInt()}", color = tokens.fgDim, fontSize = 13.sp)
-                                                }
-                                            }
-                                            Spacer(Modifier.height(4.dp))
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                            ) {
-                                                Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
-                                                    Box(Modifier.size(10.dp, 22.dp).clip(RoundedCornerShape(3.dp)).background(accent))
-                                                    Box(Modifier.size(10.dp, 22.dp).clip(RoundedCornerShape(3.dp)).background(accent))
-                                                }
-                                            // Local draft so the thumb tracks the finger at frame rate.
-                                            // The persisted value is debounced (StartViewModel's
-                                            // pendingSettingWrites) to avoid rewriting the whole settings
-                                            // blob on every frame of the drag, so binding the Slider
-                                            // straight to the persisted value would leave it visibly
-                                            // stuck mid-gesture. Re-keyed on the persisted value so an
-                                            // external change (reset tile style) still moves the thumb;
-                                            // no write lands mid-drag, so this can't fight the gesture.
-                                                var gapDraft by remember(tileGap) { mutableFloatStateOf(tileGap) }
-                                                Slider(
-                                                    value = gapDraft,
-                                                    onValueChange = { gapDraft = it; onTileGapChange(it) },
-                                                    valueRange = 0f..16f,
-                                                    colors = SliderDefaults.colors(
-                                                        thumbColor = accent,
-                                                        activeTrackColor = accent,
-                                                        inactiveTrackColor = tokens.tileLine,
-                                                    ),
-                                                    modifier = Modifier.weight(1f),
-                                                )
-                                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                    Box(Modifier.size(10.dp, 22.dp).clip(RoundedCornerShape(3.dp)).background(accent))
-                                                    Box(Modifier.size(10.dp, 22.dp).clip(RoundedCornerShape(3.dp)).background(accent))
+                                        if (style == TileBackgroundStyle.TRANSPARENT || style == TileBackgroundStyle.BORDERLESS) {
+                                            SettingSlider("tile transparency", transparency, 0f..1f, { "${(it * 100).roundToInt()}%" }, onTransparencyChange)
+                                        }
+                                        // Only the styles that show the wallpaper through draw an edge line.
+                                        if (style == TileBackgroundStyle.TRANSPARENT || style == TileBackgroundStyle.BEHIND_TILES ||
+                                            style == TileBackgroundStyle.TINTED
+                                        ) {
+                                            SettingSwitch("tile outline", on = tileOutline, onChange = onTileOutlineChange)
+                                        }
+                                        // Widget cards have their own corners, gap and fill.
+                                        if (style != TileBackgroundStyle.BORDERLESS) {
+                                            SettingSlider("corner radius", cornerRadius, 0f..20f, { "${it.roundToInt()}" }, onCornerRadiusChange)
+                                            if (!tiledWallpaper) {
+                                                SettingSlider("tile spacing", tileGap, 0f..16f, { "${it.roundToInt()}" }, onTileGapChange)
+                                                SettingSwitch("gradient fill", on = tileFill == TileFill.GRADIENT) { on ->
+                                                    onTileFillChange(if (on) TileFill.GRADIENT else TileFill.FLAT)
                                                 }
                                             }
                                         }
-
-                                        // Only where tiles have a colour to shade (solid or
-                                        // transparent); behind tiles shows the wallpaper itself.
-                                        if (!tiledWallpaper) {
-                                            Spacer(Modifier.height(14.dp))
-                                            ToggleRow(
-                                                "gradient fill",
-                                                on = tileFill == TileFill.GRADIENT,
-                                                accent = accent,
-                                                tokens,
-                                                onChange = { on -> onTileFillChange(if (on) TileFill.GRADIENT else TileFill.FLAT) },
-                                            )
+                                        // "behind tiles" has no single picture to blur.
+                                        if (style != TileBackgroundStyle.BEHIND_TILES) {
+                                            SettingSwitch("blur wallpaper", on = blur, onChange = onBlurChange)
                                         }
-
-                                    }
-                                }
-                                // ---- grid columns ----
-                                SettingGroup(label = "units", tokens.fgDim) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Row(modifier = Modifier.fillMaxWidth()) {
-                                            for (u in com.tileshell.core.data.settings.UnitSystem.entries) {
-                                                SegCell(
-                                                    when (u) {
-                                                        com.tileshell.core.data.settings.UnitSystem.AUTO -> "auto"
-                                                        com.tileshell.core.data.settings.UnitSystem.METRIC -> "°C · km"
-                                                        com.tileshell.core.data.settings.UnitSystem.IMPERIAL -> "°F · miles"
-                                                    },
-                                                    selected = unitSystem == u,
-                                                    accent = accent,
-                                                    fg = tokens.fg,
-                                                ) { onUnitSystemChange(u) }
-                                            }
-                                        }
-                                        Text(
-                                            "temperature, wind and distance on the weather, battery and health tiles. auto follows your phone's region (fahrenheit and miles in the US)",
-                                            color = tokens.fgDim,
-                                            fontSize = 12.sp,
+                                    } else {
+                                        SettingChoice(
+                                            "grid columns",
+                                            listOf(4, 5, 6).map { it to it.toString() },
+                                            columns,
+                                            hint = "small tiles across a row",
+                                            onPick = onColumnsChange,
                                         )
-                                    }
-                                }
-                                SettingGroup(label = "tile depth", tokens.fgDim) {
-                                    val depths = com.tileshell.core.data.settings.TileDepth.entries
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Row(modifier = Modifier.fillMaxWidth()) {
-                                            for (depth in depths) {
-                                                SegCell(
-                                                    when (depth) {
-                                                        com.tileshell.core.data.settings.TileDepth.OFF -> "off"
-                                                        com.tileshell.core.data.settings.TileDepth.TILT -> "tilt"
-                                                        com.tileshell.core.data.settings.TileDepth.LIGHTING -> "lighting"
-                                                    },
-                                                    selected = tileDepth == depth,
-                                                    accent = accent,
-                                                    fg = tokens.fg,
-                                                ) { onTileDepthChange(depth) }
-                                            }
-                                        }
-                                        Text(
-                                            when (tileDepth) {
-                                                com.tileshell.core.data.settings.TileDepth.OFF -> "a pressed tile does not move"
-                                                com.tileshell.core.data.settings.TileDepth.TILT -> "a pressed tile leans away from your finger and dips, like windows phone"
-                                                com.tileshell.core.data.settings.TileDepth.LIGHTING -> "the lean, plus a light edge, shade and a highlight that slides across the tile, with the icon floating above it"
+                                        SettingChoice(
+                                            "arrangement",
+                                            listOf(TilePackMode.STICKY to "sticky", TilePackMode.FREE to "free", TilePackMode.DENSE to "dense"),
+                                            tilePackMode,
+                                            hint = if (tilePackMode == TilePackMode.FREE) {
+                                                "nothing moves unless you move it"
+                                            } else {
+                                                "how gaps close when a tile is removed or resized"
                                             },
-                                            color = tokens.fgDim,
-                                            fontSize = 12.sp,
+                                            onPick = onTilePackModeChange,
                                         )
-                                    }
-                                }
-                                SettingGroup(label = "grid columns", tokens.fgDim) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Text(
-                                            "how many small tiles fit across a row",
-                                            color = tokens.fgDim,
-                                            fontSize = 13.sp,
+                                        SettingChoice(
+                                            "tile depth",
+                                            listOf(
+                                                com.tileshell.core.data.settings.TileDepth.OFF to "off",
+                                                com.tileshell.core.data.settings.TileDepth.TILT to "tilt",
+                                                com.tileshell.core.data.settings.TileDepth.LIGHTING to "lighting",
+                                            ),
+                                            tileDepth,
+                                            hint = "how a tile reacts when pressed",
+                                            onPick = onTileDepthChange,
                                         )
-                                        Text(
-                                            "a medium tile spans 2 columns, a wide tile spans 4",
-                                            color = tokens.fgDim,
-                                            fontSize = 12.sp,
+                                        SettingChoice(
+                                            "units",
+                                            listOf(
+                                                com.tileshell.core.data.settings.UnitSystem.AUTO to "auto",
+                                                com.tileshell.core.data.settings.UnitSystem.METRIC to "°C · km",
+                                                com.tileshell.core.data.settings.UnitSystem.IMPERIAL to "°F · miles",
+                                            ),
+                                            unitSystem,
+                                            hint = "weather, battery and health. auto follows your region",
+                                            onPick = onUnitSystemChange,
                                         )
-                                        Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                                            listOf(4, 5, 6).forEach { count ->
-                                                HubFilter(count.toString(), columns == count, tokens, accent) { onColumnsChange(count) }
-                                            }
+                                        SettingButton("reset tile style", anchor = "reset", hint = "corners, spacing, columns, fill, colour and font") {
+                                            showResetTileStyleConfirm = true
                                         }
                                     }
                                 }
-                                // ---- arrangement: compact sticky | free | dense segmented pill ----
-                                SettingGroup(label = "arrangement", tokens.fgDim) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Text(
-                                            "how the grid closes gaps when a tile is removed or resized",
-                                            color = tokens.fgDim,
-                                            fontSize = 13.sp,
-                                        )
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth(),
-                                        ) {
-                                            SegCell("sticky", selected = tilePackMode == TilePackMode.STICKY, accent = accent, fg = tokens.fg) {
-                                                onTilePackModeChange(TilePackMode.STICKY)
-                                            }
-                                            SegCell("free", selected = tilePackMode == TilePackMode.FREE, accent = accent, fg = tokens.fg) {
-                                                onTilePackModeChange(TilePackMode.FREE)
-                                            }
-                                            SegCell("dense", selected = tilePackMode == TilePackMode.DENSE, accent = accent, fg = tokens.fg) {
-                                                onTilePackModeChange(TilePackMode.DENSE)
-                                            }
-                                        }
-                                        // Only shown for FREE, which is the one mode where dropping a
-                                        // tile onto another swaps them instead of pushing anything
-                                        // down or reflowing the grid.
-                                        if (tilePackMode == TilePackMode.FREE) {
-                                            Text(
-                                                "nothing moves unless you move it — dropping a tile onto another swaps the two",
-                                                color = tokens.fgDim,
-                                                fontSize = 12.sp,
-                                            )
-                                        }
-                                    }
-                                }
-
-                                // ---- reset tile style: last in tiles (user-requested) ----
-                                SettingGroup(label = "reset", tokens.fgDim) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable { showResetTileStyleConfirm = true }
-                                            .padding(vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Column(Modifier.weight(1f)) {
-                                            Text(text = "reset tile style", color = tokens.fg, fontSize = 14.sp)
-                                            Text(
-                                                text = "corners, spacing, columns, fill, colour & font",
-                                                color = tokens.fgDim,
-                                                fontSize = 12.sp,
-                                            )
-                                        }
-                                        Text(text = "↺", color = tokens.fgDim, fontSize = 16.sp)
-                                    }
-                                }
-                            }
-                            SettingsPage.START -> {
-                                SettingGroup(label = "home style", tokens.fgDim) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Text(
-                                            "how apps render on the small (1×1) size — bigger tiles, live tiles and folders look the same either way",
-                                            color = tokens.fgDim,
-                                            fontSize = 13.sp,
-                                        )
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth(),
-                                        ) {
-                                            SegCell("tiles", selected = homeStyle == HomeStyle.TILES, accent = accent, fg = tokens.fg) {
-                                                onHomeStyleChange(HomeStyle.TILES)
-                                            }
-                                            SegCell("icons", selected = homeStyle == HomeStyle.ICONS, accent = accent, fg = tokens.fg) {
-                                                onHomeStyleChange(HomeStyle.ICONS)
-                                            }
-                                        }
-                                        // Icon shape only matters once there's an icon to mask —
-                                        // hidden entirely in TILES, where this setting is unused.
-                                        if (homeStyle == HomeStyle.ICONS) {
-                                            Spacer(Modifier.height(6.dp))
-                                            SettingAnchor("icon shape", accent) { Text("icon shape", color = tokens.fgDim, fontSize = 13.sp) }
+                                SettingsPage.START -> {
+                                    SettingChoice(
+                                        "home style",
+                                        listOf(HomeStyle.TILES to "tiles", HomeStyle.ICONS to "icons"),
+                                        homeStyle,
+                                        hint = "how apps look at the smallest size",
+                                        onPick = onHomeStyleChange,
+                                    )
+                                    if (homeStyle == HomeStyle.ICONS) {
+                                        SettingBlock("icon shape") {
                                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                                 IconShape.entries.forEach { candidate ->
                                                     Column(
@@ -1399,11 +939,8 @@ fun PersonalizeSheet(
                                                             modifier = Modifier
                                                                 .size(40.dp)
                                                                 .clip(candidate.previewShape())
+                                                                // ORIGINAL (unmasked) is an outline, to tell it from SQUARE.
                                                                 .then(
-                                                                    // ORIGINAL means "unmasked, no colour fill" — an
-                                                                    // outline-only swatch, so it reads as visually
-                                                                    // distinct from SQUARE's solid filled rectangle
-                                                                    // even though both preview the same plain shape.
                                                                     if (candidate == IconShape.ORIGINAL) {
                                                                         Modifier.border(1.dp, tokens.tileLine, candidate.previewShape())
                                                                     } else {
@@ -1422,454 +959,177 @@ fun PersonalizeSheet(
                                                         Text(
                                                             candidate.name.lowercase(),
                                                             color = if (iconShape == candidate) tokens.fg else tokens.fgDim,
-                                                            fontSize = 10.sp,
+                                                            fontSize = 11.sp,
                                                         )
                                                     }
                                                 }
                                             }
                                         }
-                                        SettingAnchor("icon style", accent) { Text("icon style", color = tokens.fgDim, fontSize = 13.sp) }
-                                        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-                                        androidx.compose.foundation.layout.FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                                            SegCell("match tiles", selected = iconStyle == com.tileshell.core.data.settings.IconStyle.MATCH_TILES, accent = accent, fg = tokens.fg, equalWidth = false) { onIconStyleChange(com.tileshell.core.data.settings.IconStyle.MATCH_TILES) }
-                                            SegCell("solid", selected = iconStyle == com.tileshell.core.data.settings.IconStyle.SOLID, accent = accent, fg = tokens.fg, equalWidth = false) { onIconStyleChange(com.tileshell.core.data.settings.IconStyle.SOLID) }
-                                            SegCell("tinted glass", selected = iconStyle == com.tileshell.core.data.settings.IconStyle.TINTED_GLASS, accent = accent, fg = tokens.fg, equalWidth = false) { onIconStyleChange(com.tileshell.core.data.settings.IconStyle.TINTED_GLASS) }
-                                            SegCell("monochrome", selected = iconStyle == com.tileshell.core.data.settings.IconStyle.MONOCHROME, accent = accent, fg = tokens.fg, equalWidth = false) { onIconStyleChange(com.tileshell.core.data.settings.IconStyle.MONOCHROME) }
-                                        }
-                                        if (iconStyle == com.tileshell.core.data.settings.IconStyle.MATCH_TILES) {
-                                            Text(
-                                                "icons follow the tile style: tinted glass tiles give tinted glass icons, other styles keep solid icons",
-                                                color = tokens.fgDim,
-                                                fontSize = 13.sp,
-                                            )
-                                        }
-                                        if (iconStyle == com.tileshell.core.data.settings.IconStyle.TINTED_GLASS) {
-                                            Text(
-                                                "each app icon is a see-through wash of its own colour; strength follows the tile tint slider",
-                                                color = tokens.fgDim,
-                                                fontSize = 13.sp,
-                                            )
-                                        }
-                                        if (themedIcons) {
-                                            Text(
-                                                "every app icon renders as a flat glyph — nothing-phone style",
-                                                color = tokens.fgDim,
-                                                fontSize = 13.sp,
-                                            )
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth(),
-                                            ) {
-                                                SegCell(
-                                                    "accent",
-                                                    selected = monochromeIconTint == MonochromeIconTint.ACCENT,
-                                                    accent = accent,
-                                                    fg = tokens.fg,
-                                                ) { onMonochromeIconTintChange(MonochromeIconTint.ACCENT) }
-                                                SegCell(
-                                                    "monochrome",
-                                                    selected = monochromeIconTint == MonochromeIconTint.NEUTRAL,
-                                                    accent = accent,
-                                                    fg = tokens.fg,
-                                                ) { onMonochromeIconTintChange(MonochromeIconTint.NEUTRAL) }
-                                            }
-                                            Text(
-                                                if (monochromeIconTint == MonochromeIconTint.ACCENT) {
-                                                    "glyphs tint to your accent colour"
-                                                } else {
-                                                    "glyphs are a fixed black/white, independent of your accent colour"
-                                                },
-                                                color = tokens.fgDim,
-                                                fontSize = 12.sp,
-                                            )
-                                        }
                                     }
+                                    SettingChoice(
+                                        "icon style",
+                                        listOf(
+                                            com.tileshell.core.data.settings.IconStyle.MATCH_TILES to "match tiles",
+                                            com.tileshell.core.data.settings.IconStyle.SOLID to "solid",
+                                            com.tileshell.core.data.settings.IconStyle.TINTED_GLASS to "tinted glass",
+                                            com.tileshell.core.data.settings.IconStyle.MONOCHROME to "monochrome",
+                                        ),
+                                        iconStyle,
+                                        onPick = onIconStyleChange,
+                                    )
+                                    if (themedIcons) {
+                                        SettingChoice(
+                                            "monochrome colour",
+                                            listOf(MonochromeIconTint.ACCENT to "accent", MonochromeIconTint.NEUTRAL to "black or white"),
+                                            monochromeIconTint,
+                                            onPick = onMonochromeIconTintChange,
+                                        )
+                                    }
+                                    SettingSwitch(
+                                        "lock layout",
+                                        on = lockLayout,
+                                        hint = "stops tiles being moved or removed by accident",
+                                        onChange = onLockLayoutChange,
+                                    )
+                                    if (!lockLayout) SettingButton("edit start", onClick = onEditStart)
                                 }
-                                SettingGroup(label = "layout", tokens.fgDim) {
-                                    if (!lockLayout) SettingAnchor("edit start", accent) { WallpaperNavRow("edit start", "edit ›", accent, tokens, onEditStart) }
-                                    ToggleRow("lock layout", on = lockLayout, accent = accent, tokens, onLockLayoutChange)
-                                    Text(
-                                        "when on, edit mode never opens — nothing can be moved, resized, or removed by accident",
-                                        color = tokens.fgDim,
-                                        fontSize = 12.sp,
+                                SettingsPage.LOCK -> {
+                                    SettingSwitch(
+                                        "hide status bar",
+                                        on = hideStatusBar,
+                                        hint = "swipe down from the top edge to see it",
+                                        onChange = onHideStatusBarChange,
+                                    )
+                                    SettingSwitch(
+                                        "double tap to lock",
+                                        on = doubleTapLock,
+                                        hint = "double tap empty space on start. asks for the accessibility lock once",
+                                        onChange = onDoubleTapLockChange,
                                     )
                                 }
-                            }
-                            SettingsPage.LOCK -> {
-                                SettingGroup(label = "lock & status bar", tokens.fgDim) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        ToggleRow("hide status bar", on = hideStatusBar, accent = accent, tokens, onHideStatusBarChange)
-                                        Text(
-                                            "hides the clock/battery/signal strip at the top of the screen — swipe down " +
-                                                "from the top edge to reveal it temporarily",
-                                            color = tokens.fgDim,
-                                            fontSize = 12.sp,
-                                        )
-                                        ToggleRow("double tap to lock", on = doubleTapLock, accent = accent, tokens, onDoubleTapLockChange)
-                                        Text(
-                                            "a double tap on empty space on start turns the screen off. it uses the same " +
-                                                "accessibility lock as the quick panel's lock tile, so it asks for that once.",
-                                            color = tokens.fgDim,
-                                            fontSize = 12.sp,
-                                        )
+                                SettingsPage.KEYBOARD -> {
+                                    SettingBlock(null, anchor = "tileshell keyboard") { KeyboardRow(accent, tokens) }
+                                }
+                                SettingsPage.ANDROID -> {
+                                    SettingLink("phone settings", "the device's own settings app", anchor = "android settings", onClick = onSystemSettings)
+                                    SettingBlock(null, anchor = "add to quick settings") { QuickSettingsTileRow(tokens, accent) }
+                                    if (!isDefaultLauncher) {
+                                        SettingLink("default launcher", "make tileshell your home screen", onClick = onSetDefaultLauncher)
                                     }
                                 }
-                            }
-                            SettingsPage.KEYBOARD -> {
-                                SettingGroup(label = "keyboard", tokens.fgDim) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        SettingAnchor("tileshell keyboard", accent) { KeyboardRow(accent, tokens) }
+                                SettingsPage.BACKUP -> {
+                                    SettingLink("snapshots", "restore points of your layout, kept on this phone", anchor = null) {
+                                        onOpenBackup(BackupSection.SNAPSHOTS)
+                                    }
+                                    SettingLink("backup file", "everything in one file, for a new phone or a safety copy", anchor = null) {
+                                        onOpenBackup(BackupSection.FILE)
+                                    }
+                                    SettingLink("reset start layout", "set start up again from the first step", anchor = null) {
+                                        onOpenBackup(BackupSection.RESET)
                                     }
                                 }
-                            }
-                            SettingsPage.ANDROID -> {
-                                SettingGroup(label = "android settings", tokens.fgDim) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable(onClick = onSystemSettings)
-                                            .padding(vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
+                                SettingsPage.HELP -> {
+                                    SettingLink("how to personalize", "a short guide", anchor = null, onClick = onPersonalizeGuide)
+                                    SettingLink("features & info", "everything tileshell does", anchor = null, onClick = onAbout)
+                                }
+                                SettingsPage.LIVE_TILES -> {
+                                    SettingSwitch(
+                                        "live tile updates",
+                                        on = liveTilesEnabled,
+                                        hint = "off stops tiles flipping; badges keep updating",
+                                        onChange = onLiveTilesEnabledChange,
+                                    )
+                                    SettingSwitch(
+                                        "flip people photos",
+                                        on = peoplePhotoFlip,
+                                        hint = "off changes photos with a plain cut",
+                                        onChange = onPeoplePhotoFlipChange,
+                                    )
+                                    SettingLink(
+                                        "badges & live mail",
+                                        if (notificationsEnabled) "on" else "tap to allow notification access",
                                     ) {
-                                        val androidSettingsIcon = rememberAndroidSettingsIcon()
-                                        if (androidSettingsIcon != null) {
-                                            Image(
-                                                bitmap = androidSettingsIcon,
-                                                contentDescription = null,
-                                                contentScale = ContentScale.Fit,
-                                                modifier = Modifier.size(22.dp),
-                                            )
-                                        } else {
-                                            Icon(TileIcons["settings"], null, tint = tokens.fg, modifier = Modifier.size(22.dp))
-                                        }
-                                        Spacer(Modifier.width(10.dp))
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(text = "android settings", color = tokens.fg, fontSize = 14.sp)
-                                            Text(
-                                                text = "the device's own settings app",
-                                                color = tokens.fgDim,
-                                                fontSize = 12.sp,
-                                            )
-                                        }
-                                        Text(text = "open ›", color = accent, fontSize = 13.sp)
+                                        if (notificationsEnabled) onNotificationAccess() else showLiveTilesPermissionPrompt = true
                                     }
-                                    SettingAnchor("add to quick settings", accent) { QuickSettingsTileRow(tokens, accent) }
-                                }
-                                if (!isDefaultLauncher) {
-                                    SettingGroup(label = "home app", tokens.fgDim) {
-                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            if (!isDefaultLauncher) {
-                                                SettingAnchor("default launcher", accent) {
-                                                    Row(
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .clickable(onClick = onSetDefaultLauncher)
-                                                            .padding(vertical = 6.dp),
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                    ) {
-                                                        Column(modifier = Modifier.weight(1f)) {
-                                                            Text(text = "default launcher", color = tokens.fg, fontSize = 14.sp)
-                                                            Text(
-                                                                text = "make tileshell your home screen",
-                                                                color = tokens.fgDim,
-                                                                fontSize = 12.sp,
-                                                            )
-                                                        }
-                                                        Spacer(Modifier.width(8.dp))
-                                                        Text(text = "set ›", color = accent, fontSize = 13.sp)
-                                                    }
-                                                }
-                                            }
-                                        }
+                                    if (notificationsEnabled && !batteryOptimizationExempt) {
+                                        SettingLink(
+                                            "background activity",
+                                            batteryGuidanceNote.ifEmpty { "exempt from battery optimisation for reliable badges" },
+                                            onClick = onBatteryExemption,
+                                        )
                                     }
                                 }
-                            }
-                            SettingsPage.BACKUP -> {
-                                SettingGroup(label = "backups, snapshots & reset", tokens.fgDim) {
-                                    // Each row says what it is and opens its own screen.
-                                    listOf(
-                                        Triple(BackupSection.SNAPSHOTS, "snapshots", "restore points of your layout, kept on this phone"),
-                                        Triple(BackupSection.FILE, "backup file", "everything in one file, for a new phone or a safety copy"),
-                                        Triple(BackupSection.RESET, "reset start layout", "set start up again from the first step"),
-                                    ).forEach { (backupSection, title, description) ->
-                                        Row(
+                                SettingsPage.LIVE_PHOTOS -> {
+                                    SettingBlock(null, anchor = "live photos") {
+                                        PhotoGrid(
+                                            uris = photoUris,
+                                            accent = accent,
+                                            tokens = tokens,
+                                            onAdd = onPickPhotos,
+                                            onRemove = onRemovePhoto,
+                                            onRemoveAll = onClearPhotos,
+                                        )
+                                    }
+                                    SettingButton("pin a photos tile to start", anchor = null, onClick = onPinPhotosTile)
+                                }
+                                SettingsPage.GLANCE -> {
+                                    SettingSwitch("show feed page", on = feedEnabled, onChange = onFeedEnabledChange)
+                                    SettingSwitch(
+                                        "no background",
+                                        on = feedNoBackground,
+                                        hint = "keeps the glance screen flat",
+                                        onChange = onFeedNoBackgroundChange,
+                                    )
+                                    SettingBlock("your name") {
+                                        BasicTextField(
+                                            value = userName,
+                                            onValueChange = onUserNameChange,
+                                            singleLine = true,
+                                            textStyle = TextStyle(color = tokens.fg, fontSize = 18.sp),
+                                            cursorBrush = SolidColor(accent),
+                                            keyboardOptions = KeyboardOptions(
+                                                capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Words,
+                                                imeAction = ImeAction.Done,
+                                            ),
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clickable { onOpenBackup(backupSection) }
-                                                .padding(vertical = 6.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(text = title, color = tokens.fg, fontSize = 14.sp)
-                                                Text(text = description, color = tokens.fgDim, fontSize = 12.sp)
-                                            }
-                                            Spacer(Modifier.width(8.dp))
-                                            Text(text = "›", color = accent, fontSize = 16.sp)
-                                        }
-                                    }
-                                }
-                            }
-                            SettingsPage.HELP -> {
-                                SettingGroup(label = "help", tokens.fgDim) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable(onClick = onPersonalizeGuide)
-                                            .padding(vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(text = "how to personalize", color = tokens.fg, fontSize = 14.sp)
-                                            Text(
-                                                text = "colours, wallpaper, tiles, home style, pages, pinning apps, the feed, and permissions",
-                                                color = tokens.fgDim,
-                                                fontSize = 12.sp,
-                                            )
-                                        }
-                                        Spacer(Modifier.width(8.dp))
-                                        Text(text = "guide ›", color = accent, fontSize = 13.sp)
-                                    }
-                                }
-                                SettingGroup(label = "about", tokens.fgDim) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable(onClick = onAbout)
-                                            .padding(vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text(text = "tileshell", color = tokens.fg, fontSize = 14.sp)
-                                        Spacer(Modifier.weight(1f))
-                                        Text(text = "features & info ›", color = accent, fontSize = 13.sp)
-                                    }
-                                }
-                            }
-                            SettingsPage.LIVE_TILES -> {
-                                SettingGroup(label = "live tiles", tokens.fgDim) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        ToggleRow(
-                                            "live tile updates",
-                                            on = liveTilesEnabled,
-                                            accent = accent,
-                                            tokens = tokens,
-                                            onChange = onLiveTilesEnabledChange,
-                                        )
-                                        Text(
-                                            text = "pauses clock/weather/notification flipping when off — badges and counts keep updating",
-                                            color = tokens.fgDim,
-                                            fontSize = 12.sp,
-                                        )
-                                        ToggleRow(
-                                            "flip people photos",
-                                            on = peoplePhotoFlip,
-                                            accent = accent,
-                                            tokens = tokens,
-                                            onChange = onPeoplePhotoFlipChange,
-                                        )
-                                        Text(
-                                            text = "the people tile's photos turn over when they change, like a windows phone tile. off = a plain cut",
-                                            color = tokens.fgDim,
-                                            fontSize = 12.sp,
-                                        )
-                                        SettingAnchor("badges & live mail", accent) {
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .clickable(onClick = {
-                                                        if (notificationsEnabled) onNotificationAccess() else showLiveTilesPermissionPrompt = true
-                                                    })
-                                                    .padding(vertical = 6.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                Text(text = "badges & live mail", color = tokens.fg, fontSize = 14.sp)
-                                                Spacer(Modifier.weight(1f))
-                                                Text(
-                                                    text = if (notificationsEnabled) "on ›" else "allow access ›",
-                                                    color = if (notificationsEnabled) accent else tokens.fgDim,
-                                                    fontSize = 13.sp,
-                                                )
-                                            }
-                                        }
-                                        if (notificationsEnabled && !batteryOptimizationExempt) {
-                                            SettingAnchor("background activity", accent) {
-                                                Row(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .clickable(onClick = onBatteryExemption)
-                                                        .padding(vertical = 6.dp),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                ) {
-                                                    Column(modifier = Modifier.weight(1f)) {
-                                                        Text(
-                                                            text = "background activity",
-                                                            color = tokens.fg,
-                                                            fontSize = 14.sp,
-                                                        )
-                                                        Text(
-                                                            text = if (batteryGuidanceNote.isNotEmpty()) {
-                                                                batteryGuidanceNote
-                                                            } else {
-                                                                "exempt from battery optimisation for reliable badges"
-                                                            },
-                                                            color = tokens.fgDim,
-                                                            fontSize = 12.sp,
-                                                        )
-                                                    }
-                                                    Spacer(Modifier.width(8.dp))
-                                                    Text(text = "fix ›", color = accent, fontSize = 13.sp)
+                                                .border(2.dp, tokens.fgDim)
+                                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                            decorationBox = { inner ->
+                                                Box {
+                                                    if (userName.isEmpty()) Text("shown in the greeting", color = tokens.fgDim, fontSize = 18.sp)
+                                                    inner()
                                                 }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            SettingsPage.LIVE_PHOTOS -> {
-                                SettingGroup(label = "live photos", tokens.fgDim) {
-                                    PhotoGrid(
-                                        uris = photoUris,
-                                        accent = accent,
-                                        tokens = tokens,
-                                        onAdd = onPickPhotos,
-                                        onRemove = onRemovePhoto,
-                                        onRemoveAll = onClearPhotos,
-                                    )
-                                    Spacer(Modifier.height(10.dp))
-                                    Text(
-                                        "pin a photos tile to start ›",
-                                        color = accent,
-                                        fontSize = 14.sp,
-                                        modifier = Modifier.clickable(onClick = onPinPhotosTile).padding(vertical = 6.dp),
-                                    )
-                                }
-                            }
-                            SettingsPage.GLANCE -> {
-                                // ---- feed & glance ---- (always reachable here, unlike the feed
-                                // page's own gear-icon settings sheet, which becomes unreachable
-                                // the moment "show feed page" is turned off from inside it)
-                                SettingGroup(label = "feed & glance", tokens.fgDim) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        ToggleRow("show feed page", on = feedEnabled, accent = accent, tokens, onFeedEnabledChange)
-                                        ToggleRow(
-                                            "no background",
-                                            on = feedNoBackground,
-                                            accent = accent,
-                                            tokens,
-                                            onFeedNoBackgroundChange,
-                                        )
-                                        Text(
-                                            "keeps the glance screen flat even when start has a wallpaper set",
-                                            color = tokens.fgDim,
-                                            fontSize = 12.sp,
-                                        )
-                                        SettingAnchor("your name", accent) {
-                                            Column {
-                                                Text("your name", color = tokens.fgDim, fontSize = 13.sp)
-                                                Spacer(Modifier.height(6.dp))
-                                                BasicTextField(
-                                                    value = userName,
-                                                    onValueChange = onUserNameChange,
-                                                    singleLine = true,
-                                                    textStyle = TextStyle(color = tokens.fg, fontSize = 14.sp),
-                                                    cursorBrush = SolidColor(accent),
-                                                    keyboardOptions = KeyboardOptions(
-                                                        capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Words,
-                                                        imeAction = ImeAction.Done,
-                                                    ),
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        // Lumia's text box: square, with a plain border.
-                                                        .border(2.dp, tokens.fgDim)
-                                                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                                                    decorationBox = { inner ->
-                                                        if (userName.isEmpty()) {
-                                                            Text("shown in the feed's greeting", color = tokens.fgDim, fontSize = 14.sp)
-                                                        }
-                                                        inner()
-                                                    },
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                                // ---- news region (sub-sheet) ----
-                                SettingGroup(label = "news region", tokens.fgDim) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable(onClick = onNewsRegion)
-                                            .padding(vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(text = "choose news regions", color = tokens.fg, fontSize = 14.sp)
-                                            Text(
-                                                text = "$newsRegionCount countries and languages",
-                                                color = tokens.fgDim,
-                                                fontSize = 12.sp,
-                                            )
-                                        }
-                                        Spacer(Modifier.width(8.dp))
-                                        Text(text = "›", color = accent, fontSize = 16.sp)
-                                    }
-                                }
-                            }
-                            SettingsPage.APP_LIST -> {
-                                SettingGroup(label = "app list style", tokens.fgDim) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Row(modifier = Modifier.fillMaxWidth()) {
-                                            SegCell(
-                                                "icons",
-                                                selected = appListStyle == AppListStyle.ICONS,
-                                                accent = accent,
-                                                fg = tokens.fg,
-                                            ) { onAppListStyleChange(AppListStyle.ICONS) }
-                                            SegCell(
-                                                "tiles",
-                                                selected = appListStyle == AppListStyle.TILES,
-                                                accent = accent,
-                                                fg = tokens.fg,
-                                            ) { onAppListStyleChange(AppListStyle.TILES) }
-                                            SegCell(
-                                                "grid",
-                                                selected = appListStyle == AppListStyle.GRID,
-                                                accent = accent,
-                                                fg = tokens.fg,
-                                            ) { onAppListStyleChange(AppListStyle.GRID) }
-                                            SegCell(
-                                                "2 col",
-                                                selected = appListStyle == AppListStyle.TWO_COLUMNS,
-                                                accent = accent,
-                                                fg = tokens.fg,
-                                            ) { onAppListStyleChange(AppListStyle.TWO_COLUMNS) }
-                                        }
-                                        Text(
-                                            if (appListStyle == AppListStyle.TWO_COLUMNS) {
-                                                "the tiles style two to a line, a smaller square beside each name"
-                                            } else if (appListStyle == AppListStyle.GRID) {
-                                                "square tiles four to a line with the name underneath, so more apps fit on a screen"
-                                            } else if (appListStyle == AppListStyle.TILES) {
-                                                "every app in the list sits on a square accent tile, like a windows phone all-apps list"
-                                            } else {
-                                                "every app in the list shows its own icon"
                                             },
-                                            color = tokens.fgDim,
-                                            fontSize = 12.sp,
-                                        )
-                                        ToggleRow(
-                                            "category pivot",
-                                            on = appListPivot,
-                                            accent = accent,
-                                            tokens = tokens,
-                                            onChange = onAppListPivotChange,
-                                        )
-                                        Text(
-                                            "headers across the top (all, recent, social, media…) show one category at a time; tap a header to switch",
-                                            color = tokens.fgDim,
-                                            fontSize = 12.sp,
                                         )
                                     }
+                                    SettingLink("news region", "$newsRegionCount countries and languages", onClick = onNewsRegion)
                                 }
-                            }
+                                SettingsPage.APP_LIST -> {
+                                    SettingChoice(
+                                        "app list style",
+                                        listOf(
+                                            AppListStyle.ICONS to "icons",
+                                            AppListStyle.TILES to "tiles",
+                                            AppListStyle.GRID to "grid",
+                                            AppListStyle.TWO_COLUMNS to "2 columns",
+                                        ),
+                                        appListStyle,
+                                        hint = when (appListStyle) {
+                                            AppListStyle.ICONS -> "each app's own icon"
+                                            AppListStyle.TILES -> "square tiles, like windows phone"
+                                            AppListStyle.GRID -> "square tiles four to a line"
+                                            AppListStyle.TWO_COLUMNS -> "square tiles two to a line"
+                                        },
+                                        onPick = onAppListStyleChange,
+                                    )
+                                    SettingSwitch(
+                                        "category pivot",
+                                        on = appListPivot,
+                                        hint = "one category of apps at a time",
+                                        onChange = onAppListPivotChange,
+                                    )
+                                }
                             }
                         }
                     }
@@ -1922,31 +1182,37 @@ fun PersonalizeSheet(
                     .statusBarsPadding()
                     .navigationBarsPadding()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                    .padding(vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Text(
                     text = "‹ personalize",
                     color = accent,
                     fontSize = 14.sp,
-                    modifier = Modifier.clickable { liveRefreshOpen = false }.padding(vertical = 6.dp),
+                    modifier = Modifier.clickable { liveRefreshOpen = false }.padding(horizontal = 20.dp, vertical = 6.dp),
                 )
-                Text("live data refresh", color = tokens.fg, fontSize = 26.sp, fontWeight = FontWeight.Light)
+                Text("live data refresh", color = tokens.fg, fontSize = 26.sp, fontWeight = FontWeight.Light, modifier = Modifier.padding(horizontal = 20.dp))
                 Text(
                     "slower saves battery and data. stock and commodity tiles also slow down outside market hours on their own.",
                     color = tokens.fgDim,
                     fontSize = 13.sp,
+                    modifier = Modifier.padding(horizontal = 20.dp),
                 )
-                RefreshRateRow("weather", weatherRefreshRate, WEATHER_RATE_OPTIONS, 30 * 60_000L, accent, tokens, onWeatherRefreshRateChange)
-                RefreshRateRow("news", newsRefreshRate, WEATHER_RATE_OPTIONS, 30 * 60_000L, accent, tokens, onNewsRefreshRateChange)
-                RefreshRateRow("stocks", stockRefreshRate, MARKET_RATE_OPTIONS, 60_000L, accent, tokens, onStockRefreshRateChange)
-                RefreshRateRow("commodities", commodityRefreshRate, MARKET_RATE_OPTIONS, 60_000L, accent, tokens, onCommodityRefreshRateChange)
-                RefreshRateRow("sports", sportsRefreshRate, SPORTS_RATE_OPTIONS, 90_000L, accent, tokens, onSportsRefreshRateChange)
+                androidx.compose.runtime.CompositionLocalProvider(LocalSettingStyle provides SettingStyle(accent, tokens)) {
+                    Column {
+                        RefreshRateRow("weather", weatherRefreshRate, WEATHER_RATE_OPTIONS, 30 * 60_000L, onWeatherRefreshRateChange)
+                        RefreshRateRow("news", newsRefreshRate, WEATHER_RATE_OPTIONS, 30 * 60_000L, onNewsRefreshRateChange)
+                        RefreshRateRow("stocks", stockRefreshRate, MARKET_RATE_OPTIONS, 60_000L, onStockRefreshRateChange)
+                        RefreshRateRow("commodities", commodityRefreshRate, MARKET_RATE_OPTIONS, 60_000L, onCommodityRefreshRateChange)
+                        RefreshRateRow("sports", sportsRefreshRate, SPORTS_RATE_OPTIONS, 90_000L, onSportsRefreshRateChange)
+                    }
+                }
                 Text(
                     "home-screen widgets follow these too, but android refreshes them at most every 15 minutes " +
                         "(every few minutes while a market is open or a match is live).",
                     color = tokens.fgDim,
                     fontSize = 12.sp,
+                    modifier = Modifier.padding(horizontal = 20.dp),
                 )
             }
         }
@@ -2105,31 +1371,6 @@ internal fun WallpaperNavRow(
     }
 }
 
-/** A pill toggle row (prototype `.toggle-row` + `.tg`). */
-@Composable
-private fun ToggleRow(
-    label: String,
-    on: Boolean,
-    accent: Color,
-    tokens: com.tileshell.core.design.ColorTokens,
-    onChange: (Boolean) -> Unit,
-) {
-    SettingAnchor(label, accent) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onChange(!on) }
-                .semantics { stateDescription = if (on) "on" else "off" }
-                .padding(vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(text = label, color = tokens.fg, fontSize = 17.sp, fontWeight = FontWeight.Light, modifier = Modifier.weight(1f))
-            Spacer(Modifier.width(12.dp))
-            com.tileshell.core.design.LumiaSwitch(on, accent, tokens, onChange)
-        }
-    }
-}
-
 /** One bundled-wallpaper preview cell (prototype `.wallrow .w`). */
 @Composable
 internal fun WallpaperCell(
@@ -2147,28 +1388,6 @@ internal fun WallpaperCell(
             .wallpaperBackground(wallpaper)
             .clickable(onClick = onClick),
     )
-}
-
-private val LocalSettingsPageTitle = androidx.compose.runtime.staticCompositionLocalOf { "" }
-
-private val LocalSettingAccent = androidx.compose.runtime.staticCompositionLocalOf { Color.Transparent }
-
-/** A labelled settings group (prototype .set-group / .set-label). */
-@Composable
-private fun SettingGroup(label: String, labelColor: Color, content: @Composable () -> Unit) {
-    SettingAnchor(label, LocalSettingAccent.current) {
-        Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 18.dp)) {
-            if (label != LocalSettingsPageTitle.current) {
-                Text(
-                    text = label,
-                    color = labelColor,
-                    fontSize = 14.sp,
-                    modifier = Modifier.padding(bottom = 6.dp),
-                )
-            }
-            content()
-        }
-    }
 }
 
 /**
@@ -2212,11 +1431,11 @@ private fun QuickSettingsTileRow(tokens: ColorTokens, accent: Color) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = "add to quick settings", color = tokens.fg, fontSize = 14.sp)
+            Text(text = "add to quick settings", color = tokens.fg, fontSize = 22.sp, fontWeight = FontWeight.Light)
             Text(
                 text = "a personalize button in the swipe-down panel",
                 color = tokens.fgDim,
-                fontSize = 12.sp,
+                fontSize = 13.sp,
             )
         }
         Text(text = "add ›", color = accent, fontSize = 13.sp)
@@ -2329,37 +1548,18 @@ private val SPORTS_RATE_OPTIONS = listOf(
     LiveRefreshRate.EVERY_1_HOUR to "1h",
 )
 
-/**
- * One category's refresh selector: label and its default on top, a segmented
- * row of [options] below. A pill is selected when it resolves to the same
- * interval as [rate] (so an old stored "1m" still lights the 1m default pill).
- */
+/** One category's refresh rate. An old stored value still selects the choice with the same interval. */
 @Composable
 private fun RefreshRateRow(
     label: String,
     rate: LiveRefreshRate,
     options: List<Pair<LiveRefreshRate, String>>,
     defaultMs: Long,
-    accent: Color,
-    tokens: com.tileshell.core.design.ColorTokens,
     onChange: (LiveRefreshRate) -> Unit,
 ) {
-    val defaultLabel = options.first { it.first == LiveRefreshRate.DEFAULT }.second
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-            Text(label, color = tokens.fg, fontSize = 14.sp, modifier = Modifier.weight(1f))
-            Text("default $defaultLabel", color = tokens.fgDim, fontSize = 12.sp)
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth(),
-        ) {
-            options.forEach { (value, text) ->
-                val selected = rate.resolveMs(defaultMs) == value.resolveMs(defaultMs)
-                SegCell(text, selected = selected, accent = accent, fg = tokens.fg) { onChange(value) }
-            }
-        }
-    }
+    val selected = options.firstOrNull { it.first.resolveMs(defaultMs) == rate.resolveMs(defaultMs) }?.first
+        ?: LiveRefreshRate.DEFAULT
+    SettingChoice(label, options, selected, onPick = onChange)
 }
 
 /**
@@ -2376,54 +1576,6 @@ private fun RefreshRateRow(
  * arbitrary accent-filled surface.
  */
 private fun accentOnColor(accent: Color): Color = Glass.faceTextColor(isLightBackground(accent))
-
-/**
- * One cell of the segmented toggle (prototype .seg div / .seg div.on).
- * [swatch], when non-null, draws a small colour dot before the label — e.g.
- * the "tile color source" row's "wallpaper" cell, previewing the actual
- * wallpaper-derived colour it would apply.
- */
-@Composable
-private fun RowScope.SegCell(
-    label: String,
-    selected: Boolean,
-    accent: Color,
-    fg: Color,
-    swatch: Color? = null,
-    // false: the cell is as wide as its label (for a row with SpaceBetween, so the
-    // gaps are equal even when the labels differ in length).
-    equalWidth: Boolean = true,
-    onClick: () -> Unit,
-) {
-    // Lumia-style: plain light text, the selected one in the accent colour
-    // (was an accent-filled cell in a bordered row).
-    Box(
-        modifier = (if (equalWidth) Modifier.weight(1f) else Modifier)
-            .clickable(onClick = onClick)
-            .semantics { this.selected = selected }
-            .padding(vertical = 8.dp),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (swatch != null) {
-                Box(
-                    modifier = Modifier
-                        .size(10.dp)
-                        .clip(CircleShape)
-                        .background(swatch)
-                        .border(1.dp, Color.White.copy(alpha = 0.6f), CircleShape),
-                )
-            }
-            Text(
-                text = label,
-                color = if (selected) accent else fg.copy(alpha = 0.55f),
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Light,
-                maxLines = 1,
-            )
-        }
-    }
-}
 
 /**
  * The [Shape] each [IconShape] previews as in the icon-shape swatch row.
