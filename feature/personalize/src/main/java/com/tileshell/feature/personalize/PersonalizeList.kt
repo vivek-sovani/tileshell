@@ -45,15 +45,9 @@ internal class SettingsRow(
     /** Non-empty: a list box, [value] the current choice. */
     val choices: List<String> = emptyList(),
     val onChoose: (Int) -> Unit = {},
-    /** A small heading over the rows that follow, not a setting. */
-    val heading: Boolean = false,
     val onClick: () -> Unit,
 ) {
-    constructor(title: String, value: String, onClick: () -> Unit) : this(title, value, null, {}, null, null, emptyList(), {}, false, onClick)
-
-    companion object {
-        fun group(title: String) = SettingsRow(title, "", heading = true, onClick = {})
-    }
+    constructor(title: String, value: String, onClick: () -> Unit) : this(title, value, null, {}, null, null, emptyList(), {}, onClick)
 }
 
 /** The small capital line above a settings title, as on Windows Phone. */
@@ -120,54 +114,54 @@ internal fun SettingsList(
                     .verticalScroll(rememberScrollState())
                     .padding(bottom = 24.dp),
             ) {
-                pivots[page].second.forEach { row ->
-                    if (row.heading) {
-                        Text(
-                            row.title,
-                            color = accent,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(start = 20.dp, top = 22.dp, bottom = 4.dp),
-                        )
-                        return@forEach
-                    }
-                    if (row.level != null) {
-                        CompositionLocalProvider(LocalSettingStyle provides SettingStyle(accent, tokens)) {
-                            SettingSlider(row.title, row.level, 0f..1f, { "${(it * 100).roundToInt()}%" }, row.onLevel, onHold = row.onHold)
-                        }
-                        return@forEach
-                    }
-                    if (row.choices.isNotEmpty()) {
-                        CompositionLocalProvider(LocalSettingStyle provides SettingStyle(accent, tokens)) {
-                            SettingChoice(
-                                row.title,
-                                row.choices.mapIndexed { index, text -> index to text },
-                                row.choices.indexOf(row.value),
-                                unmatched = row.value,
-                                onHold = row.onHold,
-                                onPick = row.onChoose,
-                            )
-                        }
-                        return@forEach
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .combinedClickable(
-                                onLongClickLabel = row.onHold?.let { "open ${row.title} settings" },
-                                onLongClick = row.onHold,
-                                onClick = row.onClick,
-                            )
-                            .padding(horizontal = 20.dp, vertical = 8.dp),
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(row.title, color = tokens.fg, fontSize = 22.sp, fontWeight = FontWeight.Light)
-                            Text(row.value, color = tokens.fgDim, fontSize = 13.sp)
-                        }
-                        if (row.on != null) LumiaSwitch(row.on, accent, tokens) { row.onClick() }
-                    }
+                SettingsRows(pivots[page].second, accent, tokens)
+            }
+        }
+    }
+}
+
+/** The rows of the settings list, and of the device page. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun SettingsRows(rows: List<SettingsRow>, accent: Color, tokens: ColorTokens) {
+    rows.forEach { row ->
+        if (row.level != null) {
+            CompositionLocalProvider(LocalSettingStyle provides SettingStyle(accent, tokens)) {
+                SettingSlider(row.title, row.level, 0f..1f, { "${(it * 100).roundToInt()}%" }, row.onLevel, onHold = row.onHold)
+            }
+            return@forEach
+        }
+        if (row.choices.isNotEmpty()) {
+            CompositionLocalProvider(LocalSettingStyle provides SettingStyle(accent, tokens)) {
+                SettingChoice(
+                    row.title,
+                    row.choices.mapIndexed { index, text -> index to text },
+                    row.choices.indexOf(row.value),
+                    unmatched = row.value,
+                    onHold = row.onHold,
+                    onPick = row.onChoose,
+                )
+            }
+            return@forEach
+        }
+        // Sliders and list boxes mark their own place for search; a plain row is marked here.
+        SettingAnchor(row.title, accent) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .combinedClickable(
+                        onLongClickLabel = row.onHold?.let { "open ${row.title} settings" },
+                        onLongClick = row.onHold,
+                        onClick = row.onClick,
+                    )
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(row.title, color = tokens.fg, fontSize = 22.sp, fontWeight = FontWeight.Light)
+                    Text(row.value, color = tokens.fgDim, fontSize = 13.sp)
                 }
+                if (row.on != null) LumiaSwitch(row.on, accent, tokens) { row.onClick() }
             }
         }
     }

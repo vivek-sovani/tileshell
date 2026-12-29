@@ -407,6 +407,7 @@ fun PersonalizeSheet(
     val spotlight = remember { SettingSpotlight() }
     var openPage by remember { mutableStateOf(PersonalizeSectionMemory.open) }
     var tilesLayout by remember { mutableStateOf(false) }
+    var themeFromDevice by remember { mutableStateOf(false) }
     fun show(page: SettingsPage?) {
         openPage = page
         PersonalizeSectionMemory.open = page
@@ -418,10 +419,12 @@ fun PersonalizeSheet(
     // takes the back press first, so this closes personalize only once they're gone.
     BackHandler(enabled = visible) { onDismiss() }
     // Back leaves an open page for the list.
-    BackHandler(enabled = visible && openPage != null) {
-        openPage = null
-        PersonalizeSectionMemory.open = null
+    fun backFromPage() {
+        val to = if (openPage == SettingsPage.THEME && themeFromDevice) SettingsPage.DEVICE else null
+        themeFromDevice = false
+        show(to)
     }
+    BackHandler(enabled = visible && openPage != null) { backFromPage() }
     // Registered after the sheet's own handler, so it takes back first.
     BackHandler(enabled = visible && liveRefreshOpen) { liveRefreshOpen = false }
     // Back clears the search first, then closes it.
@@ -492,7 +495,10 @@ fun PersonalizeSheet(
     // Theme sits with the device's display settings, after rotation lock.
     deviceRows.add(
         phone.indexOfFirst { it.id == "rotation" } + 1,
-        SettingsRow("theme", themeSummary(followSystemTheme, dark)) { show(SettingsPage.THEME) },
+        SettingsRow("theme", themeSummary(followSystemTheme, dark)) {
+            themeFromDevice = true
+            show(SettingsPage.THEME)
+        },
     )
     val openSearch = {
         searchQuery = ""
@@ -502,7 +508,8 @@ fun PersonalizeSheet(
         searchOpen = false
         when (val d = entry.destination) {
             is SettingDestination.Page -> searchTarget = d
-            is SettingDestination.Device -> phone.firstOrNull { it.id == d.id }?.onClick?.invoke()
+            is SettingDestination.Device -> searchTarget =
+                SettingDestination.Page(SettingsPage.DEVICE, phone.firstOrNull { it.id == d.id }?.title ?: "device")
             is SettingDestination.Screen -> when (d.screen) {
                 SettingScreen.REFRESH_RATES -> liveRefreshOpen = true
                 SettingScreen.FOLDERS -> onFolders()
@@ -559,6 +566,7 @@ fun PersonalizeSheet(
         },
         row("backups & reset", "snapshots, backup file, reset", SettingsPage.BACKUP),
         row("help & about", "guide, features & info", SettingsPage.HELP),
+        row("device", "wi-fi, bluetooth, sound, display, android settings", SettingsPage.DEVICE),
     )
     fun applicationRows() = listOf(
         row("live tiles", if (liveTilesEnabled) "on" else "off", SettingsPage.LIVE_TILES),
@@ -605,7 +613,7 @@ fun PersonalizeSheet(
                 SettingsList(
                     pagerState = pivotPager,
                     pivots = listOf(
-                        "system" to systemRows() + listOf(SettingsRow.group("device")) + deviceRows,
+                        "system" to systemRows(),
                         "applications" to applicationRows(),
                     ),
                     accent = accent,
@@ -1047,6 +1055,7 @@ fun PersonalizeSheet(
                                 SettingsPage.KEYBOARD -> {
                                     SettingBlock(null, anchor = "tileshell keyboard") { KeyboardRow(accent, tokens) }
                                 }
+                                SettingsPage.DEVICE -> SettingsRows(deviceRows, accent, tokens)
                                 SettingsPage.ANDROID -> {
                                     SettingBlock(null, anchor = "add to quick settings") { QuickSettingsTileRow(tokens, accent) }
                                     if (!isDefaultLauncher) {
@@ -1176,7 +1185,7 @@ fun PersonalizeSheet(
             HubAppBar(
                 tokens = tokens,
                 actions = listOf(
-                    HubAppBarAction("back", "back", "back") { if (openPage != null) show(null) else onDismiss() },
+                    HubAppBarAction("back", "back", "back") { if (openPage != null) backFromPage() else onDismiss() },
                     HubAppBarAction("search", "search settings", "search", openSearch),
                     HubAppBarAction("help", "how to personalize", "guide", onPersonalizeGuide).highlighted(if (highlightGuide) accent else null),
                     HubAppBarAction("settings", "android settings", "android settings", onSystemSettings).withIcon(settingsAppIcon),
