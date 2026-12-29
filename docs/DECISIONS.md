@@ -12090,3 +12090,4 @@ letter combinations.
 - Rows added beyond the mockup: "android settings" (phone settings, quick settings button, default launcher) and "help & about" in place of "about". "start" and "app list" are separate pages.
 - Settings not stored in `LauncherSettings` (permissions, refresh rates, hidden apps, backups) have a fixed description instead of a current value.
 - On a split (foldable) window the list keeps to one screen, as other non-panorama sheets do.
+- Fixed after the first try on the phone (rows and pages drawn over each other): `SheetStage` drew the hub backdrop only for panoramas, so with a wallpaper or tinted glass hub background the list had no background at all. It now takes `backdrop`; any non-panorama sheet using `hubBackground` must set it.

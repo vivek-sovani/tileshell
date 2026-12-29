@@ -534,7 +534,7 @@ fun PersonalizeSheet(
         SettingsRow("hidden apps", "bring back apps you hid", onHiddenApps),
     )
 
-    SheetStage(rightHalf = rightHalf, modifier = modifier) {
+    SheetStage(rightHalf = rightHalf, backdrop = true, modifier = modifier) {
         // Scrim (prototype rgba(0,0,0,.5)); tap to dismiss.
         Box(
             modifier = Modifier

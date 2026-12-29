@@ -42,6 +42,9 @@ fun SheetStage(
     dockTop: Boolean = false,
     spanHinge: Boolean = false,
     modifier: Modifier = Modifier,
+    // Draw [LocalHubBackdrop] under the panel. A sheet whose content uses [hubBackground] must set this, or it has no
+    // background at all with a backdrop on, and old frames show through.
+    backdrop: Boolean = spanHinge,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val hinge = LocalHinge.current
@@ -79,9 +82,9 @@ fun SheetStage(
             }
         }
         Box(modifier = panel) {
-            // A panorama hub's chosen backdrop (wallpaper or tinted glass), under its content.
-            if (spanHinge) {
-                LocalHubBackdrop.current?.let { backdrop -> Box(modifier = Modifier.matchParentSize(), content = backdrop) }
+            // A hub's chosen backdrop (wallpaper or tinted glass), under its content.
+            if (backdrop) {
+                LocalHubBackdrop.current?.let { picture -> Box(modifier = Modifier.matchParentSize(), content = picture) }
             }
             CompositionLocalProvider(LocalHinge provides if (keepsHinge) hinge else null) {
                 content()
