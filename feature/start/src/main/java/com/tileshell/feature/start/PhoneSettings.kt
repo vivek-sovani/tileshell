@@ -36,7 +36,7 @@ import com.tileshell.feature.livetiles.toggleDnd
 import com.tileshell.feature.personalize.PhoneSetting
 
 /**
- * The "device" pivot of the settings list: the device's own settings, with what
+ * The "device" group of the settings list: the device's own settings, with what
  * Android lets a launcher read and switch, using the quick panel's helpers and
  * permissions only. A launcher can't switch radios itself, so those rows open
  * Android's screen. In its own file to keep Start's layout lambda small.

@@ -35,7 +35,7 @@ class PersonalizeSearchTest {
     @Test
     fun deviceSettingsAreFoundWhenThePhoneHasThem() {
         assertEquals(SettingDestination.Device("wifi"), searchSettings("wifi").first().destination)
-        assertEquals("device", searchSettings("bluetooth").first().path)
+        assertEquals("system · device", searchSettings("bluetooth").first().path)
         assertTrue("ringtone" in titles("ringtone"))
         assertTrue("android settings" in titles("airplane"))
         assertTrue("nfc" !in titles("nfc", SettingsAvailability(phoneIds = setOf("wifi"))))

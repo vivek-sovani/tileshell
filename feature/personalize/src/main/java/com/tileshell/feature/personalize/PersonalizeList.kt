@@ -45,9 +45,15 @@ internal class SettingsRow(
     /** Non-empty: a list box, [value] the current choice. */
     val choices: List<String> = emptyList(),
     val onChoose: (Int) -> Unit = {},
+    /** A small heading over the rows that follow, not a setting. */
+    val heading: Boolean = false,
     val onClick: () -> Unit,
 ) {
-    constructor(title: String, value: String, onClick: () -> Unit) : this(title, value, null, {}, null, null, emptyList(), {}, onClick)
+    constructor(title: String, value: String, onClick: () -> Unit) : this(title, value, null, {}, null, null, emptyList(), {}, false, onClick)
+
+    companion object {
+        fun group(title: String) = SettingsRow(title, "", heading = true, onClick = {})
+    }
 }
 
 /** The small capital line above a settings title, as on Windows Phone. */
@@ -115,6 +121,16 @@ internal fun SettingsList(
                     .padding(bottom = 24.dp),
             ) {
                 pivots[page].second.forEach { row ->
+                    if (row.heading) {
+                        Text(
+                            row.title,
+                            color = accent,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(start = 20.dp, top = 22.dp, bottom = 4.dp),
+                        )
+                        return@forEach
+                    }
                     if (row.level != null) {
                         CompositionLocalProvider(LocalSettingStyle provides SettingStyle(accent, tokens)) {
                             SettingSlider(row.title, row.level, 0f..1f, { "${(it * 100).roundToInt()}%" }, row.onLevel, onHold = row.onHold)

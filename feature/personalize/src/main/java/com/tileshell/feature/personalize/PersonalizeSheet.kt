@@ -119,7 +119,7 @@ import kotlin.math.roundToInt
  * persists them and feeds the new values straight back, re-skinning live.
  */
 /**
- * One of the device's own settings on the "device" pivot; [onClick] opens or
+ * One of the device's own settings in the "device" group of the system list; [onClick] opens or
  * switches it, [onHold] (a long press) opens its Android screen. With [on] the
  * row has an on / off switch; with [level] (0..1) it is a slider that calls [onLevel];
  * with [choices] it is a list box of them, [value] the current one, that calls [onChoose].
@@ -472,7 +472,7 @@ fun PersonalizeSheet(
 
     val pivotPager = androidx.compose.foundation.pager.rememberPagerState(
         initialPage = PersonalizeSectionMemory.pivot,
-        pageCount = { 3 },
+        pageCount = { 2 },
     )
     LaunchedEffect(pivotPager) {
         snapshotFlow { pivotPager.currentPage }.collect { PersonalizeSectionMemory.pivot = it }
@@ -488,14 +488,12 @@ fun PersonalizeSheet(
     // Read only while personalize is up: each reader keeps a system listener.
     val phone = if (sessionOpen) phoneSettings() else emptyList()
     val context = LocalContext.current
-    val deviceRows = phone.map { SettingsRow(it.title, it.value, it.level, it.onLevel, it.on, it.onHold, it.choices, it.onChoose, it.onClick) }.toMutableList()
-    // TileShell's own theme sits with the device's display settings, after rotation lock.
-    if (deviceRows.isNotEmpty()) {
-        deviceRows.add(
-            phone.indexOfFirst { it.id == "rotation" } + 1,
-            SettingsRow("theme", themeSummary(followSystemTheme, dark)) { show(SettingsPage.THEME) },
-        )
-    }
+    val deviceRows = phone.map { SettingsRow(it.title, it.value, it.level, it.onLevel, it.on, it.onHold, it.choices, it.onChoose, onClick = it.onClick) }.toMutableList()
+    // Theme sits with the device's display settings, after rotation lock.
+    deviceRows.add(
+        phone.indexOfFirst { it.id == "rotation" } + 1,
+        SettingsRow("theme", themeSummary(followSystemTheme, dark)) { show(SettingsPage.THEME) },
+    )
     val openSearch = {
         searchQuery = ""
         searchOpen = true
@@ -523,7 +521,6 @@ fun PersonalizeSheet(
 
     fun row(title: String, value: String, page: SettingsPage) = SettingsRow(title, value) { show(page) }
     fun systemRows() = listOfNotNull(
-        row("theme", themeSummary(followSystemTheme, dark), SettingsPage.THEME),
         row(
             "wallpaper",
             when (currentWallpaperType(wallpaperId, photoWallpaper ?: customWallpaper, bingWallpaper, wallpaperSlideshowEnabled)) {
@@ -608,9 +605,8 @@ fun PersonalizeSheet(
                 SettingsList(
                     pagerState = pivotPager,
                     pivots = listOf(
-                        "system" to systemRows(),
+                        "system" to systemRows() + listOf(SettingsRow.group("device")) + deviceRows,
                         "applications" to applicationRows(),
-                        "device" to deviceRows,
                     ),
                     accent = accent,
                     tokens = tokens,

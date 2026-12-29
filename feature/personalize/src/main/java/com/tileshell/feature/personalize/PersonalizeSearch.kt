@@ -48,7 +48,7 @@ internal sealed interface SettingDestination {
 
     data class Screen(val screen: SettingScreen) : SettingDestination
 
-    /** One of the device's own settings, on the "device" pivot. */
+    /** One of the device's own settings, in the system list's "device" group. */
     data class Device(val id: String) : SettingDestination
 }
 
@@ -57,7 +57,7 @@ internal data class SettingsAvailability(
     val keyboard: Boolean = true,
     val isDefaultLauncher: Boolean = false,
     val quickSettingsOffer: Boolean = true,
-    /** The "device" rows this device has; null = all of them. */
+    /** The "device" group's rows this device has; null = all of them. */
     val phoneIds: Set<String>? = null,
 )
 
@@ -77,7 +77,7 @@ internal data class SettingEntry(
                 if (d.group == d.page.title || d.group == title) d.page.title else "${d.page.title} · ${d.group}"
             is SettingDestination.Screen ->
                 if (d.screen.title == title) "opens its own screen" else d.screen.title
-            is SettingDestination.Device -> "device"
+            is SettingDestination.Device -> "system · device"
         }
 }
 
