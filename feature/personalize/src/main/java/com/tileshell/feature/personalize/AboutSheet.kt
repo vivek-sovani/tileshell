@@ -439,8 +439,8 @@ fun AboutSheet(
                             accent = accent,
                             tokens = tokens,
                             items = listOf(
-                                "personalize is a Windows Phone settings list — system, applications and phone, each row showing its current value",
-                                "the phone pivot reaches wi-fi, bluetooth, mobile network, sound, display and more; flashlight, do not disturb, rotation lock and screen timeout switch right there",
+                                "personalize is a Windows Phone settings list — system, applications and device, each row showing its current value",
+                                "the device pivot has wi-fi, bluetooth, location, do not disturb, screen timeout, rotation lock, theme, brightness, media and ring volume, ringtone and, last, android settings for everything else; on / off switches where a setting has two states, and a long press opens its Android screen",
                                 "search settings in personalize — type what you want to change and tap the result to jump to it",
                                 "14 accent colours to choose from",
                                 "per-tile colour — give any tile its own colour in edit mode",

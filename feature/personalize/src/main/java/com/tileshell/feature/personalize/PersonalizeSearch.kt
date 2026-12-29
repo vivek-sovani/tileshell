@@ -29,7 +29,7 @@ internal enum class SettingsPage(val title: String) {
     START("start"),
     LOCK("lock & status bar"),
     KEYBOARD("keyboard"),
-    ANDROID("android settings"),
+    ANDROID("home app & quick tile"),
     BACKUP("backups & reset"),
     HELP("help & about"),
     LIVE_TILES("live tiles"),
@@ -48,7 +48,7 @@ internal sealed interface SettingDestination {
 
     data class Screen(val screen: SettingScreen) : SettingDestination
 
-    /** One of the device's own settings, on the "phone" pivot. */
+    /** One of the device's own settings, on the "device" pivot. */
     data class Device(val id: String) : SettingDestination
 }
 
@@ -57,7 +57,7 @@ internal data class SettingsAvailability(
     val keyboard: Boolean = true,
     val isDefaultLauncher: Boolean = false,
     val quickSettingsOffer: Boolean = true,
-    /** The "phone" rows this device has; null = all of them. */
+    /** The "device" rows this device has; null = all of them. */
     val phoneIds: Set<String>? = null,
 )
 
@@ -77,7 +77,7 @@ internal data class SettingEntry(
                 if (d.group == d.page.title || d.group == title) d.page.title else "${d.page.title} · ${d.group}"
             is SettingDestination.Screen ->
                 if (d.screen.title == title) "opens its own screen" else d.screen.title
-            is SettingDestination.Device -> "phone"
+            is SettingDestination.Device -> "device"
         }
 }
 
@@ -155,34 +155,24 @@ internal val PERSONALIZE_SETTINGS: List<SettingEntry> = listOf(
     entry("tileshell keyboard", SettingsPage.KEYBOARD, "keyboard", "typing input keys marathi hindi swipe beta", row = "tileshell keyboard") { it.keyboard },
     entry("hide status bar", SettingsPage.LOCK, "lock & status bar", "full screen clock battery signal top notification bar", row = "hide status bar"),
     entry("double tap to lock", SettingsPage.LOCK, "lock & status bar", "screen off sleep turn off display", row = "double tap to lock"),
-    entry("android settings", SettingsPage.ANDROID, "android settings", "phone device system settings"),
-    entry("add to quick settings", SettingsPage.ANDROID, "android settings", "quick tile panel personalize button swipe down", row = "add to quick settings") { it.quickSettingsOffer },
+    entry("add to quick settings", SettingsPage.ANDROID, "home app & quick tile", "quick tile panel personalize button swipe down", row = "add to quick settings") { it.quickSettingsOffer },
     screen("how to personalize", SettingScreen.GUIDE, "guide tutorial instructions manual learn help"),
     screen("features & info", SettingScreen.ABOUT, "about version what can it do credits"),
-    // the device's own settings ("phone" pivot)
+    // the device's own settings ("device" pivot)
     device("wifi", "wi-fi", "wifi internet network wireless"),
     device("bluetooth", "bluetooth", "headphones pair car speaker"),
-    device("mobile", "mobile network", "sim data roaming 4g 5g signal"),
-    device("airplane", "airplane mode", "flight mode aeroplane"),
-    device("hotspot", "hotspot & connections", "tethering share internet"),
-    device("nfc", "nfc", "tap to pay contactless"),
-    device("vpn", "vpn", "private network"),
-    device("cast", "cast", "tv mirror screen share"),
     device("location", "location", "gps position"),
-    device("flashlight", "flashlight", "torch light"),
     device("dnd", "do not disturb", "dnd silent mute focus quiet"),
+    device("timeout", "screen timeout", "sleep display on timer stays on"),
     device("rotation", "rotation lock", "auto rotate landscape portrait orientation"),
-    device("timeout", "screen timeout", "sleep display stays on"),
-    device("display", "display", "brightness text size font size screen dark"),
-    device("sound", "sound", "volume ringtone vibrate vibration ringer audio"),
-    device("battery", "battery saver", "power saving charge"),
-    device("storage", "storage", "space memory full"),
-    device("apps", "apps", "installed applications uninstall manage"),
-    device("datausage", "data usage", "mobile data used"),
-    device("security", "security", "screen lock fingerprint password pin face"),
-    device("accounts", "accounts & sync", "google account email login"),
-    device("language", "language", "locale translate"),
-    device("datetime", "date & time", "clock time zone"),
+    device("brightness", "brightness", "screen light dim display"),
+    device("media", "media volume", "music sound video audio loud"),
+    device("ring", "ring volume", "ringer call sound audio loud"),
+    device("ringtone", "ringtone", "ringer tone call sound"),
+    device(
+        "all", "android settings",
+        "phone device system mobile data sim airplane hotspot nfc vpn cast battery saver storage apps security language date time accounts",
+    ),
     // sub-screens
     screen("enable dock", SettingScreen.DOCK, "turn on edge strip quick launch"),
     screen("dock background and handle", SettingScreen.DOCK, "colour color handle size thin thick wallpaper"),

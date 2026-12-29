@@ -118,8 +118,21 @@ import kotlin.math.roundToInt
  * renders the passed values and reports changes via the callbacks, so the host
  * persists them and feeds the new values straight back, re-skinning live.
  */
-/** One of the device's own settings on the "phone" pivot; [onClick] opens or switches it. */
-class PhoneSetting(val id: String, val title: String, val value: String, val onClick: () -> Unit)
+/**
+ * One of the device's own settings on the "device" pivot; [onClick] opens or
+ * switches it, [onHold] (a long press) opens its Android screen. With [on] the
+ * row has an on / off switch; with [level] (0..1) it is a slider that calls [onLevel].
+ */
+class PhoneSetting(
+    val id: String,
+    val title: String,
+    val value: String,
+    val level: Float? = null,
+    val onLevel: (Float) -> Unit = {},
+    val on: Boolean? = null,
+    val onHold: (() -> Unit)? = null,
+    val onClick: () -> Unit = {},
+)
 
 /** A subscribed news feed shown in the feeds-management list (framework-free). */
 data class FeedSourceItem(val url: String, val name: String, val category: String, val enabled: Boolean)
@@ -469,7 +482,17 @@ fun PersonalizeSheet(
         spotlight.reveal(target)
         searchTarget = null
     }
-    val phone = phoneSettings()
+    // Read only while personalize is up: each reader keeps a system listener.
+    val phone = if (sessionOpen) phoneSettings() else emptyList()
+    val context = LocalContext.current
+    val deviceRows = phone.map { SettingsRow(it.title, it.value, it.level, it.onLevel, it.on, it.onHold, it.onClick) }.toMutableList()
+    // TileShell's own theme sits with the device's display settings, after rotation lock.
+    if (deviceRows.isNotEmpty()) {
+        deviceRows.add(
+            phone.indexOfFirst { it.id == "rotation" } + 1,
+            SettingsRow("theme", themeSummary(followSystemTheme, dark)) { show(SettingsPage.THEME) },
+        )
+    }
     val openSearch = {
         searchQuery = ""
         searchOpen = true
@@ -529,7 +552,11 @@ fun PersonalizeSheet(
         SettingsRow("permissions", "what tileshell can use", onPermissions),
         row("lock & status bar", lockSummary(hideStatusBar, doubleTapLock), SettingsPage.LOCK),
         if (com.tileshell.core.data.KeyboardFeature.ENABLED) row("keyboard", "tileshell keyboard (beta)", SettingsPage.KEYBOARD) else null,
-        row("android settings", if (isDefaultLauncher) "phone settings, quick settings button" else "tileshell is not your home app yet", SettingsPage.ANDROID),
+        if (!isDefaultLauncher || QuickSettingsTile.showInPersonalize(context)) {
+            row("home app & quick tile", if (isDefaultLauncher) "add to quick settings" else "tileshell is not your home app yet", SettingsPage.ANDROID)
+        } else {
+            null
+        },
         row("backups & reset", "snapshots, backup file, reset", SettingsPage.BACKUP),
         row("help & about", "guide, features & info", SettingsPage.HELP),
     )
@@ -580,7 +607,7 @@ fun PersonalizeSheet(
                     pivots = listOf(
                         "system" to systemRows(),
                         "applications" to applicationRows(),
-                        "phone" to phone.map { SettingsRow(it.title, it.value, it.onClick) },
+                        "device" to deviceRows,
                     ),
                     accent = accent,
                     tokens = tokens,
@@ -1022,7 +1049,6 @@ fun PersonalizeSheet(
                                     SettingBlock(null, anchor = "tileshell keyboard") { KeyboardRow(accent, tokens) }
                                 }
                                 SettingsPage.ANDROID -> {
-                                    SettingLink("phone settings", "the device's own settings app", anchor = "android settings", onClick = onSystemSettings)
                                     SettingBlock(null, anchor = "add to quick settings") { QuickSettingsTileRow(tokens, accent) }
                                     if (!isDefaultLauncher) {
                                         SettingLink("default launcher", "make tileshell your home screen", onClick = onSetDefaultLauncher)

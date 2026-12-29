@@ -1,6 +1,8 @@
 package com.tileshell.feature.personalize
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +16,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import kotlin.math.roundToInt
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -24,10 +28,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tileshell.core.design.ColorTokens
+import com.tileshell.core.design.LumiaSwitch
 import kotlinx.coroutines.launch
 
 /** One line of the settings list: a title over what it is set to now. */
-internal class SettingsRow(val title: String, val value: String, val onClick: () -> Unit)
+internal class SettingsRow(
+    val title: String,
+    val value: String,
+    /** 0..1 when the row is a slider (brightness, volume) rather than something to open. */
+    val level: Float? = null,
+    val onLevel: (Float) -> Unit = {},
+    /** Non-null: an on / off switch at the right. */
+    val on: Boolean? = null,
+    /** A long press, to the setting's own screen. */
+    val onHold: (() -> Unit)? = null,
+    val onClick: () -> Unit,
+) {
+    constructor(title: String, value: String, onClick: () -> Unit) : this(title, value, null, {}, null, null, onClick)
+}
 
 /** The small capital line above a settings title, as on Windows Phone. */
 @Composable
@@ -45,6 +63,7 @@ internal fun SettingsCaption(tokens: ColorTokens) {
  * The Windows Phone settings screen: "system | applications" pivot headers, the
  * search box, and each pivot's plain list of rows.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun SettingsList(
     pagerState: PagerState,
@@ -93,14 +112,28 @@ internal fun SettingsList(
                     .padding(bottom = 24.dp),
             ) {
                 pivots[page].second.forEach { row ->
-                    Column(
+                    if (row.level != null) {
+                        CompositionLocalProvider(LocalSettingStyle provides SettingStyle(accent, tokens)) {
+                            SettingSlider(row.title, row.level, 0f..1f, { "${(it * 100).roundToInt()}%" }, row.onLevel, onHold = row.onHold)
+                        }
+                        return@forEach
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable(onClick = row.onClick)
+                            .combinedClickable(
+                                onLongClickLabel = row.onHold?.let { "open ${row.title} settings" },
+                                onLongClick = row.onHold,
+                                onClick = row.onClick,
+                            )
                             .padding(horizontal = 20.dp, vertical = 8.dp),
                     ) {
-                        Text(row.title, color = tokens.fg, fontSize = 22.sp, fontWeight = FontWeight.Light)
-                        Text(row.value, color = tokens.fgDim, fontSize = 13.sp)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(row.title, color = tokens.fg, fontSize = 22.sp, fontWeight = FontWeight.Light)
+                            Text(row.value, color = tokens.fgDim, fontSize = 13.sp)
+                        }
+                        if (row.on != null) LumiaSwitch(row.on, accent, tokens) { row.onClick() }
                     }
                 }
             }

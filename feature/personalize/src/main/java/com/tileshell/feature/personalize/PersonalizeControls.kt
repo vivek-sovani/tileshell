@@ -1,6 +1,8 @@
 package com.tileshell.feature.personalize
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -162,7 +164,7 @@ internal fun SettingSwitch(label: String, on: Boolean, hint: String? = null, onC
 }
 
 /** A label and its value on one line over a square track and thumb. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 internal fun SettingSlider(
     label: String,
@@ -170,12 +172,21 @@ internal fun SettingSlider(
     range: ClosedFloatingPointRange<Float>,
     format: (Float) -> String,
     onChange: (Float) -> Unit,
+    onHold: (() -> Unit)? = null,
 ) {
     val style = LocalSettingStyle.current
     // A local draft so the thumb follows the finger while the saved value is debounced.
     var draft by remember(value) { mutableFloatStateOf(value) }
     SettingBlock(label = null, anchor = label) {
-        Row(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().then(
+                if (onHold == null) {
+                    Modifier
+                } else {
+                    Modifier.combinedClickable(onLongClickLabel = "open $label settings", onLongClick = onHold, onClick = {})
+                },
+            ),
+        ) {
             Text(label, color = style.tokens.fgDim, fontSize = 14.sp, modifier = Modifier.weight(1f))
             Text(format(draft), color = style.tokens.fgDim, fontSize = 14.sp)
         }
