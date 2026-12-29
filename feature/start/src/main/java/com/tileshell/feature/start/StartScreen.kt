@@ -10403,6 +10403,7 @@ private fun PersonalizeSheetLayer(
         onNewsRegion = viewModel::openNewsRegion,
         newsRegionCount = NEWS_REGION_GROUPS.sumOf { it.second.size },
         onDismiss = viewModel::closePersonalize,
+        phoneSettings = { rememberPhoneSettings() },
     )
 }
 

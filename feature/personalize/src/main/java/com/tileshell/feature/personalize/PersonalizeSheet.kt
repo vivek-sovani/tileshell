@@ -118,6 +118,9 @@ import kotlin.math.roundToInt
  * renders the passed values and reports changes via the callbacks, so the host
  * persists them and feeds the new values straight back, re-skinning live.
  */
+/** One of the device's own settings on the "phone" pivot; [onClick] opens or switches it. */
+class PhoneSetting(val id: String, val title: String, val value: String, val onClick: () -> Unit)
+
 /** A subscribed news feed shown in the feeds-management list (framework-free). */
 data class FeedSourceItem(val url: String, val name: String, val category: String, val enabled: Boolean)
 
@@ -344,6 +347,8 @@ fun PersonalizeSheet(
     /** Total selectable news regions (static descriptive count, not a live selection count). */
     newsRegionCount: Int,
     onDismiss: () -> Unit,
+    // The device's own settings, read by the host (they need the quick panel's readers).
+    phoneSettings: @Composable () -> List<PhoneSetting> = { emptyList() },
     // In landscape the launcher splits into a feed (left) + Start (right) panel;
     // the sheet then docks to the right half over Start instead of full width.
     rightHalf: Boolean = false,
@@ -451,7 +456,7 @@ fun PersonalizeSheet(
 
     val pivotPager = androidx.compose.foundation.pager.rememberPagerState(
         initialPage = PersonalizeSectionMemory.pivot,
-        pageCount = { 2 },
+        pageCount = { 3 },
     )
     LaunchedEffect(pivotPager) {
         snapshotFlow { pivotPager.currentPage }.collect { PersonalizeSectionMemory.pivot = it }
@@ -464,6 +469,7 @@ fun PersonalizeSheet(
         spotlight.reveal(target)
         searchTarget = null
     }
+    val phone = phoneSettings()
     val openSearch = {
         searchQuery = ""
         searchOpen = true
@@ -472,6 +478,7 @@ fun PersonalizeSheet(
         searchOpen = false
         when (val d = entry.destination) {
             is SettingDestination.Page -> searchTarget = d
+            is SettingDestination.Device -> phone.firstOrNull { it.id == d.id }?.onClick?.invoke()
             is SettingDestination.Screen -> when (d.screen) {
                 SettingScreen.REFRESH_RATES -> liveRefreshOpen = true
                 SettingScreen.FOLDERS -> onFolders()
@@ -570,7 +577,11 @@ fun PersonalizeSheet(
             if (page == null) {
                 SettingsList(
                     pagerState = pivotPager,
-                    pivots = listOf("system" to systemRows(), "applications" to applicationRows()),
+                    pivots = listOf(
+                        "system" to systemRows(),
+                        "applications" to applicationRows(),
+                        "phone" to phone.map { SettingsRow(it.title, it.value, it.onClick) },
+                    ),
                     accent = accent,
                     tokens = tokens,
                     onSearch = openSearch,
@@ -1153,11 +1164,12 @@ fun PersonalizeSheet(
             SettingSearchScreen(
                 query = searchQuery,
                 onQueryChange = { searchQuery = it },
-                availability = remember(isDefaultLauncher) {
+                availability = remember(isDefaultLauncher, phone.size) {
                     SettingsAvailability(
                         keyboard = com.tileshell.core.data.KeyboardFeature.ENABLED,
                         isDefaultLauncher = isDefaultLauncher,
                         quickSettingsOffer = QuickSettingsTile.showInPersonalize(context),
+                        phoneIds = phone.map { it.id }.toSet(),
                     )
                 },
                 accent = accent,

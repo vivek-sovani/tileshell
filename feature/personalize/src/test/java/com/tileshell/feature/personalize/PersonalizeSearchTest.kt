@@ -33,6 +33,14 @@ class PersonalizeSearchTest {
     }
 
     @Test
+    fun deviceSettingsAreFoundWhenThePhoneHasThem() {
+        assertEquals(SettingDestination.Device("wifi"), searchSettings("wifi").first().destination)
+        assertEquals("phone", searchSettings("bluetooth").first().path)
+        assertTrue("sound" in titles("ringtone"))
+        assertTrue("nfc" !in titles("nfc", SettingsAvailability(phoneIds = setOf("wifi"))))
+    }
+
+    @Test
     fun blankQueryFindsNothing() {
         assertTrue(titles("").isEmpty())
         assertTrue(titles("   ").isEmpty())
