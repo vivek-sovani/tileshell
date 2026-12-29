@@ -121,7 +121,8 @@ import kotlin.math.roundToInt
 /**
  * One of the device's own settings on the "device" pivot; [onClick] opens or
  * switches it, [onHold] (a long press) opens its Android screen. With [on] the
- * row has an on / off switch; with [level] (0..1) it is a slider that calls [onLevel].
+ * row has an on / off switch; with [level] (0..1) it is a slider that calls [onLevel];
+ * with [choices] it is a list box of them, [value] the current one, that calls [onChoose].
  */
 class PhoneSetting(
     val id: String,
@@ -131,6 +132,8 @@ class PhoneSetting(
     val onLevel: (Float) -> Unit = {},
     val on: Boolean? = null,
     val onHold: (() -> Unit)? = null,
+    val choices: List<String> = emptyList(),
+    val onChoose: (Int) -> Unit = {},
     val onClick: () -> Unit = {},
 )
 
@@ -485,7 +488,7 @@ fun PersonalizeSheet(
     // Read only while personalize is up: each reader keeps a system listener.
     val phone = if (sessionOpen) phoneSettings() else emptyList()
     val context = LocalContext.current
-    val deviceRows = phone.map { SettingsRow(it.title, it.value, it.level, it.onLevel, it.on, it.onHold, it.onClick) }.toMutableList()
+    val deviceRows = phone.map { SettingsRow(it.title, it.value, it.level, it.onLevel, it.on, it.onHold, it.choices, it.onChoose, it.onClick) }.toMutableList()
     // TileShell's own theme sits with the device's display settings, after rotation lock.
     if (deviceRows.isNotEmpty()) {
         deviceRows.add(

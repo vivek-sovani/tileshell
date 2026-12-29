@@ -42,9 +42,12 @@ internal class SettingsRow(
     val on: Boolean? = null,
     /** A long press, to the setting's own screen. */
     val onHold: (() -> Unit)? = null,
+    /** Non-empty: a list box, [value] the current choice. */
+    val choices: List<String> = emptyList(),
+    val onChoose: (Int) -> Unit = {},
     val onClick: () -> Unit,
 ) {
-    constructor(title: String, value: String, onClick: () -> Unit) : this(title, value, null, {}, null, null, onClick)
+    constructor(title: String, value: String, onClick: () -> Unit) : this(title, value, null, {}, null, null, emptyList(), {}, onClick)
 }
 
 /** The small capital line above a settings title, as on Windows Phone. */
@@ -115,6 +118,19 @@ internal fun SettingsList(
                     if (row.level != null) {
                         CompositionLocalProvider(LocalSettingStyle provides SettingStyle(accent, tokens)) {
                             SettingSlider(row.title, row.level, 0f..1f, { "${(it * 100).roundToInt()}%" }, row.onLevel, onHold = row.onHold)
+                        }
+                        return@forEach
+                    }
+                    if (row.choices.isNotEmpty()) {
+                        CompositionLocalProvider(LocalSettingStyle provides SettingStyle(accent, tokens)) {
+                            SettingChoice(
+                                row.title,
+                                row.choices.mapIndexed { index, text -> index to text },
+                                row.choices.indexOf(row.value),
+                                unmatched = row.value,
+                                onHold = row.onHold,
+                                onPick = row.onChoose,
+                            )
                         }
                         return@forEach
                     }

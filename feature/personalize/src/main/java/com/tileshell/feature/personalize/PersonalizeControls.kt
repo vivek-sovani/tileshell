@@ -81,6 +81,7 @@ internal fun SettingHint(text: String, modifier: Modifier = Modifier) {
  * Windows Phone's list box: the current choice in a bordered box; a tap opens all
  * the choices in place, a pick closes it. [swatch] draws a colour before a choice.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun <T> SettingChoice(
     label: String,
@@ -89,6 +90,9 @@ internal fun <T> SettingChoice(
     hint: String? = null,
     anchor: String = label,
     swatch: (T) -> Color? = { null },
+    /** Shown when [selected] is none of the options. */
+    unmatched: String = "",
+    onHold: (() -> Unit)? = null,
     onPick: (T) -> Unit,
 ) {
     val style = LocalSettingStyle.current
@@ -97,12 +101,17 @@ internal fun <T> SettingChoice(
     SettingBlock(label, hint, anchor) {
         if (!open) {
             ChoiceLine(
-                options.firstOrNull { it.first == selected }?.second ?: "",
+                options.firstOrNull { it.first == selected }?.second ?: unmatched,
                 swatch(selected),
                 tokens.fg,
                 Modifier
                     .border(2.dp, tokens.fgDim)
-                    .clickable(onClickLabel = "choose $label", role = Role.DropdownList) { open = true },
+                    .combinedClickable(
+                        onClickLabel = "choose $label",
+                        role = Role.DropdownList,
+                        onLongClickLabel = onHold?.let { "open $label settings" },
+                        onLongClick = onHold,
+                    ) { open = true },
             )
         } else {
             // Inverted while open, as Windows Phone's was.

@@ -16,7 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.tileshell.feature.livetiles.deepLink
-import com.tileshell.feature.livetiles.nextScreenTimeoutPreset
+import com.tileshell.feature.livetiles.SCREEN_TIMEOUT_PRESETS_MS
 import com.tileshell.feature.livetiles.openDndSettings
 import com.tileshell.feature.livetiles.openWifiSettings
 import com.tileshell.feature.livetiles.openWriteSettingsAccess
@@ -66,12 +66,12 @@ internal fun rememberPhoneSettings(): List<PhoneSetting> {
     val display = screen(Settings.ACTION_DISPLAY_SETTINGS)
     val sound = screen(Settings.ACTION_SOUND_SETTINGS)
 
-    // Android lets no launcher switch wi-fi, bluetooth or location: their switch
-    // shows the state, and a tap opens the screen (or panel) that changes it.
+    // Android lets no launcher switch wi-fi, bluetooth or location: a tap opens
+    // the screen (or panel) that does.
     return listOf(
-        PhoneSetting("wifi", "wi-fi", on(wifi), on = wifi, onHold = wifiScreen) { openWifiSettings(context) },
-        PhoneSetting("bluetooth", "bluetooth", on(bluetooth), on = bluetooth, onHold = bluetoothScreen, onClick = bluetoothScreen),
-        PhoneSetting("location", "location", on(location), on = location, onHold = locationScreen, onClick = locationScreen),
+        PhoneSetting("wifi", "wi-fi", on(wifi), onHold = wifiScreen) { openWifiSettings(context) },
+        PhoneSetting("bluetooth", "bluetooth", on(bluetooth), onClick = bluetoothScreen),
+        PhoneSetting("location", "location", on(location), onClick = locationScreen),
         PhoneSetting(
             "dnd",
             "do not disturb",
@@ -81,13 +81,14 @@ internal fun rememberPhoneSettings(): List<PhoneSetting> {
         ) {
             if (dndGranted) toggleDnd(context, !dnd) else openDndSettings(context)
         },
-        PhoneSetting(
-            "timeout",
-            "screen timeout",
-            if (canWrite) "${screenTimeoutLabel(timeoutMs)}, tap to change" else "tap to allow",
-            onHold = display,
-        ) {
-            if (canWrite) setTimeoutMs(nextScreenTimeoutPreset(timeoutMs)) else openWriteSettingsAccess(context)
+        if (canWrite) {
+            PhoneSetting(
+                "timeout", "screen timeout", screenTimeoutLabel(timeoutMs), onHold = display,
+                choices = SCREEN_TIMEOUT_PRESETS_MS.map(::screenTimeoutLabel),
+                onChoose = { setTimeoutMs(SCREEN_TIMEOUT_PRESETS_MS[it]) },
+            )
+        } else {
+            PhoneSetting("timeout", "screen timeout", "tap to allow", onHold = display) { openWriteSettingsAccess(context) }
         },
         PhoneSetting(
             "rotation",
