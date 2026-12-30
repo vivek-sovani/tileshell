@@ -12116,3 +12116,4 @@ letter combinations.
 - **Start (dock button or Home while on TileShell) goes to the first Start page at its top** (user-reported: it kept that page's scroll position), from another page, the app list or glance.
 - **Settings moved (user):** tile depth to tiles › look; units to device (above android settings); blur wallpaper to the wallpaper page; hub background under typography; live photos inside live tiles.
 - **Empty podcasts / radio tabs open on search (user):** with no favorites and nothing recent, the box and category pills are unfolded and the box has the keyboard, only while that tab is the one shown.
+- **…but without focus (user):** the empty tab only unfolds the search box and pills; no keyboard.
