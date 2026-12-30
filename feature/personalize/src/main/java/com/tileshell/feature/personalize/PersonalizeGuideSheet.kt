@@ -125,7 +125,7 @@ fun PersonalizeGuideSheet(
                             accent = accent,
                             tokens = tokens,
                             items = listOf(
-                                "personalize is a settings list in one list: device, theme (with wallpaper), start (tiles, app list, dock, lock & status bar), the app settings (live tiles, refresh rates, glance & news, live photos, folders, hidden apps), backups & reset, help & about; each row shows what it is set to and opens its own page (tiles has \"look\" and \"layout\"), and back returns to the list",
+                                "personalize is a settings list in one list: device, theme (with wallpaper), start (home & icons, tiles, app list with hidden apps, dock, category folders, lock & status bar), the app settings (live tiles, refresh rates, glance & news, live photos), backups & reset, help & about; each row shows what it is set to and opens its own page (tiles has \"look\" and \"layout\"), and back returns to the list",
                                 "tap \"search settings\" on the list, or the search button in the bottom bar, and type what you want to change — everyday words work: font, dark mode, gap, backup",
                                 "tap a result: personalize goes to that setting and lights it for a moment, or opens its own screen. back clears the search first",
                             ),
@@ -250,7 +250,7 @@ fun PersonalizeGuideSheet(
                                 "tap a letter on the right for the jump grid, to skip straight to that part of the alphabet",
                                 "personalize · start · app list: icons, tiles, grid or 2 col; switch on \"category pivot\" to get a header of pages (all, recent, one per category) you tap or swipe between — tap the header you are on to see every category",
                                 "long-press an app · \"move to category\" puts it in another category or a new one you name; hold your own category's header to rename or delete it",
-                                "hid an app by mistake? personalize · hidden apps brings it back with \"show\"",
+                                "hid an app by mistake? personalize · start · app list · hidden apps brings it back with \"show\"",
                             ),
                         )
                     }

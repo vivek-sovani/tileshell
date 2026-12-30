@@ -517,8 +517,6 @@ fun PersonalizeSheet(
         SettingsRow("refresh rates", "weather, news, stocks, sports") { liveRefreshOpen = true },
         row("glance & news", if (feedEnabled) "feed page on" else "feed page off", SettingsPage.GLANCE),
         row("live photos", photosSummary(photoUris.size), SettingsPage.LIVE_PHOTOS),
-        SettingsRow("category folders", "group apps by what they do", onFolders),
-        SettingsRow("hidden apps", "bring back apps you hid", onHiddenApps),
         SettingsRow("permissions", "what tileshell can use", onPermissions),
         if (com.tileshell.core.data.KeyboardFeature.ENABLED) row("keyboard", "tileshell keyboard (beta)", SettingsPage.KEYBOARD) else null,
         if (!isDefaultLauncher || QuickSettingsTile.showInPersonalize(context)) {
@@ -530,7 +528,7 @@ fun PersonalizeSheet(
     fun topRows() = listOf(
         row("device", "wi-fi, bluetooth, sound, display, android settings", SettingsPage.DEVICE),
         row("theme", "${themeSummary(followSystemTheme, dark)}, colours, wallpaper", SettingsPage.THEME),
-        row("start", "tiles, app list, dock, lock & status bar", SettingsPage.START_GROUP),
+        row("start", "tiles, app list, dock, folders, lock & status bar", SettingsPage.START_GROUP),
     ) + applicationRows() + listOf(
         row("backups & reset", "snapshots, backup file, reset", SettingsPage.BACKUP),
         row("help & about", "guide, features & info", SettingsPage.HELP),
@@ -554,6 +552,7 @@ fun PersonalizeSheet(
         ),
         row("app list", appListSummary(appListStyle.name, appListPivot), SettingsPage.APP_LIST),
         SettingsRow("dock", if (edgeStripEnabled) "on" else "off", onEdgeStrip),
+        SettingsRow("category folders", "group apps by what they do", onFolders),
         row("lock & status bar", lockSummary(hideStatusBar, doubleTapLock), SettingsPage.LOCK),
     )
 
@@ -935,13 +934,13 @@ fun PersonalizeSheet(
                                     }
                                 }
                                 SettingsPage.START -> {
-                                    SettingChoice(
+                                    PreviewChoice(
                                         "home style",
                                         listOf(HomeStyle.TILES to "tiles", HomeStyle.ICONS to "icons"),
                                         homeStyle,
                                         hint = "how apps look at the smallest size",
                                         onPick = onHomeStyleChange,
-                                    )
+                                    ) { homeStyleSample(it, accent, tokens) }
                                     if (homeStyle == HomeStyle.ICONS) {
                                         SettingBlock("icon shape") {
                                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -981,7 +980,7 @@ fun PersonalizeSheet(
                                             }
                                         }
                                     }
-                                    SettingChoice(
+                                    PreviewChoice(
                                         "icon style",
                                         listOf(
                                             com.tileshell.core.data.settings.IconStyle.MATCH_TILES to "match tiles",
@@ -991,7 +990,15 @@ fun PersonalizeSheet(
                                         ),
                                         iconStyle,
                                         onPick = onIconStyleChange,
-                                    )
+                                    ) {
+                                        iconStyleSample(
+                                            it,
+                                            tintedTiles,
+                                            accent,
+                                            if (monochromeIconTint == MonochromeIconTint.NEUTRAL) tokens.fg else accent,
+                                            tokens,
+                                        )
+                                    }
                                     if (themedIcons) {
                                         SettingChoice(
                                             "monochrome colour",
@@ -1076,6 +1083,12 @@ fun PersonalizeSheet(
                                     }
                                 }
                                 SettingsPage.LIVE_PHOTOS -> {
+                                    SettingBlock(null, anchor = null) {
+                                        SettingHint(
+                                            "these pictures show on the photos tile on start, one after another. " +
+                                                "they are not the wallpaper: that is theme, then wallpaper.",
+                                        )
+                                    }
                                     SettingBlock(null, anchor = "live photos") {
                                         PhotoGrid(
                                             uris = photoUris,
@@ -1122,7 +1135,7 @@ fun PersonalizeSheet(
                                     SettingLink("news region", "$newsRegionCount countries and languages", onClick = onNewsRegion)
                                 }
                                 SettingsPage.APP_LIST -> {
-                                    SettingChoice(
+                                    PreviewChoice(
                                         "app list style",
                                         listOf(
                                             AppListStyle.ICONS to "icons",
@@ -1138,13 +1151,18 @@ fun PersonalizeSheet(
                                             AppListStyle.TWO_COLUMNS -> "square tiles two to a line"
                                         },
                                         onPick = onAppListStyleChange,
-                                    )
+                                    ) { appListSample(it, accent, tokens) }
                                     SettingSwitch(
                                         "category pivot",
                                         on = appListPivot,
-                                        hint = "one category of apps at a time",
+                                        hint = "puts headers across the top of the app list: all, recent, then " +
+                                            "each category that has apps, such as social or tools, and other. " +
+                                            "swipe sideways or tap a header to see one category at a time; tap " +
+                                            "the header you are on to list them all. long press an app to move " +
+                                            "it to another category, or to one of your own.",
                                         onChange = onAppListPivotChange,
                                     )
+                                    SettingLink("hidden apps", "bring back apps you hid from the list", onClick = onHiddenApps)
                                 }
                             }
                         }
