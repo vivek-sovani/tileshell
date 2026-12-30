@@ -12106,3 +12106,4 @@ letter combinations.
 - **Dock "show the dock" (user-requested):** "auto-hide" (default; now really hides itself 4 s after the last touch, pull tab brings it back) or "always show" (no tab; Start and the app list get bottom room so nothing sits under it).
 - **Dock over other apps: tried and removed the same day (user: it never showed).** Commit 80be8c59 has the code. Found on the Samsung: the overlay window, fitted below the status bar, was told the bar was hidden and hid itself; a second attempt still showed nothing on the phone.
 - **App list notification count after the name (user-chosen):** a plain accent number beside the label, in every list style, instead of the circle on the icon. Start tiles and hubs keep the circle.
+- **App list count uses a readable shade of the accent:** mixed towards the text colour until 7:1 against the background (user: hard to see on dark).

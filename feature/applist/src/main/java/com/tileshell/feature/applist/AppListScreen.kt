@@ -985,9 +985,12 @@ private fun AppName(
         if (count > 0) {
             Text(
                 if (count > 99) "99+" else count.toString(),
-                color = LocalAccent.current,
+                // A shade of the accent that can be read on the list's background.
+                color = com.tileshell.core.design.readableAccent(
+                    LocalAccent.current, LocalColorTokens.current.bg, LocalColorTokens.current.fg,
+                ),
                 fontSize = fontSize,
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 modifier = Modifier.padding(start = 6.dp),
             )
