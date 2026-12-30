@@ -10,6 +10,7 @@ import com.tileshell.core.data.HubEntries
 import com.tileshell.core.data.LayoutRepository
 import com.tileshell.core.data.PinResult
 import com.tileshell.core.data.RecentApps
+import com.tileshell.core.data.RecentlyAddedPrefs
 import com.tileshell.core.data.TileModel
 import com.tileshell.core.data.TileSize
 import com.tileshell.core.data.hasPersonalizeTile
@@ -176,6 +177,25 @@ class AppListViewModel(application: Application) : AndroidViewModel(application)
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = emptySet(),
         )
+
+    private val addedClosedAt = MutableStateFlow(RecentlyAddedPrefs.closedAt(application))
+
+    /** The "recently added" block above the alphabetical list; empty while searching. */
+    val recentlyAdded: StateFlow<List<AppEntry>> =
+        combine(apps, _query, hiddenPackages, addedClosedAt) { list, q, hidden, closedAt ->
+            if (q.isNotBlank()) emptyList()
+            else AppListFilter.recentlyAdded(list.filterNot { it.packageName in hidden }, System.currentTimeMillis(), closedAt)
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList(),
+        )
+
+    fun closeRecentlyAdded() {
+        val now = System.currentTimeMillis()
+        RecentlyAddedPrefs.close(getApplication(), now)
+        addedClosedAt.value = now
+    }
 
     /**
      * The "recent" section (recently-launched + newly-installed + apps with a

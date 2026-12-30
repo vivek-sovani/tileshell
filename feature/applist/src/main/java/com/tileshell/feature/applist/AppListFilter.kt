@@ -29,6 +29,19 @@ object AppListFilter {
     private const val MAX_RECENT = 5
     private const val MAX_NEW = 5
 
+    /** How many "recently added" shows before "expand". */
+    const val ADDED_COLLAPSED = 3
+
+    /**
+     * The "recently added" block: apps installed in the last week and after the
+     * block was last closed ([closedAt]), newest first.
+     */
+    fun recentlyAdded(apps: List<AppEntry>, nowMillis: Long, closedAt: Long): List<AppEntry> =
+        apps
+            .filter { it.firstInstallTime > closedAt && nowMillis - it.firstInstallTime <= NEW_WINDOW_MS }
+            .filter { it.firstInstallTime > 0 }
+            .sortedByDescending { it.firstInstallTime }
+
     /**
      * The "recent" section shown at the top of the app list when not searching:
      * the up-to-[MAX_RECENT] most-recently-launched apps (ordered by [recentKeys],

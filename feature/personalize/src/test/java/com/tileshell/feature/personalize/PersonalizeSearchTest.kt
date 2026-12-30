@@ -52,6 +52,11 @@ class PersonalizeSearchTest {
     }
 
     @Test
+    fun everySettingsIconExists() {
+        SETTINGS_ICONS.values.forEach { assertTrue(it, com.tileshell.core.design.TileIcons.hasIcon(it)) }
+    }
+
+    @Test
     fun blankQueryFindsNothing() {
         assertTrue(titles("").isEmpty())
         assertTrue(titles("   ").isEmpty())

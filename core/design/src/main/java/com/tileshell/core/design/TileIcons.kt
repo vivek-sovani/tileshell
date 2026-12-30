@@ -380,6 +380,18 @@ object TileIcons {
         ))
 
         // Drag handle for reorderable lists: two columns of three dots.
+        put("keyboard", vector("keyboard",
+            p(rect(2.0, 6.0, 20.0, 12.0, 1.5)),
+            p(line(6.0, 10.0, 7.0, 10.0)), p(line(11.5, 10.0, 12.5, 10.0)), p(line(17.0, 10.0, 18.0, 10.0)),
+            p(line(7.0, 14.0, 17.0, 14.0)),
+        ))
+
+        put("eyeoff", vector("eyeoff",
+            p("M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"),
+            p(circle(12.0, 12.0, 2.5)),
+            p(line(4.0, 20.0, 20.0, 4.0)),
+        ))
+
         put("grip", vector("grip",
             p(circle(9.0, 6.0, 1.0)), p(circle(15.0, 6.0, 1.0)),
             p(circle(9.0, 12.0, 1.0)), p(circle(15.0, 12.0, 1.0)),

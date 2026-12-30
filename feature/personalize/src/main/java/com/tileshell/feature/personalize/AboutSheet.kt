@@ -171,6 +171,7 @@ fun AboutSheet(
                                 "landscape mode shows feed and start side by side",
                                 "hide apps you don't want cluttering the app list — bring them back any time from personalize",
                                 "apps with a pending notification show up in the app list's recent section, even if they're not pinned to start",
+                                "\"recently added\" heads the app list: three new apps, \"expand\" for the rest, and × to close it until something else is installed",
                                 "app list style (personalize · start · app list): icons, tiles, \"grid\" (square icons four to a line) or \"2 col\" (two apps to a line); turn on \"category pivot\" for a header of pages: all, recent and one per category — tap a header or swipe sideways, tap the header you are on to jump to any category",
                                 "hold an app and choose \"move to category\" to put it in another category or a new one of your own; hold your own category's header to rename or delete it; a long category page gets letter headers and the jump grid",
                                 "the settings tile opens home settings; it's locked in place so it can't be unpinned by accident",

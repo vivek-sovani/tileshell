@@ -156,6 +156,10 @@ fun AppListScreen(
 ) {
     val apps by viewModel.filteredApps.collectAsStateWithLifecycle()
     val topApps by viewModel.topApps.collectAsStateWithLifecycle()
+    val recentlyAdded by viewModel.recentlyAdded.collectAsStateWithLifecycle()
+    var addedExpanded by remember { mutableStateOf(false) }
+    // How many lazy items sit above the alphabetical list, for the jump grid.
+    val leadItems = remember { mutableStateOf(0) }
     val query by viewModel.query.collectAsStateWithLifecycle()
     val notifications by NotificationCenter.snapshot.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -444,20 +448,59 @@ fun AppListScreen(
                     modifier = Modifier.padding(start = 18.dp, top = 30.dp),
                 )
             } else {
+                // "recently added" heads the alphabetical list; "recent" (below it)
+                // then leaves those apps out, and is its own page under the pivot.
+                val added = if (pivotCurrent == AppListPivot.ALL || !pivotOn) recentlyAdded else emptyList()
+                val addedShown = if (addedExpanded) added else added.take(AppListFilter.ADDED_COLLAPSED)
+                val addedMore = added.size > AppListFilter.ADDED_COLLAPSED
+                val recentOnly = if (settings.appListPivot) {
+                    emptyList()
+                } else {
+                    val keys = added.mapTo(mutableSetOf()) { it.key }
+                    topApps.filterNot { it.key in keys }
+                }
+                fun sectionItems(apps: List<AppEntry>) =
+                    if (isGrid) AppListGrid.rows(apps, gridCols).size else apps.size
+                // header + rows + (expand) + line, then header + rows + line.
+                leadItems.value =
+                    (if (added.isEmpty()) 0 else 2 + sectionItems(addedShown) + (if (addedMore) 1 else 0)) +
+                    (if (recentOnly.isEmpty()) 0 else 2 + sectionItems(recentOnly))
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize().navigationBarsPadding(),
                     contentPadding = PaddingValues(bottom = 24.dp),
                 ) {
-                    // "recent" section (recently-launched + newly-installed), only
-                    // when not searching; sits above the alphabetical list.
-                    if (isGrid) {
-                        if (topApps.isNotEmpty() && !settings.appListPivot) {
-                            item(key = "recent-header") { SectionHeader("recent", accent) }
-                            items(AppListGrid.rows(topApps, gridCols), key = { "recent-row/${it.first().key}" }) { row ->
+                    if (added.isNotEmpty()) {
+                        item(key = "added-header") {
+                            RecentlyAddedHeader(accent) { viewModel.closeRecentlyAdded() }
+                        }
+                        if (isGrid) {
+                            items(AppListGrid.rows(addedShown, gridCols), key = { "added-row/${it.first().key}" }) { row ->
                                 GridRow(row, gridCols) { recentRowFor(it) }
                             }
+                        } else {
+                            items(addedShown, key = { "added/${it.key}" }) { app -> recentRowFor(app) }
                         }
+                        if (addedMore) {
+                            item(key = "added-expand") {
+                                ExpandRow(addedExpanded) { addedExpanded = !addedExpanded }
+                            }
+                        }
+                        item(key = "added-line") { SectionLine() }
+                    }
+                    // "recent": recently opened apps and ones with a pending notification.
+                    if (recentOnly.isNotEmpty()) {
+                        item(key = "recent-header") { SectionHeader("recent", accent) }
+                        if (isGrid) {
+                            items(AppListGrid.rows(recentOnly, gridCols), key = { "recent-row/${it.first().key}" }) { row ->
+                                GridRow(row, gridCols) { recentRowFor(it) }
+                            }
+                        } else {
+                            items(recentOnly, key = { "recent/${it.key}" }) { app -> recentRowFor(app) }
+                        }
+                        item(key = "recent-line") { SectionLine() }
+                    }
+                    if (isGrid) {
                         items(gridItems, key = { it.key }) { entry ->
                             when (entry) {
                                 is AppListGrid.Item.Header ->
@@ -466,10 +509,6 @@ fun AppListScreen(
                             }
                         }
                     } else {
-                    if (topApps.isNotEmpty() && !settings.appListPivot) {
-                        item(key = "recent-header") { SectionHeader("recent", accent) }
-                        items(topApps, key = { "recent/${it.key}" }) { app -> recentRowFor(app) }
-                    }
                     itemsIndexed(
                         items = listApps,
                         key = { _, app -> app.key },
@@ -548,13 +587,8 @@ fun AppListScreen(
                     } else {
                         jumpApps.value.indexOfFirst { it.letter == letter }
                     }
-                    // Leading lazy items before the alphabetical list: the recent
-                    // header + its rows (present only when not searching).
-                    val lead = if (topApps.isNotEmpty() && !settings.appListPivot) {
-                        1 + if (grid) AppListGrid.rows(topApps, cols).size else topApps.size
-                    } else {
-                        0
-                    }
+                    // Leading lazy items before the alphabetical list.
+                    val lead = leadItems.value
                     if (target >= 0) scope.launch { listState.scrollToItem(lead + target) }
                 },
                 onDismiss = { jumpOpen = false },
@@ -830,6 +864,51 @@ private fun PivotHeader(
             )
         }
     }
+}
+
+/** "recently added", with the × that closes the block until something new is installed. */
+@Composable
+private fun RecentlyAddedHeader(accent: Color, onClose: () -> Unit) {
+    val tokens = LocalColorTokens.current
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Box(modifier = Modifier.weight(1f)) { SectionHeader("recently added", accent) }
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(end = 8.dp).size(48.dp).clickable(onClick = onClose),
+        ) {
+            Icon(TileIcons["close"], "close recently added", tint = tokens.fg, modifier = Modifier.size(18.dp))
+        }
+    }
+}
+
+@Composable
+private fun ExpandRow(expanded: Boolean, onClick: () -> Unit) {
+    val tokens = LocalColorTokens.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 12.dp),
+    ) {
+        Text(if (expanded) "collapse" else "expand", color = tokens.fg, fontSize = 15.sp)
+        Spacer(Modifier.width(6.dp))
+        Icon(
+            TileIcons["chevron"],
+            contentDescription = null,
+            tint = tokens.fg,
+            modifier = Modifier.size(14.dp).rotate(if (expanded) 270f else 90f),
+        )
+    }
+}
+
+/** The line under "recently added" and "recent". */
+@Composable
+private fun SectionLine() {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 18.dp, vertical = 8.dp)
+            .height(1.dp)
+            .background(LocalColorTokens.current.fgDim),
+    )
 }
 
 /** A non-clickable section label (e.g. "recent"), styled like a letter header. */

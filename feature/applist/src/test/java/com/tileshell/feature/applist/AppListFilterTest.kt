@@ -93,6 +93,19 @@ class AppListFilterTest {
     }
 
     @Test
+    fun `recently added is newest first, within a week and after it was closed`() {
+        val day = 24L * 60 * 60 * 1000
+        val new = app("New", installed = now - day)
+        val older = app("Older", installed = now - 3 * day)
+        val stale = app("Stale", installed = now - 30 * day)
+        val list = listOf(older, stale, new)
+
+        assertEquals(listOf(new, older), AppListFilter.recentlyAdded(list, now, closedAt = 0))
+        assertEquals(listOf(new), AppListFilter.recentlyAdded(list, now, closedAt = now - 2 * day))
+        assertEquals(emptyList<AppEntry>(), AppListFilter.recentlyAdded(list, now, closedAt = now))
+    }
+
+    @Test
     fun `no recents and nothing new yields an empty top section`() {
         val list = listOf(app("Old", installed = now - 100 * day))
         assertEquals(emptyList<AppEntry>(), AppListFilter.topApps(list, emptyList(), now))

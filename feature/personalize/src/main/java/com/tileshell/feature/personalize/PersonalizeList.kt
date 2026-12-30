@@ -23,6 +23,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tileshell.core.design.ColorTokens
 import com.tileshell.core.design.LumiaSwitch
+import com.tileshell.core.design.TileIcons
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
+
+/** The line icon beside each row of the settings list and the device page, by title. */
+internal val SETTINGS_ICONS: Map<String, String> = mapOf(
+    "device" to "phone", "theme" to "palette", "start" to "home",
+    "live tiles" to "widgets", "refresh rates" to "refresh", "glance & news" to "newshub",
+    "live photos" to "photos", "category folders" to "folder", "hidden apps" to "eyeoff",
+    "permissions" to "lock", "keyboard" to "keyboard", "home app & quick tile" to "toggles",
+    "backups & reset" to "cloud", "help & about" to "help",
+    "home & icons" to "app", "tiles" to "widgets", "app list" to "tasks", "dock" to "panel",
+    "lock & status bar" to "lock",
+    "wi-fi" to "wifi", "bluetooth" to "bluetooth", "location" to "maps", "do not disturb" to "dnd",
+    "screen timeout" to "clock", "rotation lock" to "rotate", "brightness" to "brightness",
+    "media volume" to "music", "ring volume" to "volume", "ringtone" to "bell", "android settings" to "settings",
+)
 
 /** One line of the settings list: a title over what it is set to now. */
 internal class SettingsRow(
@@ -91,44 +108,68 @@ internal fun SettingsList(
 @Composable
 internal fun SettingsRows(rows: List<SettingsRow>, accent: Color, tokens: ColorTokens) {
     rows.forEach { row ->
-        if (row.level != null) {
-            CompositionLocalProvider(LocalSettingStyle provides SettingStyle(accent, tokens)) {
-                SettingSlider(row.title, row.level, 0f..1f, { "${(it * 100).roundToInt()}%" }, row.onLevel, onHold = row.onHold)
-            }
-            return@forEach
-        }
-        if (row.choices.isNotEmpty()) {
-            CompositionLocalProvider(LocalSettingStyle provides SettingStyle(accent, tokens)) {
-                SettingChoice(
-                    row.title,
-                    row.choices.mapIndexed { index, text -> index to text },
-                    row.choices.indexOf(row.value),
-                    unmatched = row.value,
-                    onHold = row.onHold,
-                    onPick = row.onChoose,
-                )
-            }
-            return@forEach
-        }
-        // Sliders and list boxes mark their own place for search; a plain row is marked here.
-        SettingAnchor(row.title, accent) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .combinedClickable(
-                        onLongClickLabel = row.onHold?.let { "open ${row.title} settings" },
-                        onLongClick = row.onHold,
-                        onClick = row.onClick,
-                    )
-                    .padding(horizontal = 20.dp, vertical = 8.dp),
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(row.title, color = tokens.fg, fontSize = 22.sp, fontWeight = FontWeight.Light)
-                    Text(row.value, color = tokens.fgDim, fontSize = 13.sp)
+        SettingsIconRow(SETTINGS_ICONS[row.title], accent) {
+            if (row.level != null) {
+                CompositionLocalProvider(LocalSettingStyle provides SettingStyle(accent, tokens)) {
+                    SettingSlider(row.title, row.level, 0f..1f, { "${(it * 100).roundToInt()}%" }, row.onLevel, onHold = row.onHold)
                 }
-                if (row.on != null) LumiaSwitch(row.on, accent, tokens) { row.onClick() }
+                return@SettingsIconRow
+            }
+            if (row.choices.isNotEmpty()) {
+                CompositionLocalProvider(LocalSettingStyle provides SettingStyle(accent, tokens)) {
+                    SettingChoice(
+                        row.title,
+                        row.choices.mapIndexed { index, text -> index to text },
+                        row.choices.indexOf(row.value),
+                        unmatched = row.value,
+                        onHold = row.onHold,
+                        onPick = row.onChoose,
+                    )
+                }
+                return@SettingsIconRow
+            }
+            // Sliders and list boxes mark their own place for search; a plain row is marked here.
+            SettingAnchor(row.title, accent) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .combinedClickable(
+                            onLongClickLabel = row.onHold?.let { "open ${row.title} settings" },
+                            onLongClick = row.onHold,
+                            onClick = row.onClick,
+                        )
+                        .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 8.dp),
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(row.title, color = tokens.fg, fontSize = 22.sp, fontWeight = FontWeight.Light)
+                        Text(row.value, color = tokens.fgDim, fontSize = 13.sp)
+                    }
+                    if (row.on != null) LumiaSwitch(row.on, accent, tokens) { row.onClick() }
+                }
             }
         }
+    }
+}
+
+/**
+ * [content] with [icon] at its left. The content keeps its own 20dp padding, so
+ * with an icon that padding is the gap between the two; a slider or list box
+ * has its label level with the icon.
+ */
+@Composable
+private fun SettingsIconRow(icon: String?, accent: Color, content: @Composable () -> Unit) {
+    if (icon == null) {
+        content()
+        return
+    }
+    Row(modifier = Modifier.fillMaxWidth()) {
+        Icon(
+            TileIcons[icon],
+            contentDescription = null,
+            tint = accent,
+            modifier = Modifier.padding(start = 20.dp, top = 16.dp).size(26.dp),
+        )
+        Column(modifier = Modifier.weight(1f)) { content() }
     }
 }
