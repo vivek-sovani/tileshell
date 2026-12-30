@@ -187,6 +187,16 @@ open class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        DockOverlay.activityStarted()
+    }
+
+    override fun onStop() {
+        DockOverlay.activityStopped()
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         // While TileShell is on screen, a task reminder shows as its own toast.
@@ -265,6 +275,7 @@ open class MainActivity : ComponentActivity() {
         }
         when (intent.getStringExtra(com.tileshell.feature.livetiles.widget.EXTRA_OPEN_HUB)) {
             "battery" -> startViewModel.openBatteryHub()
+            "search" -> startViewModel.openSearch()
             "panchang" -> startViewModel.openPanchang()
             // Home-screen widgets open the hub they belong to.
             "weather" -> startViewModel.openWeatherHub(null)
@@ -422,6 +433,13 @@ private fun AccessibilityDisclosureDialog(onConfirm: () -> Unit, onDismiss: () -
                     "apps (dock), and opening the system notification shade " +
                     "(swipe down from the left screen edge). It never reads your screen " +
                     "content, other apps, or keystrokes.\n\n" +
+                    (if (com.tileshell.core.data.DockOverAppsFeature.ENABLED) {
+                        "If you turn on \"show the dock over apps\", it also draws that dock " +
+                            "on top of other apps and presses back, Home or recent apps when " +
+                            "you tap it.\n\n"
+                    } else {
+                        ""
+                    }) +
                     "Separately from Accessibility — and only if you grant each permission — " +
                     "TileShell also collects this data. All of it below:",
                 )

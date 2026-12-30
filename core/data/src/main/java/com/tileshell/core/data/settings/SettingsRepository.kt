@@ -590,6 +590,10 @@ class SettingsRepository(private val store: DataStore<LauncherSettings>) {
         store.updateData { it.copy(dockAutoHide = autoHide) }
     }
 
+    suspend fun setDockOverApps(overApps: Boolean) {
+        store.updateData { it.copy(dockOverApps = overApps) }
+    }
+
     suspend fun setDockStyle(style: DockStyle) {
         store.updateData { it.copy(dockStyle = style) }
     }

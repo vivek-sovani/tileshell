@@ -2229,6 +2229,8 @@ fun StartScreen(
             style = settings.dockStyle,
             autoHide = settings.dockAutoHide,
             onAutoHideChange = viewModel::setDockAutoHide,
+            overApps = settings.dockOverApps,
+            onOverAppsChange = rememberDockOverApps(viewModel, onEnableAccessibility),
             onStyleChange = viewModel::setDockStyle,
             selectedApps = settings.edgeStripApps,
             installedApps = apps,
@@ -10522,4 +10524,18 @@ private fun LauncherSettings.hasDockButtons(): Boolean =
 private fun dockBack(): () -> Unit {
     val back = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     return { back?.onBackPressed() }
+}
+
+/** Saves "over apps", and asks for the accessibility service if it is not on yet. */
+@Composable
+private fun rememberDockOverApps(viewModel: StartViewModel, onEnableAccessibility: () -> Unit): (Boolean) -> Unit {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return { on ->
+        viewModel.setDockOverApps(on)
+        val services = android.provider.Settings.Secure.getString(
+            context.contentResolver,
+            android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+        ).orEmpty()
+        if (on && !services.contains(context.packageName + "/")) onEnableAccessibility()
+    }
 }

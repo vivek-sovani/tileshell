@@ -519,6 +519,12 @@ class LiveRefreshRateResolveMsTest {
     }
 
     @Test
+    fun `the dock over apps choice round-trips and is off by default`() {
+        assertEquals(true, SettingsCodec.decode(SettingsCodec.encode(LauncherSettings(dockOverApps = true))).dockOverApps)
+        assertEquals(false, SettingsCodec.decode("").dockOverApps)
+    }
+
+    @Test
     fun `the dock style round-trips and defaults to the app dock`() {
         val windows = LauncherSettings(dockStyle = DockStyle.WINDOWS)
         assertEquals(DockStyle.WINDOWS, SettingsCodec.decode(SettingsCodec.encode(windows)).dockStyle)
