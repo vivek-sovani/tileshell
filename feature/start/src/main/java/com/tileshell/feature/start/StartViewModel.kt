@@ -3458,6 +3458,10 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) { settingsRepository.setEdgeStripBackground(bgId) }
     }
 
+    fun setDockStyle(style: com.tileshell.core.data.settings.DockStyle) {
+        viewModelScope.launch(Dispatchers.IO) { settingsRepository.setDockStyle(style) }
+    }
+
     fun setEdgeStripHandleSize(size: String) {
         viewModelScope.launch(Dispatchers.IO) { settingsRepository.setEdgeStripHandleSize(size) }
     }

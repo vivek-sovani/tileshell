@@ -238,6 +238,7 @@ fun AboutSheet(
                                 "collapses to a thin sliver — tap the handle to expand or collapse",
                                 "configure handle size (thin / thick) and background from personalize",
                                 "pin or remove apps from the dock in personalize → start · dock",
+                                "dock type: \"app dock\" (search, your apps, recents) or \"windows phone dock\" (back, start and search; hold back for recent apps)",
                             ),
                         )
                     }

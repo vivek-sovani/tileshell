@@ -511,4 +511,11 @@ class LiveRefreshRateResolveMsTest {
         }
         assertEquals(GlassColor.TILE, SettingsCodec.decode("glassColor=nonsense\n").glassColor)
     }
+
+    @Test
+    fun `the dock style round-trips and defaults to the app dock`() {
+        val windows = LauncherSettings(dockStyle = DockStyle.WINDOWS)
+        assertEquals(DockStyle.WINDOWS, SettingsCodec.decode(SettingsCodec.encode(windows)).dockStyle)
+        assertEquals(DockStyle.APPS, SettingsCodec.decode("").dockStyle)
+    }
 }

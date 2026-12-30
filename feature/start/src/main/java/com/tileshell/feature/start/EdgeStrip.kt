@@ -27,6 +27,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -82,8 +86,10 @@ internal fun BoxScope.EdgeStrip(
     onLaunch: (pkg: String) -> Unit,
     onSearch: () -> Unit,
     onRecents: () -> Unit,
+    // Non-null: the Windows Phone dock (back, start, search) in place of the apps.
+    windowsPhone: WindowsPhoneDock? = null,
 ) {
-    if (apps.isEmpty()) return
+    if (apps.isEmpty() && windowsPhone == null) return
 
     // Momentary self-clearing pulse: recents has no in-app "closing" state to key off
     // (the system recents screen lives outside Compose), so tapping it fakes the same
@@ -133,36 +139,12 @@ internal fun BoxScope.EdgeStrip(
             StripHandle(accent = accent, thick = handleSize == "thick") {
                 onExpandedChange(!expanded)
             }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = STRIP_PAD),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                // Search button — left end
-                StripActionButton(
-                    iconKey = "search",
+            if (windowsPhone != null) {
+                WindowsPhoneButtons(
+                    dock = windowsPhone,
                     tint = iconTint,
-                    onClick = onSearch,
-                )
-
-                // App shortcuts — scrollable middle section
-                LazyRow(
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = STRIP_GAP),
-                    horizontalArrangement = Arrangement.spacedBy(STRIP_GAP, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    items(apps, key = { it }) { pkg ->
-                        EdgeIconSlot(pkg, notifications, dark, onLaunch)
-                    }
-                }
-
-                // Recents button — right end
-                StripActionButton(
-                    iconKey = "recents",
-                    tint = iconTint,
-                    onClick = {
+                    onSearch = onSearch,
+                    onRecents = {
                         onRecents()
                         scope.launch {
                             recentsPulsing = true
@@ -171,8 +153,96 @@ internal fun BoxScope.EdgeStrip(
                         }
                     },
                 )
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = STRIP_PAD),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    // Search button — left end
+                    StripActionButton(
+                        iconKey = "search",
+                        tint = iconTint,
+                        onClick = onSearch,
+                    )
+
+                    // App shortcuts — scrollable middle section
+                    LazyRow(
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = STRIP_GAP),
+                        horizontalArrangement = Arrangement.spacedBy(STRIP_GAP, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        items(apps, key = { it }) { pkg ->
+                            EdgeIconSlot(pkg, notifications, dark, onLaunch)
+                        }
+                    }
+
+                    // Recents button — right end
+                    StripActionButton(
+                        iconKey = "recents",
+                        tint = iconTint,
+                        onClick = {
+                            onRecents()
+                            scope.launch {
+                                recentsPulsing = true
+                                delay(260)
+                                recentsPulsing = false
+                            }
+                        },
+                    )
+                }
             }
         }
+    }
+}
+
+/** What the Windows Phone dock's first two buttons do; search is the strip's own. */
+internal class WindowsPhoneDock(val onBack: () -> Unit, val onStart: () -> Unit)
+
+/** Back, start and search, evenly spread. A long press on back shows recent apps, as Windows Phone did. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun WindowsPhoneButtons(
+    dock: WindowsPhoneDock,
+    tint: Color,
+    onSearch: () -> Unit,
+    onRecents: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(bottom = STRIP_PAD),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(TILE_DP).combinedClickable(
+                onLongClickLabel = "recent apps",
+                onLongClick = onRecents,
+                onClick = dock.onBack,
+            ),
+        ) {
+            Icon(TileIcons["back"], contentDescription = "back", tint = tint, modifier = Modifier.size(STRIP_ICON))
+        }
+        // TileShell's own mark, the launcher icon's four squares, where Windows had its flag.
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(TILE_DP).clickable(onClickLabel = "start", onClick = dock.onStart),
+        ) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+                modifier = Modifier.semantics { contentDescription = "start" },
+            ) {
+                listOf(0xFF2B78E4 to 0xFFC4287E, 0xFFE2A200 to 0xFF1F9E57).forEach { (left, right) ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Box(Modifier.size(11.dp).background(Color(left)))
+                        Box(Modifier.size(11.dp).background(Color(right)))
+                    }
+                }
+            }
+        }
+        StripActionButton(iconKey = "search", tint = tint, onClick = onSearch)
     }
 }
 

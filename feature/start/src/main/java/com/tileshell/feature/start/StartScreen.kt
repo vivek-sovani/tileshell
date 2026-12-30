@@ -1415,7 +1415,7 @@ fun StartScreen(
         // Mirrors the EdgeStrip mount/suppress condition below — true exactly when the
         // strip is actually rendered and expanded (not just collapsed to its sliver),
         // so the app-list/gear affordance only rises to clear it when it's really there.
-        val edgeStripVisible = settings.edgeStripEnabled && settings.edgeStripApps.isNotEmpty() &&
+        val edgeStripVisible = settings.edgeStripEnabled && settings.hasDockButtons() &&
             !editMode && expandedFolderId == null && !personalizeOpen && !searchOpen && edgeStripExpanded
 
         // Page content reused by both layouts. `pageWidthPx` drives the Start grid
@@ -2112,7 +2112,7 @@ fun StartScreen(
         // Edge-strip overlay: shown only when enabled and no overlay is on top. Quick
         // search stays out of the mount condition — the strip stays composed and just
         // slides fully away (suppressed) so its expanded/collapsed state isn't lost.
-        if (!viewModel.inHubTask && settings.edgeStripEnabled && settings.edgeStripApps.isNotEmpty() &&
+        if (!viewModel.inHubTask && settings.edgeStripEnabled && settings.hasDockButtons() &&
             !editMode && expandedFolderId == null && !personalizeOpen
         ) {
             EdgeStrip(
@@ -2131,6 +2131,7 @@ fun StartScreen(
                 },
                 onSearch = viewModel::openSearch,
                 onRecents = onRecents,
+                windowsPhone = windowsPhoneDock(viewModel, settings),
             )
         }
 
@@ -2221,6 +2222,8 @@ fun StartScreen(
             accentId = uiAccentId,
             enabled = settings.edgeStripEnabled,
             position = settings.edgeStripPosition,
+            style = settings.dockStyle,
+            onStyleChange = viewModel::setDockStyle,
             selectedApps = settings.edgeStripApps,
             installedApps = apps,
             backgroundId = settings.edgeStripBackgroundId,
@@ -10496,3 +10499,14 @@ private fun PanchangLanguageAskLayer(viewModel: StartViewModel, dark: Boolean, a
 
 /** See [com.tileshell.core.data.settings.LauncherSettings.tileDepth]; read by [TileView]. */
 internal val LocalTileDepth = androidx.compose.runtime.staticCompositionLocalOf { TileDepth.TILT }
+
+private fun LauncherSettings.hasDockButtons(): Boolean =
+    dockStyle == com.tileshell.core.data.settings.DockStyle.WINDOWS || edgeStripApps.isNotEmpty()
+
+/** Its own composable, so Start's layout lambda gains no locals (R8 register limit). */
+@Composable
+private fun windowsPhoneDock(viewModel: StartViewModel, settings: LauncherSettings): WindowsPhoneDock? {
+    if (settings.dockStyle != com.tileshell.core.data.settings.DockStyle.WINDOWS) return null
+    val back = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    return WindowsPhoneDock(onBack = { back?.onBackPressed() }, onStart = viewModel::goHome)
+}

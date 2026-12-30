@@ -189,6 +189,7 @@ internal val PERSONALIZE_SETTINGS: List<SettingEntry> = listOf(
     // sub-screens
     screen("enable dock", SettingScreen.DOCK, "turn on edge strip quick launch"),
     screen("dock background and handle", SettingScreen.DOCK, "colour color handle size thin thick wallpaper"),
+    screen("dock type", SettingScreen.DOCK, "windows phone dock app dock back start search buttons"),
     screen("dock apps and order", SettingScreen.DOCK, "choose reorder shortcuts add remove"),
     screen("weather refresh rate", SettingScreen.REFRESH_RATES, "update how often forecast"),
     screen("news refresh rate", SettingScreen.REFRESH_RATES, "update how often headlines feed"),

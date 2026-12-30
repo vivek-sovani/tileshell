@@ -586,6 +586,10 @@ class SettingsRepository(private val store: DataStore<LauncherSettings>) {
         store.updateData { it.copy(edgeStripBackgroundId = bgId) }
     }
 
+    suspend fun setDockStyle(style: DockStyle) {
+        store.updateData { it.copy(dockStyle = style) }
+    }
+
     suspend fun setEdgeStripHandleSize(size: String) {
         if (size !in setOf("thin", "thick")) return
         store.updateData { it.copy(edgeStripHandleSize = size) }

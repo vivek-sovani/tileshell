@@ -32,6 +32,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import com.tileshell.core.data.settings.DockStyle
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -77,6 +79,8 @@ fun EdgeStripSheet(
     backgroundId: String,
     handleSize: String,
     onEnabledChange: (Boolean) -> Unit,
+    style: DockStyle,
+    onStyleChange: (DockStyle) -> Unit,
     onPositionChange: (String) -> Unit,
     onAppsChange: (List<String>) -> Unit,
     onBackgroundChange: (String) -> Unit,
@@ -157,7 +161,7 @@ fun EdgeStripSheet(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("enable dock", color = tokens.fg, fontSize = 15.sp)
                                 Text(
-                                    "quick-launch shortcuts at the bottom of the screen, auto-hides when not in use",
+                                    "buttons at the bottom of the screen, auto-hides when not in use",
                                     color = tokens.fgDim, fontSize = 12.sp,
                                 )
                             }
@@ -176,6 +180,24 @@ fun EdgeStripSheet(
                     }
 
                     if (enabled) {
+                        // ---- which dock ----
+                        item {
+                            CompositionLocalProvider(LocalSettingStyle provides SettingStyle(accent, tokens)) {
+                                Box(modifier = Modifier.padding(bottom = 8.dp)) {
+                                    SettingChoice(
+                                        "dock type",
+                                        listOf(DockStyle.APPS to "app dock", DockStyle.WINDOWS to "windows phone dock"),
+                                        style,
+                                        hint = if (style == DockStyle.APPS) {
+                                            "search, your apps and recents"
+                                        } else {
+                                            "back, start and search. hold back for recent apps"
+                                        },
+                                        onPick = onStyleChange,
+                                    )
+                                }
+                            }
+                        }
                         // ---- background ----
                         item {
                             Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {

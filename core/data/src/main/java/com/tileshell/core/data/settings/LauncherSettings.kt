@@ -82,6 +82,9 @@ enum class AppListStyle { ICONS, TILES, GRID, TWO_COLUMNS }
 /** Measuring units for weather, battery and health labels; AUTO follows the phone's region. */
 enum class UnitSystem { AUTO, METRIC, IMPERIAL }
 
+/** The dock's buttons: pinned apps between search and recents, or Windows Phone's back, start and search. */
+enum class DockStyle { APPS, WINDOWS }
+
 /** See [LauncherSettings.hubBackground]. */
 enum class HubBackground { PLAIN, WALLPAPER, GLASS }
 
@@ -360,6 +363,7 @@ data class LauncherSettings(
     val autoBackupIntervalHours: Int = 6,
     /** Optional edge-strip overlay: a thin row/column of app shortcuts at a screen edge. */
     val edgeStripEnabled: Boolean = false,
+    val dockStyle: DockStyle = DockStyle.APPS,
     /** Edge where the strip appears: "bottom" (horizontal) or "left" (vertical). */
     val edgeStripPosition: String = "bottom",
     /** Ordered package names shown in the edge strip, pipe-separated in the codec. */
@@ -511,6 +515,7 @@ object SettingsCodec {
         append("autoBackup=").append(settings.autoBackupEnabled).append('\n')
         append("autoBackupInterval=").append(settings.autoBackupIntervalHours).append('\n')
         append("edgeStripEnabled=").append(settings.edgeStripEnabled).append('\n')
+        append("dockStyle=").append(settings.dockStyle.name).append('\n')
         append("edgeStripPosition=").append(settings.edgeStripPosition).append('\n')
         append("edgeStripApps=").append(settings.edgeStripApps.joinToString("|")).append('\n')
         append("edgeStripBg=").append(settings.edgeStripBackgroundId).append('\n')
@@ -586,6 +591,7 @@ object SettingsCodec {
         var autoBackupEnabled = d.autoBackupEnabled
         var autoBackupIntervalHours = d.autoBackupIntervalHours
         var edgeStripEnabled = d.edgeStripEnabled
+        var dockStyle = d.dockStyle
         var edgeStripPosition = d.edgeStripPosition
         var edgeStripApps = d.edgeStripApps
         var edgeStripBackgroundId = d.edgeStripBackgroundId
@@ -684,6 +690,7 @@ object SettingsCodec {
                     autoBackupIntervalHours = it.coerceIn(1, 24)
                 }
                 "edgeStripEnabled" -> edgeStripEnabled = value.toBooleanStrictOrNull() ?: edgeStripEnabled
+                "dockStyle" -> dockStyle = DockStyle.entries.firstOrNull { it.name == value } ?: dockStyle
                 "edgeStripPosition" -> if (value == "bottom" || value == "left") edgeStripPosition = value
                 "edgeStripApps" -> edgeStripApps = if (value.isEmpty()) emptyList()
                     // Cleaned and de-duplicated like the names the app itself makes: a hand-edited or foreign
@@ -774,6 +781,7 @@ object SettingsCodec {
             autoBackupEnabled = autoBackupEnabled,
             autoBackupIntervalHours = autoBackupIntervalHours,
             edgeStripEnabled = edgeStripEnabled,
+            dockStyle = dockStyle,
             edgeStripPosition = edgeStripPosition,
             edgeStripApps = edgeStripApps,
             edgeStripBackgroundId = edgeStripBackgroundId,
