@@ -12113,3 +12113,4 @@ letter combinations.
 - **Samples made simpler (user: looked heavy):** square, faint ground, a ring only on the chosen one, a few shapes each, colour only where it is the point.
 - **Choices with pictures are a list with a tiny icon (user chose mock-up C), and settings use one scale:** page title 34, pivot 22, row 20, value 17, label 14, note 13 (`SettingSizes`); pictures 28dp, row icons 24dp.
 - **Back to small pictures (user: looked better on the phone than the icon list),** four places to a line everywhere so they match in size; the one type scale stays.
+- **Start (dock button or Home while on TileShell) goes to the first Start page at its top** (user-reported: it kept that page's scroll position), from another page, the app list or glance.

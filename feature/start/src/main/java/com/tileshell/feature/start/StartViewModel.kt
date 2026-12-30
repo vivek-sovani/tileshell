@@ -2826,6 +2826,7 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
         // one-shot flag in this app follows.
         if (_homeStyleWizardOpen.value) skipHomeStyleWizard()
         if (_whatsNewOpen.value) dismissWhatsNew()
+        StartHomeSignal.count++
         _homeRequests.tryEmit(Unit)
     }
 

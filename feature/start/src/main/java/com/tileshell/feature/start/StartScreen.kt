@@ -3500,6 +3500,7 @@ private fun StartPage(
         key(block.sectionId ?: "__unsectioned__") { rememberScrollState() }
     }
     val activeScrollState = blockScrollStates[activeBlockIndex.coerceIn(0, blockScrollStates.size - 1)]
+    ScrollPagesToTopOnHome(blockScrollStates)
 
     // "Reachability": dragging down from empty space on this page slides its
     // own already-rendered tiles down toward the thumb — a pure paint
