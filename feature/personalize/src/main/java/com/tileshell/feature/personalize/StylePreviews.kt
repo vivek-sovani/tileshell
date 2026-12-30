@@ -22,12 +22,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.tileshell.core.design.TileIcons
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import com.tileshell.core.design.LightColorTokens
 import com.tileshell.core.design.DarkColorTokens
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Path
-import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
@@ -47,8 +51,9 @@ import com.tileshell.core.data.settings.IconStyle
 import com.tileshell.core.design.ColorTokens
 
 /**
- * A choice as a list, each option with a tiny picture of what it does beside its
- * name; the chosen one is named in the accent and ticked.
+ * A choice shown as small pictures, one per option, with its name under it: what
+ * will change can be seen before picking. The chosen one is ringed in the accent.
+ * Every setting uses the same four places to a line, so pictures match in size.
  */
 @Composable
 internal fun <T> ChoiceList(
@@ -61,32 +66,45 @@ internal fun <T> ChoiceList(
 ) {
     val style = LocalSettingStyle.current
     SettingBlock(label, hint) {
-        Column {
-            options.forEach { (value, name) ->
-                val on = value == selected
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(role = Role.RadioButton) { onPick(value) }
-                        .semantics { this.selected = on }
-                        .padding(vertical = 5.dp),
-                ) {
-                    Box(Modifier.size(SettingSizes.PICTURE)) { picture(value) }
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        name,
-                        color = if (on) style.accent else style.tokens.fg,
-                        fontSize = SettingSizes.VALUE,
-                        fontWeight = FontWeight.Light,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (on) Icon(TileIcons["check"], contentDescription = null, tint = style.accent, modifier = Modifier.size(18.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            options.chunked(PER_LINE).forEach { line ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    line.forEach { (value, name) ->
+                        val on = value == selected
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable(role = Role.RadioButton) { onPick(value) }
+                                .semantics { this.selected = on },
+                        ) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(1f)
+                                    .background(style.tokens.fg.copy(alpha = 0.05f))
+                                    .then(if (on) Modifier.border(1.5.dp, style.accent) else Modifier),
+                            ) { picture(value) }
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                name,
+                                color = if (on) style.accent else style.tokens.fgDim,
+                                fontSize = SettingSizes.NOTE,
+                                lineHeight = 15.sp,
+                                fontWeight = FontWeight.Light,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                    // Empty places keep every picture the same size.
+                    repeat(PER_LINE - line.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
     }
 }
+
+private const val PER_LINE = 4
 
 /** [ChoiceList] with its pictures drawn. */
 @Composable
@@ -112,11 +130,11 @@ private fun DrawScope.disc(x: Float, y: Float, side: Float, color: Color) =
 
 /** A line standing for a name. */
 private fun DrawScope.words(x: Float, y: Float, w: Float, tokens: ColorTokens) =
-    block(x, y, w, size.height * 0.07f, tokens.fg.copy(alpha = 0.3f))
+    block(x, y, w, size.height * 0.03f, tokens.fg.copy(alpha = 0.3f))
 
 /** Two by two, in the middle: n, x, y, side. */
 private fun DrawScope.four(cell: (Int, Float, Float, Float) -> Unit) {
-    val side = size.width * 0.43f
+    val side = size.width * 0.27f
     val gap = size.width * 0.08f
     val start = (size.width - 2 * side - gap) / 2f
     repeat(4) { n -> cell(n, start + (n % 2) * (side + gap), start + (n / 2) * (side + gap), side) }
@@ -124,7 +142,7 @@ private fun DrawScope.four(cell: (Int, Float, Float, Float) -> Unit) {
 
 /** Two small tiles over a wide one: n, x, y, width, height. */
 private fun DrawScope.sampleTiles(gapShare: Float, tile: (Int, Float, Float, Float, Float) -> Unit) {
-    val pad = size.width * 0.08f
+    val pad = size.width * 0.18f
     val gap = size.width * gapShare
     val inner = size.width - 2 * pad
     val half = (inner - gap) / 2f
@@ -180,16 +198,16 @@ internal fun DrawScope.iconStyleSample(
 /** The app list in each of its styles: a letter header in the accent over a few apps. */
 internal fun DrawScope.appListSample(choice: AppListStyle, accent: Color, tokens: ColorTokens) {
     val w = size.width
-    val pad = w * 0.06f
-    block(pad, w * 0.06f, w * 0.3f, w * 0.1f, accent)
+    val pad = w * 0.18f
+    block(pad, w * 0.12f, w * 0.12f, w * 0.05f, accent)
     val app = tokens.fg.copy(alpha = 0.45f)
-    val top = w * 0.24f
+    val top = w * 0.26f
     when (choice) {
         AppListStyle.ICONS, AppListStyle.TILES -> repeat(3) { i ->
-            val side = w * 0.2f
-            val y = top + i * (side + w * 0.05f)
+            val side = w * 0.16f
+            val y = top + i * (side + w * 0.06f)
             if (choice == AppListStyle.TILES) block(pad, y, side, side, app) else disc(pad, y, side, app)
-            words(pad + side + w * 0.1f, y + side * 0.3f, w * 0.52f, tokens)
+            words(pad + side + w * 0.08f, y + side * 0.4f, w * 0.34f, tokens)
         }
         AppListStyle.GRID -> {
             val gap = w * 0.08f
@@ -197,11 +215,11 @@ internal fun DrawScope.appListSample(choice: AppListStyle, accent: Color, tokens
             repeat(6) { n -> block(pad + (n % 3) * (side + gap), top + (n / 3) * (side + gap * 1.5f), side, side, app) }
         }
         AppListStyle.TWO_COLUMNS -> repeat(6) { n ->
-            val side = w * 0.18f
-            val x = pad + (n % 2) * w * 0.48f
+            val side = w * 0.13f
+            val x = pad + (n % 2) * w * 0.36f
             val y = top + (n / 2) * (side + w * 0.08f)
             block(x, y, side, side, app)
-            words(x + side + w * 0.05f, y + side * 0.3f, w * 0.18f, tokens)
+            words(x + side + w * 0.04f, y + side * 0.38f, w * 0.13f, tokens)
         }
     }
 }
@@ -271,7 +289,7 @@ internal fun DrawScope.tileColourSample(choice: TileColorSource, accent: Color, 
 }
 
 internal fun DrawScope.columnsSample(columns: Int, accent: Color) {
-    val pad = size.width * 0.08f
+    val pad = size.width * 0.18f
     val gap = size.width * 0.04f
     val cell = (size.width - 2 * pad - (columns - 1) * gap) / columns
     val top = (size.height - 3 * cell - 2 * gap) / 2f
@@ -280,7 +298,7 @@ internal fun DrawScope.columnsSample(columns: Int, accent: Color) {
 
 /** Where tiles end up after one has been taken away. */
 internal fun DrawScope.arrangementSample(mode: TilePackMode, accent: Color, tokens: ColorTokens) {
-    val pad = size.width * 0.08f
+    val pad = size.width * 0.18f
     val gap = size.width * 0.05f
     val cell = (size.width - 2 * pad - 2 * gap) / 3f
     fun at(n: Int) = pad + n * (cell + gap)
@@ -296,7 +314,7 @@ internal fun DrawScope.arrangementSample(mode: TilePackMode, accent: Color, toke
     if (mode == TilePackMode.STICKY) {
         drawRect(
             tokens.fg.copy(alpha = 0.35f), Offset(at(1), at(0)), Size(cell, cell),
-            style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f, 3f))),
+            style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5f, 5f))),
         )
     }
 }
@@ -304,15 +322,15 @@ internal fun DrawScope.arrangementSample(mode: TilePackMode, accent: Color, toke
 internal fun DrawScope.hubBackgroundSample(choice: HubBackground, accent: Color, tokens: ColorTokens) {
     if (choice != HubBackground.PLAIN) wallpaper(accent)
     if (choice == HubBackground.GLASS) drawRect(accent.copy(alpha = 0.18f))
-    val pad = size.width * 0.06f
+    val pad = size.width * 0.18f
     block(pad, size.height * 0.24f, size.width * 0.44f, size.height * 0.08f, tokens.fg.copy(alpha = 0.75f))
-    repeat(2) { words(pad, size.height * (0.48f + 0.22f * it), size.width * (0.85f - 0.2f * it), tokens) }
+    repeat(2) { words(pad, size.height * (0.48f + 0.16f * it), size.width * (0.62f - 0.16f * it), tokens) }
 }
 
 internal fun DrawScope.dockSample(style: DockStyle, accent: Color, tokens: ColorTokens) {
     val w = size.width
-    val bar = size.height * 0.3f
-    block(0f, size.height - bar, w, bar, tokens.fg.copy(alpha = 0.18f))
+    val bar = size.height * 0.22f
+    block(0f, size.height - bar, w, bar, tokens.fg.copy(alpha = 0.12f))
     val dot = bar * 0.28f
     val y = size.height - bar / 2f - dot / 2f
     // back at the left, search at the right, in both
@@ -344,6 +362,6 @@ internal fun DrawScope.themeSample(choice: ThemeSample, accent: Color) {
             light,
         )
     }
-    sampleTiles(0.08f) { _, x, y, w, h -> block(x, y, w, h, accent) }
+    sampleTiles(0.05f) { _, x, y, w, h -> block(x, y, w, h, accent) }
     drawRect(Color(0xFF80808A), style = Stroke(1.dp.toPx()))
 }

@@ -55,7 +55,6 @@ internal object SettingSizes {
     val VALUE = 17.sp
     val LABEL = 14.sp
     val NOTE = 13.sp
-    val PICTURE = 28.dp
     val ICON = 24.dp
 }
 

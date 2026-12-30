@@ -945,6 +945,7 @@ fun PersonalizeSheet(
                                             Box(
                                                 Modifier
                                                     .fillMaxSize()
+                                                    .padding(14.dp)
                                                     .clip(candidate.previewShape())
                                                     // ORIGINAL (unmasked) is an outline, to tell it from SQUARE.
                                                     .then(
