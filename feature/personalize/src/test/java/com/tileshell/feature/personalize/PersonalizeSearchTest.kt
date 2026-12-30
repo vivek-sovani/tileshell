@@ -25,7 +25,7 @@ class PersonalizeSearchTest {
             .filter { it.page == SettingsPage.TILES }
             .forEach {
                 val label = it.row ?: it.group
-                val layout = label in listOf("grid columns", "arrangement", "tile depth", "units", "reset")
+                val layout = label in listOf("grid columns", "arrangement", "reset")
                 assertEquals(label, layout, tilesShowsLayout(label))
             }
         assertTrue(tilesShowsLayout("grid columns"))

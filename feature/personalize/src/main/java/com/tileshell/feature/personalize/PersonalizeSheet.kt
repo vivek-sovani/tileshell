@@ -516,7 +516,6 @@ fun PersonalizeSheet(
         row("live tiles", if (liveTilesEnabled) "on" else "off", SettingsPage.LIVE_TILES),
         SettingsRow("refresh rates", "weather, news, stocks, sports") { liveRefreshOpen = true },
         row("glance & news", if (feedEnabled) "feed page on" else "feed page off", SettingsPage.GLANCE),
-        row("live photos", photosSummary(photoUris.size), SettingsPage.LIVE_PHOTOS),
         SettingsRow("permissions", "what tileshell can use", onPermissions),
         if (com.tileshell.core.data.KeyboardFeature.ENABLED) row("keyboard", "tileshell keyboard (beta)", SettingsPage.KEYBOARD) else null,
         if (!isDefaultLauncher || QuickSettingsTile.showInPersonalize(context)) {
@@ -526,7 +525,7 @@ fun PersonalizeSheet(
         },
     )
     fun topRows() = listOf(
-        row("device", "wi-fi, bluetooth, sound, display, android settings", SettingsPage.DEVICE),
+        row("device", "wi-fi, bluetooth, sound, display, units", SettingsPage.DEVICE),
         row("theme", "${themeSummary(followSystemTheme, dark)}, colours, wallpaper", SettingsPage.THEME),
         row("start", "tiles, app list, dock, folders, lock & status bar", SettingsPage.START_GROUP),
     ) + applicationRows() + listOf(
@@ -665,6 +664,12 @@ fun PersonalizeSheet(
                                             onPick = onHubsFollowTilesChange,
                                         )
                                     }
+                                    SettingChoice(
+                                        "typography",
+                                        listOf(FontStyle.SYSTEM to "system", FontStyle.OUTFIT to "outfit", FontStyle.NUNITO to "nunito"),
+                                        fontStyle,
+                                        onPick = onFontStyleChange,
+                                    )
                                     PreviewChoice(
                                         "hub background",
                                         listOf(
@@ -679,12 +684,6 @@ fun PersonalizeSheet(
                                     if (hubBackground != com.tileshell.core.data.settings.HubBackground.PLAIN) {
                                         SettingSwitch("blur wallpaper", on = hubBlur, onChange = onHubBlurChange)
                                     }
-                                    SettingChoice(
-                                        "typography",
-                                        listOf(FontStyle.SYSTEM to "system", FontStyle.OUTFIT to "outfit", FontStyle.NUNITO to "nunito"),
-                                        fontStyle,
-                                        onPick = onFontStyleChange,
-                                    )
                                 }
                                 SettingsPage.WALLPAPER -> {
                                     val current =
@@ -798,6 +797,10 @@ fun PersonalizeSheet(
                                             }
                                         }
                                     }
+                                    // "behind tiles" has no single picture to blur.
+                                    if (current != WallpaperType.NONE && !tiledWallpaper) {
+                                        SettingSwitch("blur wallpaper", on = blur, onChange = onBlurChange)
+                                    }
                                 }
                                 SettingsPage.TILES -> {
                                     SettingPivot(listOf("look", "layout"), if (tilesLayout) 1 else 0) { tilesLayout = it == 1 }
@@ -877,10 +880,17 @@ fun PersonalizeSheet(
                                                 }
                                             }
                                         }
-                                        // "behind tiles" has no single picture to blur.
-                                        if (style != TileBackgroundStyle.BEHIND_TILES) {
-                                            SettingSwitch("blur wallpaper", on = blur, onChange = onBlurChange)
-                                        }
+                                        SettingChoice(
+                                            "tile depth",
+                                            listOf(
+                                                com.tileshell.core.data.settings.TileDepth.OFF to "off",
+                                                com.tileshell.core.data.settings.TileDepth.TILT to "tilt",
+                                                com.tileshell.core.data.settings.TileDepth.LIGHTING to "lighting",
+                                            ),
+                                            tileDepth,
+                                            hint = "how a tile reacts when pressed",
+                                            onPick = onTileDepthChange,
+                                        )
                                     } else {
                                         PreviewChoice(
                                             "grid columns",
@@ -900,28 +910,6 @@ fun PersonalizeSheet(
                                             },
                                             onPick = onTilePackModeChange,
                                         ) { arrangementSample(it, accent, tokens) }
-                                        SettingChoice(
-                                            "tile depth",
-                                            listOf(
-                                                com.tileshell.core.data.settings.TileDepth.OFF to "off",
-                                                com.tileshell.core.data.settings.TileDepth.TILT to "tilt",
-                                                com.tileshell.core.data.settings.TileDepth.LIGHTING to "lighting",
-                                            ),
-                                            tileDepth,
-                                            hint = "how a tile reacts when pressed",
-                                            onPick = onTileDepthChange,
-                                        )
-                                        SettingChoice(
-                                            "units",
-                                            listOf(
-                                                com.tileshell.core.data.settings.UnitSystem.AUTO to "auto",
-                                                com.tileshell.core.data.settings.UnitSystem.METRIC to "°C · km",
-                                                com.tileshell.core.data.settings.UnitSystem.IMPERIAL to "°F · miles",
-                                            ),
-                                            unitSystem,
-                                            hint = "weather, battery and health. auto follows your region",
-                                            onPick = onUnitSystemChange,
-                                        )
                                         SettingButton("reset tile style", anchor = "reset", hint = "corners, spacing, columns, fill, colour and font") {
                                             showResetTileStyleConfirm = true
                                         }
@@ -1010,7 +998,22 @@ fun PersonalizeSheet(
                                 SettingsPage.KEYBOARD -> {
                                     SettingBlock(null, anchor = "tileshell keyboard") { KeyboardRow(accent, tokens) }
                                 }
-                                SettingsPage.DEVICE -> SettingsRows(deviceRows, accent, tokens)
+                                SettingsPage.DEVICE -> {
+                                    SettingsRows(deviceRows.dropLast(1), accent, tokens)
+                                    SettingChoice(
+                                        "units",
+                                        listOf(
+                                            com.tileshell.core.data.settings.UnitSystem.AUTO to "auto",
+                                            com.tileshell.core.data.settings.UnitSystem.METRIC to "°C · km",
+                                            com.tileshell.core.data.settings.UnitSystem.IMPERIAL to "°F · miles",
+                                        ),
+                                        unitSystem,
+                                        hint = "weather, battery and health. auto follows your region",
+                                        onPick = onUnitSystemChange,
+                                    )
+                                    // "android settings" stays at the bottom.
+                                    SettingsRows(deviceRows.takeLast(1), accent, tokens)
+                                }
                                 SettingsPage.START_GROUP -> SettingsRows(startRows(), accent, tokens)
                                 SettingsPage.ANDROID -> {
                                     SettingBlock(null, anchor = "add to quick settings") { QuickSettingsTileRow(tokens, accent) }
@@ -1046,6 +1049,7 @@ fun PersonalizeSheet(
                                         hint = "off changes photos with a plain cut",
                                         onChange = onPeoplePhotoFlipChange,
                                     )
+                                    SettingLink("live photos", photosSummary(photoUris.size)) { show(SettingsPage.LIVE_PHOTOS) }
                                     SettingLink(
                                         "badges & live mail",
                                         if (notificationsEnabled) "on" else "tap to allow notification access",

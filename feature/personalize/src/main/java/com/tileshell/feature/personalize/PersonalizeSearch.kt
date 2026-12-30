@@ -43,17 +43,18 @@ internal enum class SettingsPage(val title: String) {
 /** Where back goes from a page; null = the settings list. */
 internal fun SettingsPage.parent(): SettingsPage? = when (this) {
     SettingsPage.WALLPAPER -> SettingsPage.THEME
+    SettingsPage.LIVE_PHOTOS -> SettingsPage.LIVE_TILES
     SettingsPage.START, SettingsPage.TILES, SettingsPage.APP_LIST, SettingsPage.LOCK -> SettingsPage.START_GROUP
     SettingsPage.THEME, SettingsPage.DEVICE, SettingsPage.BACKUP, SettingsPage.HELP,
     SettingsPage.START_GROUP,
-    SettingsPage.LIVE_TILES, SettingsPage.LIVE_PHOTOS, SettingsPage.GLANCE,
+    SettingsPage.LIVE_TILES, SettingsPage.GLANCE,
     SettingsPage.KEYBOARD, SettingsPage.ANDROID,
     -> null
 }
 
 /** Whether [label] is on the tiles page's "layout" half rather than "look". */
 internal fun tilesShowsLayout(label: String): Boolean =
-    label in setOf("grid columns", "arrangement", "tile depth", "units", "reset")
+    label in setOf("grid columns", "arrangement", "reset")
 
 internal sealed interface SettingDestination {
     /** A place on a [page]: scrolled to [row] when that row is showing, else to its [group]. */
@@ -125,11 +126,11 @@ internal val PERSONALIZE_SETTINGS: List<SettingEntry> = listOf(
     entry("tile transparency", SettingsPage.TILES, "tile style", "opacity see through alpha faded", row = "tile transparency", note = "transparent and widget cards styles"),
     entry("glass colour", SettingsPage.TILES, "tile style", "color tint smoke frost wallpaper accent", row = "glass colour", note = "tinted glass style"),
     entry("tint strength", SettingsPage.TILES, "tile style", "how strong tinted glass opacity", row = "tint strength", note = "tinted glass style"),
-    entry("blur wallpaper", SettingsPage.TILES, "tile style", "blurry frosted soft background", row = "blur wallpaper"),
+    entry("blur wallpaper", SettingsPage.WALLPAPER, "blur wallpaper", "blurry frosted soft background"),
     entry("corner radius", SettingsPage.TILES, "tile style", "rounded corners round square shape edges", row = "corner radius"),
     entry("tile spacing", SettingsPage.TILES, "tile style", "gap gaps space between margin padding", row = "tile spacing"),
     entry("gradient fill", SettingsPage.TILES, "tile style", "shading shaded fade flat", row = "gradient fill"),
-    entry("units", SettingsPage.TILES, "units", "celsius fahrenheit temperature degrees km miles metric imperial weather wind distance"),
+    entry("units", SettingsPage.DEVICE, "units", "celsius fahrenheit temperature degrees km miles metric imperial weather wind distance"),
     entry("tile depth", SettingsPage.TILES, "tile depth", "tilt press animation lighting 3d movement effect"),
     entry("grid columns", SettingsPage.TILES, "grid columns", "number of tiles across 4 5 6 size smaller bigger density column"),
     entry("arrangement", SettingsPage.TILES, "arrangement", "sticky free dense gaps auto arrange move order layout empty space"),
