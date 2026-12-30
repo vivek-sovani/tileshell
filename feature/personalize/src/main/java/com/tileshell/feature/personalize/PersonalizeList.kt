@@ -60,6 +60,23 @@ internal class SettingsRow(
     constructor(title: String, value: String, onClick: () -> Unit) : this(title, value, null, {}, null, null, emptyList(), {}, onClick)
 }
 
+/** The one title every settings screen wears, so they all match. */
+@Composable
+internal fun SettingsPageTitle(
+    title: String,
+    tokens: ColorTokens,
+    modifier: Modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp),
+) {
+    Text(
+        title,
+        color = tokens.fg,
+        fontSize = 34.sp,
+        lineHeight = 40.sp,
+        fontWeight = FontWeight.ExtraLight,
+        modifier = modifier,
+    )
+}
+
 /** The small capital line above a settings title, as on Windows Phone. */
 @Composable
 internal fun SettingsCaption(tokens: ColorTokens) {
@@ -83,13 +100,7 @@ internal fun SettingsList(
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         SettingsCaption(tokens)
-        Text(
-            "settings",
-            color = tokens.fg,
-            fontSize = 46.sp,
-            fontWeight = FontWeight.ExtraLight,
-            modifier = Modifier.padding(start = 20.dp, bottom = 10.dp),
-        )
+        SettingsPageTitle("settings", tokens)
         SettingSearchBox(tokens, onSearch)
         Column(
             modifier = Modifier

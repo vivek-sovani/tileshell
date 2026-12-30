@@ -118,13 +118,7 @@ fun HiddenAppsSheet(
                         .background(tokens.fgDim.copy(alpha = 0.5f)),
                 )
 
-                Text(
-                    text = "hidden apps",
-                    color = tokens.fg,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.W300,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 4.dp),
-                )
+                SettingsPageTitle("hidden apps", tokens)
                 Text(
                     text = "apps you've hidden from the app list",
                     color = tokens.fgDim,

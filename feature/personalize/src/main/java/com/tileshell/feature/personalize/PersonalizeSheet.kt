@@ -603,13 +603,7 @@ fun PersonalizeSheet(
                     LocalSettingStyle provides SettingStyle(accent, tokens),
                 ) {
                     SettingsCaption(tokens)
-                    Text(
-                        page.title,
-                        color = tokens.fg,
-                        fontSize = 40.sp,
-                        fontWeight = FontWeight.ExtraLight,
-                        modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp),
-                    )
+                    SettingsPageTitle(page.title, tokens)
                     androidx.compose.runtime.key(page) {
                         Column(
                             modifier = Modifier
@@ -1214,7 +1208,7 @@ fun PersonalizeSheet(
                     fontSize = 14.sp,
                     modifier = Modifier.clickable { liveRefreshOpen = false }.padding(horizontal = 20.dp, vertical = 6.dp),
                 )
-                Text("live data refresh", color = tokens.fg, fontSize = 26.sp, fontWeight = FontWeight.Light, modifier = Modifier.padding(horizontal = 20.dp))
+                SettingsPageTitle("live data refresh", tokens)
                 Text(
                     "slower saves battery and data. stock and commodity tiles also slow down outside market hours on their own.",
                     color = tokens.fgDim,

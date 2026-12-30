@@ -138,13 +138,7 @@ fun LayoutHistorySheet(
                         .background(tokens.fgDim.copy(alpha = 0.4f)),
                 )
 
-                Text(
-                    text = "layout history",
-                    color = tokens.fg,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                )
+                SettingsPageTitle("layout history", tokens)
 
                 if (snapshots.isEmpty()) {
                     Box(

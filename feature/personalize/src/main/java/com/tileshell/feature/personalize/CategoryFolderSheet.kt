@@ -202,13 +202,7 @@ private fun CategoryList(
         }
 
         Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 18.dp)) {
-            Text(
-                text = "category folders",
-                color = tokens.fg,
-                fontSize = 28.sp,
-                fontWeight = FontWeight.W200,
-                letterSpacing = (-0.8).sp,
-            )
+            SettingsPageTitle("category folders", tokens, Modifier)
             Text(
                 text = "group your installed apps into a folder",
                 color = tokens.fgDim,

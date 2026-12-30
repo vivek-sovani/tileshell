@@ -136,13 +136,7 @@ fun EdgeStripSheet(
                         .background(tokens.fgDim.copy(alpha = 0.5f)),
                 )
 
-                Text(
-                    text = "dock",
-                    color = tokens.fg,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.W300,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp),
-                )
+                SettingsPageTitle("dock", tokens)
 
                 LazyColumn(
                     modifier = Modifier

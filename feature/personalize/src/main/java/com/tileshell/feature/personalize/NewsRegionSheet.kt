@@ -176,13 +176,7 @@ fun NewsRegionSheet(
                         .background(tokens.fgDim.copy(alpha = 0.4f)),
                 )
 
-                Text(
-                    text = "news region",
-                    color = tokens.fg,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                )
+                SettingsPageTitle("news region", tokens)
                 Text(
                     text = "countries and languages · select any number",
                     color = tokens.fgDim,
