@@ -9394,7 +9394,7 @@ private fun TileLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text.lowercase(),
         color = LocalTileFaceColor.current,
-        fontSize = 13.sp,
+        fontSize = 12.sp,
         fontWeight = FontWeight.Normal,
         maxLines = 1,
         modifier = modifier,
