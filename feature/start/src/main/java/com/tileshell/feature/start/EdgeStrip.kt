@@ -31,6 +31,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,21 +56,20 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val TILE_DP = 48.dp      // slot size — compact touch target
-private val STRIP_ICON = 34.dp   // matches Start screen glyph size for non-LARGE tiles
+private val STRIP_ICON = 30.dp   // app icons in the dock
+private val NAV_ICON = 24.dp     // back and search, the size of Windows Phone's
 private val STRIP_GAP = 3.dp
-private val STRIP_PAD = 6.dp
 
-// Handle area is always the same height so the panel height never changes.
-// Only the pill bar's visual weight varies between thin/thick.
-private val HANDLE_EXTENT = 28.dp
+// The pull tab lies over the top edge of the bar, so it adds no height.
+private val HANDLE_EXTENT = 14.dp
 // internal: StartScreen's app-list/gear affordance reserves clearance above this
 // so the edge strip never covers it when expanded.
-internal val STRIP_THICK = HANDLE_EXTENT + TILE_DP + STRIP_PAD  // constant: 82dp
+internal val STRIP_THICK = 48.dp  // Windows Phone's button bar
 
 /**
- * Optional bottom edge-strip overlay: search shortcut on the left, a horizontal
- * row of pinned app-icon shortcuts in the middle, and a recents shortcut on the
- * right. Auto-hides to a 14dp sliver at the bottom edge; tap to reveal/collapse.
+ * Optional bottom edge-strip overlay: back on the left and search on the right,
+ * where Windows Phone had them, with pinned app shortcuts (or the start button)
+ * between. A long press on back shows recent apps. Auto-hides to a 14dp sliver at the bottom edge; tap to reveal/collapse.
  * Background is either one of the 6 bundled gradients or a translucent surface.
  * No live tile faces — static icon + badge only.
  */
@@ -86,10 +87,11 @@ internal fun BoxScope.EdgeStrip(
     onLaunch: (pkg: String) -> Unit,
     onSearch: () -> Unit,
     onRecents: () -> Unit,
-    // Non-null: the Windows Phone dock (back, start, search) in place of the apps.
-    windowsPhone: WindowsPhoneDock? = null,
+    onBack: () -> Unit,
+    // Non-null: the Windows Phone dock, a start button in place of the apps.
+    onStart: (() -> Unit)? = null,
 ) {
-    if (apps.isEmpty() && windowsPhone == null) return
+    if (apps.isEmpty() && onStart == null) return
 
     // Momentary self-clearing pulse: recents has no in-app "closing" state to key off
     // (the system recents screen lives outside Compose), so tapping it fakes the same
@@ -97,7 +99,7 @@ internal fun BoxScope.EdgeStrip(
     var recentsPulsing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    val collapsedOffset = STRIP_THICK - HANDLE_EXTENT * 0.5f
+    val collapsedOffset = STRIP_THICK - HANDLE_EXTENT
     val fullyHiddenOffset = STRIP_THICK + 12.dp
     val targetOffset = when {
         suppressed || recentsPulsing -> fullyHiddenOffset
@@ -135,39 +137,28 @@ internal fun BoxScope.EdgeStrip(
                 modifier = Modifier.matchParentSize(),
             )
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            StripHandle(accent = accent, thick = handleSize == "thick") {
-                onExpandedChange(!expanded)
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(STRIP_THICK)) {
+            // Back and search are centred a sixth of the way in from each side.
+            val side = (maxWidth / 6 - TILE_DP / 2).coerceAtLeast(0.dp)
+            val showRecents = {
+                onRecents()
+                scope.launch {
+                    recentsPulsing = true
+                    delay(260)
+                    recentsPulsing = false
+                }
+                Unit
             }
-            if (windowsPhone != null) {
-                WindowsPhoneButtons(
-                    dock = windowsPhone,
-                    tint = iconTint,
-                    onSearch = onSearch,
-                    onRecents = {
-                        onRecents()
-                        scope.launch {
-                            recentsPulsing = true
-                            delay(260)
-                            recentsPulsing = false
-                        }
-                    },
-                )
-            } else {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = STRIP_PAD),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    // Search button — left end
-                    StripActionButton(
-                        iconKey = "search",
-                        tint = iconTint,
-                        onClick = onSearch,
-                    )
-
-                    // App shortcuts — scrollable middle section
+            Row(
+                modifier = Modifier.fillMaxSize().padding(horizontal = side),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                StripActionButton("back", iconTint, onBack, onHold = showRecents)
+                if (onStart != null) {
+                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        StartButton(onStart)
+                    }
+                } else {
                     LazyRow(
                         modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(horizontal = STRIP_GAP),
@@ -178,71 +169,34 @@ internal fun BoxScope.EdgeStrip(
                             EdgeIconSlot(pkg, notifications, dark, onLaunch)
                         }
                     }
-
-                    // Recents button — right end
-                    StripActionButton(
-                        iconKey = "recents",
-                        tint = iconTint,
-                        onClick = {
-                            onRecents()
-                            scope.launch {
-                                recentsPulsing = true
-                                delay(260)
-                                recentsPulsing = false
-                            }
-                        },
-                    )
                 }
+                StripActionButton("search", iconTint, onSearch)
+            }
+            StripHandle(accent = accent, thick = handleSize == "thick") {
+                onExpandedChange(!expanded)
             }
         }
     }
 }
 
-/** What the Windows Phone dock's first two buttons do; search is the strip's own. */
-internal class WindowsPhoneDock(val onBack: () -> Unit, val onStart: () -> Unit)
-
-/** Back, start and search, evenly spread. A long press on back shows recent apps, as Windows Phone did. */
-@OptIn(ExperimentalFoundationApi::class)
+/** TileShell's own mark, the launcher icon's four squares, where Windows had its flag. */
 @Composable
-private fun WindowsPhoneButtons(
-    dock: WindowsPhoneDock,
-    tint: Color,
-    onSearch: () -> Unit,
-    onRecents: () -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(bottom = STRIP_PAD),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically,
+private fun StartButton(onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.size(TILE_DP).clickable(onClickLabel = "start", onClick = onClick),
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.size(TILE_DP).combinedClickable(
-                onLongClickLabel = "recent apps",
-                onLongClick = onRecents,
-                onClick = dock.onBack,
-            ),
+        Column(
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier.semantics { contentDescription = "start" },
         ) {
-            Icon(TileIcons["back"], contentDescription = "back", tint = tint, modifier = Modifier.size(STRIP_ICON))
-        }
-        // TileShell's own mark, the launcher icon's four squares, where Windows had its flag.
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.size(TILE_DP).clickable(onClickLabel = "start", onClick = dock.onStart),
-        ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-                modifier = Modifier.semantics { contentDescription = "start" },
-            ) {
-                listOf(0xFF2B78E4 to 0xFFC4287E, 0xFFE2A200 to 0xFF1F9E57).forEach { (left, right) ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Box(Modifier.size(11.dp).background(Color(left)))
-                        Box(Modifier.size(11.dp).background(Color(right)))
-                    }
+            listOf(0xFF2B78E4 to 0xFFC4287E, 0xFFE2A200 to 0xFF1F9E57).forEach { (left, right) ->
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Box(Modifier.size(10.dp).background(Color(left)))
+                    Box(Modifier.size(10.dp).background(Color(right)))
                 }
             }
         }
-        StripActionButton(iconKey = "search", tint = tint, onClick = onSearch)
     }
 }
 
@@ -250,7 +204,7 @@ private fun WindowsPhoneButtons(
 @Composable
 private fun StripHandle(accent: Color, thick: Boolean, onToggle: () -> Unit) {
     val barWidth = if (thick) 48.dp else 32.dp
-    val barHeight = if (thick) 6.dp else 3.dp
+    val barHeight = if (thick) 5.dp else 3.dp
     val barAlpha = if (thick) 0.85f else 0.55f
     Box(
         modifier = Modifier
@@ -261,10 +215,11 @@ private fun StripHandle(accent: Color, thick: Boolean, onToggle: () -> Unit) {
                 indication = null,
                 onClick = onToggle,
             ),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.TopCenter,
     ) {
         Box(
             Modifier
+                .padding(top = 3.dp)
                 .width(barWidth)
                 .height(barHeight)
                 .background(accent.copy(alpha = barAlpha), RoundedCornerShape(barHeight / 2)),
@@ -272,9 +227,10 @@ private fun StripHandle(accent: Color, thick: Boolean, onToggle: () -> Unit) {
     }
 }
 
-/** Search / recents action button flanking the app row. Bounces on press for tap feedback. */
+/** Back or search, at the ends of the bar. Bounces on press for tap feedback. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun StripActionButton(iconKey: String, tint: Color, onClick: () -> Unit) {
+private fun StripActionButton(iconKey: String, tint: Color, onClick: () -> Unit, onHold: (() -> Unit)? = null) {
     val icon = TileIcons[iconKey]
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -288,7 +244,13 @@ private fun StripActionButton(iconKey: String, tint: Color, onClick: () -> Unit)
             .size(TILE_DP)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(RoundedCornerShape(8.dp))
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onLongClickLabel = onHold?.let { "recent apps" },
+                onLongClick = onHold,
+                onClick = onClick,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         if (icon != null) {
@@ -296,7 +258,7 @@ private fun StripActionButton(iconKey: String, tint: Color, onClick: () -> Unit)
                 imageVector = icon,
                 contentDescription = iconKey,
                 tint = tint,
-                modifier = Modifier.size(STRIP_ICON),
+                modifier = Modifier.size(NAV_ICON),
             )
         }
     }

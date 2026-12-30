@@ -232,13 +232,13 @@ fun AboutSheet(
                             tokens = tokens,
                             items = listOf(
                                 "a quick-launch bar that lives at the bottom of the screen",
-                                "search shortcut on the left, recents on the right",
+                                "back on the left and search on the right; hold back for recent apps",
                                 "your pinned app shortcuts sit centred in between",
                                 "tap an app to launch it; unread badge shows pending notifications",
                                 "collapses to a thin sliver — tap the handle to expand or collapse",
                                 "configure handle size (thin / thick) and background from personalize",
                                 "pin or remove apps from the dock in personalize → start · dock",
-                                "dock type: \"app dock\" (search, your apps, recents) or \"windows phone dock\" (back, start and search; hold back for recent apps)",
+                                "dock type: \"app dock\" (back, your apps, search) or \"windows phone dock\" (back, start and search); hold back for recent apps",
                             ),
                         )
                     }

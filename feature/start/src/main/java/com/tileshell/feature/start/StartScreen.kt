@@ -2131,7 +2131,8 @@ fun StartScreen(
                 },
                 onSearch = viewModel::openSearch,
                 onRecents = onRecents,
-                windowsPhone = windowsPhoneDock(viewModel, settings),
+                onBack = dockBack(),
+                onStart = if (settings.dockStyle == com.tileshell.core.data.settings.DockStyle.WINDOWS) viewModel::goHome else null,
             )
         }
 
@@ -10503,10 +10504,12 @@ internal val LocalTileDepth = androidx.compose.runtime.staticCompositionLocalOf 
 private fun LauncherSettings.hasDockButtons(): Boolean =
     dockStyle == com.tileshell.core.data.settings.DockStyle.WINDOWS || edgeStripApps.isNotEmpty()
 
-/** Its own composable, so Start's layout lambda gains no locals (R8 register limit). */
+/**
+ * The dock's back arrow: the launcher's own back. Its own composable, so Start's
+ * layout lambda gains no locals (R8 register limit).
+ */
 @Composable
-private fun windowsPhoneDock(viewModel: StartViewModel, settings: LauncherSettings): WindowsPhoneDock? {
-    if (settings.dockStyle != com.tileshell.core.data.settings.DockStyle.WINDOWS) return null
+private fun dockBack(): () -> Unit {
     val back = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-    return WindowsPhoneDock(onBack = { back?.onBackPressed() }, onStart = viewModel::goHome)
+    return { back?.onBackPressed() }
 }

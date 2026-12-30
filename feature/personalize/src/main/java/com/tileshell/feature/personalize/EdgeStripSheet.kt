@@ -189,7 +189,7 @@ fun EdgeStripSheet(
                                         listOf(DockStyle.APPS to "app dock", DockStyle.WINDOWS to "windows phone dock"),
                                         style,
                                         hint = if (style == DockStyle.APPS) {
-                                            "search, your apps and recents"
+                                            "back, your apps and search. hold back for recent apps"
                                         } else {
                                             "back, start and search. hold back for recent apps"
                                         },
