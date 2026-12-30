@@ -935,7 +935,7 @@ private fun LetterHeader(
         // square the same size as the app tiles below it.
         Box(
             modifier = Modifier
-                .padding(start = 18.dp, top = 9.dp)
+                .padding(start = 18.dp, top = 12.dp, bottom = 6.dp)
                 .size(44.dp)
                 .border(2.dp, accent)
                 .clickable(onClick = onClick),
@@ -1173,7 +1173,7 @@ private fun AppRow(
             Row(
                 // GridRow adds 6dp on each side; 12dp more at the start puts the first column's icon
                 // at the same 18dp as the letter header's square.
-                modifier = cellModifier.padding(start = 12.dp, end = 6.dp, top = 7.dp, bottom = 7.dp),
+                modifier = cellModifier.padding(start = 12.dp, end = 6.dp, top = 3.dp, bottom = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 iconBox()
@@ -1189,7 +1189,7 @@ private fun AppRow(
             }
         } else {
             Row(
-                modifier = cellModifier.padding(horizontal = 18.dp, vertical = 9.dp),
+                modifier = cellModifier.padding(horizontal = 18.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 iconBox()
