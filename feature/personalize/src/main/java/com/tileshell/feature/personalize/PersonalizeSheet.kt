@@ -377,7 +377,6 @@ fun PersonalizeSheet(
         label = "sheetProgress",
     )
     if (!sessionOpen) {
-        PersonalizeSectionMemory.pivot = 0
         PersonalizeSectionMemory.open = null
     }
     if (!visible && progress == 0f) return
@@ -407,7 +406,6 @@ fun PersonalizeSheet(
     val spotlight = remember { SettingSpotlight() }
     var openPage by remember { mutableStateOf(PersonalizeSectionMemory.open) }
     var tilesLayout by remember { mutableStateOf(false) }
-    var themeFromDevice by remember { mutableStateOf(false) }
     fun show(page: SettingsPage?) {
         openPage = page
         PersonalizeSectionMemory.open = page
@@ -419,11 +417,7 @@ fun PersonalizeSheet(
     // takes the back press first, so this closes personalize only once they're gone.
     BackHandler(enabled = visible) { onDismiss() }
     // Back leaves an open page for the list.
-    fun backFromPage() {
-        val to = if (openPage == SettingsPage.THEME && themeFromDevice) SettingsPage.DEVICE else null
-        themeFromDevice = false
-        show(to)
-    }
+    fun backFromPage() = show(openPage?.parent())
     BackHandler(enabled = visible && openPage != null) { backFromPage() }
     // Registered after the sheet's own handler, so it takes back first.
     BackHandler(enabled = visible && liveRefreshOpen) { liveRefreshOpen = false }
@@ -473,14 +467,6 @@ fun PersonalizeSheet(
         )
     }
 
-    val pivotPager = androidx.compose.foundation.pager.rememberPagerState(
-        initialPage = PersonalizeSectionMemory.pivot,
-        pageCount = { 2 },
-    )
-    LaunchedEffect(pivotPager) {
-        snapshotFlow { pivotPager.currentPage }.collect { PersonalizeSectionMemory.pivot = it }
-    }
-
     LaunchedEffect(searchTarget) {
         val target = searchTarget ?: return@LaunchedEffect
         if (target.page == SettingsPage.TILES) tilesLayout = tilesShowsLayout(target.row ?: target.group)
@@ -491,15 +477,7 @@ fun PersonalizeSheet(
     // Read only while personalize is up: each reader keeps a system listener.
     val phone = if (sessionOpen) phoneSettings() else emptyList()
     val context = LocalContext.current
-    val deviceRows = phone.map { SettingsRow(it.title, it.value, it.level, it.onLevel, it.on, it.onHold, it.choices, it.onChoose, onClick = it.onClick) }.toMutableList()
-    // Theme sits with the device's display settings, after rotation lock.
-    deviceRows.add(
-        phone.indexOfFirst { it.id == "rotation" } + 1,
-        SettingsRow("theme", themeSummary(followSystemTheme, dark)) {
-            themeFromDevice = true
-            show(SettingsPage.THEME)
-        },
-    )
+    val deviceRows = phone.map { SettingsRow(it.title, it.value, it.level, it.onLevel, it.on, it.onHold, it.choices, it.onChoose, onClick = it.onClick) }
     val openSearch = {
         searchQuery = ""
         searchOpen = true
@@ -527,18 +505,23 @@ fun PersonalizeSheet(
     }
 
     fun row(title: String, value: String, page: SettingsPage) = SettingsRow(title, value) { show(page) }
-    fun systemRows() = listOfNotNull(
-        row(
-            "wallpaper",
-            when (currentWallpaperType(wallpaperId, photoWallpaper ?: customWallpaper, bingWallpaper, wallpaperSlideshowEnabled)) {
-                WallpaperType.NONE -> if (bingPicked) "bing" else "none"
-                WallpaperType.PHOTO -> if (bingPicked) "bing" else "photo"
-                WallpaperType.SLIDESHOW -> "slideshow"
-                WallpaperType.BING -> "bing daily"
-                WallpaperType.STOCK -> "stock"
-            },
-            SettingsPage.WALLPAPER,
-        ),
+    val wallpaperSummary = when (currentWallpaperType(wallpaperId, photoWallpaper ?: customWallpaper, bingWallpaper, wallpaperSlideshowEnabled)) {
+        WallpaperType.NONE -> if (bingPicked) "bing" else "none"
+        WallpaperType.PHOTO -> if (bingPicked) "bing" else "photo"
+        WallpaperType.SLIDESHOW -> "slideshow"
+        WallpaperType.BING -> "bing daily"
+        WallpaperType.STOCK -> "stock"
+    }
+    fun topRows() = listOf(
+        row("device", "wi-fi, bluetooth, sound, display, android settings", SettingsPage.DEVICE),
+        row("theme", "${themeSummary(followSystemTheme, dark)}, colours, wallpaper", SettingsPage.THEME),
+        row("start", "tiles, app list, dock, lock & status bar", SettingsPage.START_GROUP),
+        row("applications", "live tiles, glance, folders, hidden apps", SettingsPage.APPS),
+        row("backups & reset", "snapshots, backup file, reset", SettingsPage.BACKUP),
+        row("help & about", "guide, features & info", SettingsPage.HELP),
+    )
+    fun startRows() = listOf(
+        row("home & icons", startSummary(homeStyle == HomeStyle.ICONS, lockLayout), SettingsPage.START),
         row(
             "tiles",
             tilesSummary(
@@ -554,28 +537,24 @@ fun PersonalizeSheet(
             ),
             SettingsPage.TILES,
         ),
-        row("start", startSummary(homeStyle == HomeStyle.ICONS, lockLayout), SettingsPage.START),
+        row("app list", appListSummary(appListStyle.name, appListPivot), SettingsPage.APP_LIST),
         SettingsRow("dock", if (edgeStripEnabled) "on" else "off", onEdgeStrip),
-        SettingsRow("permissions", "what tileshell can use", onPermissions),
         row("lock & status bar", lockSummary(hideStatusBar, doubleTapLock), SettingsPage.LOCK),
+    )
+    fun applicationRows() = listOfNotNull(
+        row("live tiles", if (liveTilesEnabled) "on" else "off", SettingsPage.LIVE_TILES),
+        SettingsRow("refresh rates", "weather, news, stocks, sports") { liveRefreshOpen = true },
+        row("glance & news", if (feedEnabled) "feed page on" else "feed page off", SettingsPage.GLANCE),
+        row("live photos", photosSummary(photoUris.size), SettingsPage.LIVE_PHOTOS),
+        SettingsRow("category folders", "group apps by what they do", onFolders),
+        SettingsRow("hidden apps", "bring back apps you hid", onHiddenApps),
+        SettingsRow("permissions", "what tileshell can use", onPermissions),
         if (com.tileshell.core.data.KeyboardFeature.ENABLED) row("keyboard", "tileshell keyboard (beta)", SettingsPage.KEYBOARD) else null,
         if (!isDefaultLauncher || QuickSettingsTile.showInPersonalize(context)) {
             row("home app & quick tile", if (isDefaultLauncher) "add to quick settings" else "tileshell is not your home app yet", SettingsPage.ANDROID)
         } else {
             null
         },
-        row("backups & reset", "snapshots, backup file, reset", SettingsPage.BACKUP),
-        row("help & about", "guide, features & info", SettingsPage.HELP),
-        row("device", "wi-fi, bluetooth, sound, display, android settings", SettingsPage.DEVICE),
-    )
-    fun applicationRows() = listOf(
-        row("live tiles", if (liveTilesEnabled) "on" else "off", SettingsPage.LIVE_TILES),
-        SettingsRow("refresh rates", "weather, news, stocks, sports") { liveRefreshOpen = true },
-        row("glance & news", if (feedEnabled) "feed page on" else "feed page off", SettingsPage.GLANCE),
-        row("app list", appListSummary(appListStyle.name, appListPivot), SettingsPage.APP_LIST),
-        row("live photos", photosSummary(photoUris.size), SettingsPage.LIVE_PHOTOS),
-        SettingsRow("category folders", "group apps by what they do", onFolders),
-        SettingsRow("hidden apps", "bring back apps you hid", onHiddenApps),
     )
 
     SheetStage(rightHalf = rightHalf, backdrop = true, modifier = modifier) {
@@ -611,11 +590,7 @@ fun PersonalizeSheet(
             val page = openPage
             if (page == null) {
                 SettingsList(
-                    pagerState = pivotPager,
-                    pivots = listOf(
-                        "system" to systemRows(),
-                        "applications" to applicationRows(),
-                    ),
+                    rows = topRows(),
                     accent = accent,
                     tokens = tokens,
                     onSearch = openSearch,
@@ -645,6 +620,7 @@ fun PersonalizeSheet(
                         ) {
                             when (page) {
                                 SettingsPage.THEME -> {
+                                    SettingLink("wallpaper", wallpaperSummary, anchor = null) { show(SettingsPage.WALLPAPER) }
                                     SettingBlock("theme") {
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
@@ -1056,6 +1032,8 @@ fun PersonalizeSheet(
                                     SettingBlock(null, anchor = "tileshell keyboard") { KeyboardRow(accent, tokens) }
                                 }
                                 SettingsPage.DEVICE -> SettingsRows(deviceRows, accent, tokens)
+                                SettingsPage.START_GROUP -> SettingsRows(startRows(), accent, tokens)
+                                SettingsPage.APPS -> SettingsRows(applicationRows(), accent, tokens)
                                 SettingsPage.ANDROID -> {
                                     SettingBlock(null, anchor = "add to quick settings") { QuickSettingsTileRow(tokens, accent) }
                                     if (!isDefaultLauncher) {
@@ -1265,10 +1243,9 @@ fun PersonalizeSheet(
     }
 }
 
-/** The pivot and page personalize was last on, so returning from a sub-screen
- * (backup, about…) lands back there. Reset when personalize is closed. */
+/** The page personalize was last on, so returning from a sub-screen (backup,
+ * about…) lands back there. Reset when personalize is closed. */
 private object PersonalizeSectionMemory {
-    var pivot = 0
     var open: SettingsPage? = null
 }
 

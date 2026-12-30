@@ -1351,7 +1351,7 @@ private fun StepsPermissionScreen(onDone: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             Text(
                 text = "android won't ask again once \"physical activity\" has been denied — turn it on in " +
-                    "settings → permissions → physical activity.",
+                    "settings → applications → permissions → physical activity.",
                 color = ConfigFgDim,
                 fontSize = 13.sp,
             )

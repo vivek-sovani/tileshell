@@ -42,6 +42,16 @@ class PersonalizeSearchTest {
     }
 
     @Test
+    fun backStepsUpThroughTheGroups() {
+        assertEquals(SettingsPage.THEME, SettingsPage.WALLPAPER.parent())
+        assertEquals(SettingsPage.START_GROUP, SettingsPage.TILES.parent())
+        assertEquals(SettingsPage.APPS, SettingsPage.LIVE_TILES.parent())
+        assertEquals(null, SettingsPage.DEVICE.parent())
+        // Two steps at most: a parent is always a top row.
+        SettingsPage.entries.forEach { assertEquals(null, it.parent()?.parent()) }
+    }
+
+    @Test
     fun blankQueryFindsNothing() {
         assertTrue(titles("").isEmpty())
         assertTrue(titles("   ").isEmpty())

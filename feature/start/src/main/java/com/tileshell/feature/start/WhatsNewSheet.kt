@@ -257,13 +257,13 @@ private fun KeyboardIntro(accent: Color) {
             Text(
                 "to turn it on: 1) tap the link below, find \"tileshell keyboard\" in android's keyboard list and switch it on; " +
                     "2) open any text box, tap the keyboard icon at the bottom right of the screen and choose tileshell keyboard. " +
-                    "you can also start from personalize › keyboard.",
+                    "you can also start from personalize › applications · keyboard.",
                 color = Color(0xFF9A9AA8),
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
             )
             Text(
-                if (enabled) "turned on — choose it when you type, or in personalize › keyboard" else "turn it on in android's keyboard settings  ›",
+                if (enabled) "turned on — choose it when you type, or in personalize › applications · keyboard" else "turn it on in android's keyboard settings  ›",
                 color = accent,
                 fontSize = 13.sp,
                 modifier = Modifier
@@ -345,7 +345,7 @@ private const val WHATS_NEW_VERSION_NAME = "6.0.0"
 // "Also folded into this same versionCode 450" in PLAY_STORE.md instead) —
 // this in-app card reflects what's actually in the build, not that frozen text.
 private val WHATS_NEW_FEATURES = listOf(
-    "tinted glass: a new tile style where every tile is a see-through wash of its own colour. choose its colour — tile colour, smoke, wallpaper, accent or frost — and its strength in personalize › tiles",
+    "tinted glass: a new tile style where every tile is a see-through wash of its own colour. choose its colour — tile colour, smoke, wallpaper, accent or frost — and its strength in personalize › start · tiles",
     "icon style (personalize › start): match tiles (default), solid, tinted glass or monochrome. app icons, count badges, folder cells, the glance and news pages and the weather picture follow it; glance cards and news pictures follow the tile corner radius too",
     "app list layouts: a category pivot (all, recent and a page for each category), a grid style and a two-column style. hold an app to move it to another category or make your own categories",
     "water and movement reminders in the health hub, and a walk that ends by itself after a few minutes without a step",

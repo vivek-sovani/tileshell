@@ -219,7 +219,7 @@ fun AppListScreen(
         viewModel.hidden.collect { label ->
             Toast.makeText(
                 context,
-                "hid $label — unhide it from personalize · hidden apps",
+                "hid $label — unhide it from personalize · applications · hidden apps",
                 Toast.LENGTH_SHORT,
             ).show()
         }

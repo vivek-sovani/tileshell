@@ -3,15 +3,11 @@ package com.tileshell.feature.personalize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -19,17 +15,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import kotlin.math.roundToInt
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tileshell.core.design.ColorTokens
 import com.tileshell.core.design.LumiaSwitch
-import kotlinx.coroutines.launch
 
 /** One line of the settings list: a title over what it is set to now. */
 internal class SettingsRow(
@@ -54,7 +47,7 @@ internal class SettingsRow(
 @Composable
 internal fun SettingsCaption(tokens: ColorTokens) {
     Text(
-        "SETTINGS",
+        "TILESHELL",
         color = tokens.fg,
         fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
@@ -62,60 +55,33 @@ internal fun SettingsCaption(tokens: ColorTokens) {
     )
 }
 
-/**
- * The Windows Phone settings screen: "system | applications" pivot headers, the
- * search box, and each pivot's plain list of rows.
- */
-@OptIn(ExperimentalFoundationApi::class)
+/** The Windows Phone settings screen: the title, the search box and one plain list. */
 @Composable
 internal fun SettingsList(
-    pagerState: PagerState,
-    pivots: List<Pair<String, List<SettingsRow>>>,
+    rows: List<SettingsRow>,
     accent: Color,
     tokens: ColorTokens,
     onSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val scope = rememberCoroutineScope()
     Column(modifier = modifier.fillMaxSize()) {
         SettingsCaption(tokens)
-        // The headers slide so the current one is at the left and the next peeks in.
-        Row(
-            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(18.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .clipToBounds()
-                .wrapContentWidth(Alignment.Start, unbounded = true)
-                .padding(start = 20.dp, bottom = 10.dp),
-        ) {
-            // The current pivot first, then the others in order.
-            pivots.indices.forEach { offset ->
-                val index = (pagerState.currentPage + offset) % pivots.size
-                Text(
-                    pivots[index].first,
-                    color = if (offset == 0) tokens.fg else tokens.fg.copy(alpha = 0.35f),
-                    fontSize = 46.sp,
-                    fontWeight = FontWeight.ExtraLight,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClickLabel = "show ${pivots[index].first}",
-                    ) { scope.launch { pagerState.animateScrollToPage(index) } },
-                )
-            }
-        }
+        Text(
+            "settings",
+            color = tokens.fg,
+            fontSize = 46.sp,
+            fontWeight = FontWeight.ExtraLight,
+            modifier = Modifier.padding(start = 20.dp, bottom = 10.dp),
+        )
         SettingSearchBox(tokens, onSearch)
-        HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { page ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(bottom = 24.dp),
-            ) {
-                SettingsRows(pivots[page].second, accent, tokens)
-            }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 24.dp),
+        ) {
+            SettingsRows(rows, accent, tokens)
         }
     }
 }

@@ -253,7 +253,7 @@ internal fun StepsPermissionGate(granted: Boolean) {
             text = {
                 Text(
                     "android won't ask again once \"physical activity\" has been denied. turn it on in " +
-                        "settings → permissions → physical activity, and the count appears on its own.",
+                        "settings → applications → permissions → physical activity, and the count appears on its own.",
                 )
             },
             confirmButton = {
