@@ -12111,3 +12111,4 @@ letter combinations.
 - **More samples (user-requested "wherever it will enhance"):** tile style, glass colour (follows tint strength), tile colour source, hub background, grid columns, arrangement and dock type are drawn choices too. Sliders, switches, fonts and tile depth stay as they were.
 - **Samples follow the accent:** app list samples show accent letter headers and counts; the "tile colour" glass sample follows the tile colour source; the "accent" tile colour sample shows the chosen accent even while the wallpaper colour is in use.
 - **Samples made simpler (user: looked heavy):** square, faint ground, a ring only on the chosen one, a few shapes each, colour only where it is the point.
+- **Choices with pictures are a list with a tiny icon (user chose mock-up C), and settings use one scale:** page title 34, pivot 22, row 20, value 17, label 14, note 13 (`SettingSizes`); pictures 28dp, row icons 24dp.

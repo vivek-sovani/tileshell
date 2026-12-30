@@ -147,7 +147,7 @@ internal fun SettingSearchBox(tokens: ColorTokens, onClick: () -> Unit) {
             .clickable(onClickLabel = "search settings", onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 9.dp),
     ) {
-        Text("search settings", color = tokens.fgDim, fontSize = 15.sp, modifier = Modifier.weight(1f))
+        Text("search settings", color = tokens.fgDim, fontSize = SettingSizes.VALUE, modifier = Modifier.weight(1f))
         Icon(TileIcons["search"], contentDescription = null, tint = tokens.fgDim, modifier = Modifier.size(18.dp))
     }
 }
@@ -254,7 +254,7 @@ internal fun SettingSearchScreen(
                     Text(
                         text = if (entry.note.isEmpty()) entry.path else "${entry.path} · ${entry.note}",
                         color = tokens.fgDim,
-                        fontSize = 12.sp,
+                        fontSize = SettingSizes.NOTE,
                     )
                 }
             }

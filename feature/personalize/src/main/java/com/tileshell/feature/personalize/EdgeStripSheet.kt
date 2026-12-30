@@ -161,10 +161,10 @@ fun EdgeStripSheet(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("enable dock", color = tokens.fg, fontSize = 15.sp)
+                                Text("enable dock", color = tokens.fg, fontSize = SettingSizes.VALUE)
                                 Text(
                                     "buttons at the bottom of the screen",
-                                    color = tokens.fgDim, fontSize = 12.sp,
+                                    color = tokens.fgDim, fontSize = SettingSizes.NOTE,
                                 )
                             }
                             Spacer(Modifier.width(12.dp))
@@ -240,7 +240,7 @@ fun EdgeStripSheet(
                                     val noneSelected = backgroundId == Wallpapers.NONE_ID
                                     Box(
                                         modifier = Modifier
-                                            .size(44.dp)
+                                            .size(36.dp)
                                             .then(
                                                 if (noneSelected) Modifier.border(
                                                     2.5.dp, accent, RoundedCornerShape(6.dp),
@@ -254,14 +254,14 @@ fun EdgeStripSheet(
                                             .clickable { onBackgroundChange(Wallpapers.NONE_ID) },
                                         contentAlignment = Alignment.Center,
                                     ) {
-                                        Text("—", color = tokens.fgDim, fontSize = 12.sp)
+                                        Text("—", color = tokens.fgDim, fontSize = SettingSizes.NOTE)
                                     }
                                     // Gradient swatches
                                     Wallpapers.all.forEach { grad ->
                                         val sel = backgroundId == grad.id
                                         Box(
                                             modifier = Modifier
-                                                .size(44.dp)
+                                                .size(36.dp)
                                                 .then(
                                                     if (sel) Modifier.border(
                                                         2.5.dp, accent, RoundedCornerShape(6.dp),
@@ -370,7 +370,7 @@ fun EdgeStripSheet(
                                     Text(
                                         text = "↑",
                                         color = if (canUp) accent else tokens.fgDim.copy(alpha = 0.25f),
-                                        fontSize = 20.sp,
+                                        fontSize = SettingSizes.ROW,
                                         modifier = Modifier
                                             .clickable(enabled = canUp) {
                                                 val list = selectedApps.toMutableList()
@@ -382,7 +382,7 @@ fun EdgeStripSheet(
                                     Text(
                                         text = "↓",
                                         color = if (canDown) accent else tokens.fgDim.copy(alpha = 0.25f),
-                                        fontSize = 20.sp,
+                                        fontSize = SettingSizes.ROW,
                                         modifier = Modifier
                                             .clickable(enabled = canDown) {
                                                 val list = selectedApps.toMutableList()
@@ -394,7 +394,7 @@ fun EdgeStripSheet(
                                     Text(
                                         text = "−",
                                         color = tokens.fgDim.copy(alpha = 0.6f),
-                                        fontSize = 22.sp,
+                                        fontSize = SettingSizes.ROW,
                                         fontWeight = FontWeight.W300,
                                         modifier = Modifier
                                             .clickable {
@@ -427,7 +427,7 @@ fun EdgeStripSheet(
                                         Text(
                                             "$count selected",
                                             color = accent,
-                                            fontSize = 12.sp,
+                                            fontSize = SettingSizes.NOTE,
                                             modifier = Modifier.padding(top = 2.dp),
                                         )
                                     }
@@ -499,7 +499,7 @@ private fun EdgeStripAppRow(
             }
         }
         Spacer(Modifier.width(14.dp))
-        Text(app.label, color = tokens.fg, fontSize = 15.sp, modifier = Modifier.weight(1f))
+        Text(app.label, color = tokens.fg, fontSize = SettingSizes.VALUE, modifier = Modifier.weight(1f))
         Box(
             modifier = Modifier
                 .size(22.dp)

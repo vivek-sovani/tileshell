@@ -48,6 +48,17 @@ internal class SettingStyle(val accent: Color, val tokens: ColorTokens)
 
 internal val LocalSettingStyle = staticCompositionLocalOf<SettingStyle> { error("no setting style") }
 
+/** The one set of sizes settings text and pictures come in (page titles are 34sp). */
+internal object SettingSizes {
+    val PIVOT = 22.sp
+    val ROW = 20.sp
+    val VALUE = 17.sp
+    val LABEL = 14.sp
+    val NOTE = 13.sp
+    val PICTURE = 28.dp
+    val ICON = 24.dp
+}
+
 private val EDGE = 20.dp
 private val GAP = 18.dp
 
@@ -63,7 +74,7 @@ internal fun SettingBlock(
     val body: @Composable () -> Unit = {
         Column(modifier = Modifier.fillMaxWidth().padding(start = EDGE, end = EDGE, top = GAP)) {
             if (label != null) {
-                Text(label, color = style.tokens.fgDim, fontSize = 14.sp, modifier = Modifier.padding(bottom = 6.dp))
+                Text(label, color = style.tokens.fgDim, fontSize = SettingSizes.LABEL, modifier = Modifier.padding(bottom = 6.dp))
             }
             content()
             if (hint != null) SettingHint(hint, Modifier.padding(top = 6.dp))
@@ -74,7 +85,7 @@ internal fun SettingBlock(
 
 @Composable
 internal fun SettingHint(text: String, modifier: Modifier = Modifier) {
-    Text(text, color = LocalSettingStyle.current.tokens.fgDim, fontSize = 12.sp, lineHeight = 16.sp, modifier = modifier)
+    Text(text, color = LocalSettingStyle.current.tokens.fgDim, fontSize = SettingSizes.NOTE, lineHeight = 17.sp, modifier = modifier)
 }
 
 /**
@@ -144,7 +155,7 @@ private fun ChoiceLine(text: String, swatch: Color?, color: Color, modifier: Mod
             Box(Modifier.size(16.dp).background(swatch))
             Spacer(Modifier.width(10.dp))
         }
-        Text(text, color = color, fontSize = 18.sp, fontWeight = FontWeight.Light, maxLines = 1)
+        Text(text, color = color, fontSize = SettingSizes.VALUE, fontWeight = FontWeight.Light, maxLines = 1)
     }
 }
 
@@ -163,7 +174,7 @@ internal fun SettingSwitch(label: String, on: Boolean, hint: String? = null, onC
             Text(
                 if (on) "On" else "Off",
                 color = style.tokens.fg,
-                fontSize = 22.sp,
+                fontSize = SettingSizes.VALUE,
                 fontWeight = FontWeight.Light,
                 modifier = Modifier.weight(1f),
             )
@@ -196,14 +207,14 @@ internal fun SettingSlider(
                 },
             ),
         ) {
-            Text(label, color = style.tokens.fgDim, fontSize = 14.sp, modifier = Modifier.weight(1f))
-            Text(format(draft), color = style.tokens.fgDim, fontSize = 14.sp)
+            Text(label, color = style.tokens.fgDim, fontSize = SettingSizes.LABEL, modifier = Modifier.weight(1f))
+            Text(format(draft), color = style.tokens.fgDim, fontSize = SettingSizes.LABEL)
         }
         Slider(
             value = draft,
             onValueChange = { draft = it; onChange(it) },
             valueRange = range,
-            thumb = { Box(Modifier.size(width = 10.dp, height = 28.dp).background(style.tokens.fg)) },
+            thumb = { Box(Modifier.size(width = 10.dp, height = 24.dp).background(style.tokens.fg)) },
             track = { state ->
                 val span = state.valueRange.endInclusive - state.valueRange.start
                 val part = ((state.value - state.valueRange.start) / span).coerceIn(0f, 1f)
@@ -228,7 +239,7 @@ internal fun SettingButton(text: String, anchor: String? = text, hint: String? =
                 .clickable(role = Role.Button, onClick = onClick)
                 .padding(vertical = 10.dp),
         ) {
-            Text(text, color = tokens.fg, fontSize = 17.sp)
+            Text(text, color = tokens.fg, fontSize = SettingSizes.VALUE)
         }
     }
 }
@@ -239,8 +250,8 @@ internal fun SettingLink(title: String, description: String, anchor: String? = t
     val tokens = LocalSettingStyle.current.tokens
     SettingBlock(label = null, anchor = anchor) {
         Column(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-            Text(title, color = tokens.fg, fontSize = 22.sp, fontWeight = FontWeight.Light)
-            Text(description, color = tokens.fgDim, fontSize = 13.sp)
+            Text(title, color = tokens.fg, fontSize = SettingSizes.ROW, fontWeight = FontWeight.Light)
+            Text(description, color = tokens.fgDim, fontSize = SettingSizes.NOTE)
         }
     }
 }
@@ -254,7 +265,7 @@ internal fun SettingPivot(names: List<String>, selected: Int, onSelect: (Int) ->
             Text(
                 name,
                 color = if (index == selected) tokens.fg else tokens.fg.copy(alpha = 0.35f),
-                fontSize = 28.sp,
+                fontSize = SettingSizes.PIVOT,
                 fontWeight = FontWeight.ExtraLight,
                 modifier = Modifier
                     .clickable { onSelect(index) }

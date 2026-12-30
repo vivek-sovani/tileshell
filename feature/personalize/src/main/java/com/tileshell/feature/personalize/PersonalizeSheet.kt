@@ -614,33 +614,19 @@ fun PersonalizeSheet(
                             when (page) {
                                 SettingsPage.THEME -> {
                                     SettingLink("wallpaper", wallpaperSummary, anchor = null) { show(SettingsPage.WALLPAPER) }
-                                    SettingBlock("theme") {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        ) {
-                                            ThemeTile(
-                                                ThemePreview.DARK, "dark", selected = !followSystemTheme && dark,
-                                                accent = accent, tokens = tokens, modifier = Modifier.weight(1f),
-                                            ) {
-                                                onFollowSystemThemeChange(false)
-                                                onThemeChange(true)
-                                            }
-                                            ThemeTile(
-                                                ThemePreview.LIGHT, "light", selected = !followSystemTheme && !dark,
-                                                accent = accent, tokens = tokens, modifier = Modifier.weight(1f),
-                                            ) {
-                                                onFollowSystemThemeChange(false)
-                                                onThemeChange(false)
-                                            }
-                                            ThemeTile(
-                                                ThemePreview.AUTO, "auto", selected = followSystemTheme,
-                                                accent = accent, tokens = tokens, modifier = Modifier.weight(1f),
-                                            ) {
-                                                onFollowSystemThemeChange(true)
-                                            }
-                                        }
-                                    }
+                                    PreviewChoice(
+                                        "theme",
+                                        listOf(ThemeSample.DARK to "dark", ThemeSample.LIGHT to "light", ThemeSample.AUTO to "auto"),
+                                        when {
+                                            followSystemTheme -> ThemeSample.AUTO
+                                            dark -> ThemeSample.DARK
+                                            else -> ThemeSample.LIGHT
+                                        },
+                                        onPick = { picked ->
+                                            onFollowSystemThemeChange(picked == ThemeSample.AUTO)
+                                            if (picked != ThemeSample.AUTO) onThemeChange(picked == ThemeSample.DARK)
+                                        },
+                                    ) { themeSample(it, accent) }
                                     SettingBlock("accent colour") {
                                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                             TileAccents.swatches.chunked(7).forEach { row ->
@@ -950,42 +936,25 @@ fun PersonalizeSheet(
                                         onPick = onHomeStyleChange,
                                     ) { homeStyleSample(it, accent, tokens) }
                                     if (homeStyle == HomeStyle.ICONS) {
-                                        SettingBlock("icon shape") {
-                                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                                IconShape.entries.forEach { candidate ->
-                                                    Column(
-                                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                                                    ) {
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .size(40.dp)
-                                                                .clip(candidate.previewShape())
-                                                                // ORIGINAL (unmasked) is an outline, to tell it from SQUARE.
-                                                                .then(
-                                                                    if (candidate == IconShape.ORIGINAL) {
-                                                                        Modifier.border(1.dp, tokens.tileLine, candidate.previewShape())
-                                                                    } else {
-                                                                        Modifier.background(accent)
-                                                                    },
-                                                                )
-                                                                .then(
-                                                                    if (iconShape == candidate) {
-                                                                        Modifier.border(2.dp, tokens.fg, candidate.previewShape())
-                                                                    } else {
-                                                                        Modifier
-                                                                    },
-                                                                )
-                                                                .clickable { onIconShapeChange(candidate) },
-                                                        )
-                                                        Text(
-                                                            candidate.name.lowercase(),
-                                                            color = if (iconShape == candidate) tokens.fg else tokens.fgDim,
-                                                            fontSize = 11.sp,
-                                                        )
-                                                    }
-                                                }
-                                            }
+                                        ChoiceList(
+                                            "icon shape",
+                                            IconShape.entries.map { it to it.name.lowercase() },
+                                            iconShape,
+                                            onPick = onIconShapeChange,
+                                        ) { candidate ->
+                                            Box(
+                                                Modifier
+                                                    .fillMaxSize()
+                                                    .clip(candidate.previewShape())
+                                                    // ORIGINAL (unmasked) is an outline, to tell it from SQUARE.
+                                                    .then(
+                                                        if (candidate == IconShape.ORIGINAL) {
+                                                            Modifier.border(1.dp, tokens.fgDim, candidate.previewShape())
+                                                        } else {
+                                                            Modifier.background(accent)
+                                                        },
+                                                    ),
+                                            )
                                         }
                                     }
                                     PreviewChoice(
@@ -1122,7 +1091,7 @@ fun PersonalizeSheet(
                                             value = userName,
                                             onValueChange = onUserNameChange,
                                             singleLine = true,
-                                            textStyle = TextStyle(color = tokens.fg, fontSize = 18.sp),
+                                            textStyle = TextStyle(color = tokens.fg, fontSize = SettingSizes.VALUE),
                                             cursorBrush = SolidColor(accent),
                                             keyboardOptions = KeyboardOptions(
                                                 capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Words,
@@ -1134,7 +1103,7 @@ fun PersonalizeSheet(
                                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                                             decorationBox = { inner ->
                                                 Box {
-                                                    if (userName.isEmpty()) Text("shown in the greeting", color = tokens.fgDim, fontSize = 18.sp)
+                                                    if (userName.isEmpty()) Text("shown in the greeting", color = tokens.fgDim, fontSize = SettingSizes.VALUE)
                                                     inner()
                                                 }
                                             },
@@ -1254,7 +1223,7 @@ fun PersonalizeSheet(
                     "home-screen widgets follow these too, but android refreshes them at most every 15 minutes " +
                         "(every few minutes while a market is open or a match is live).",
                     color = tokens.fgDim,
-                    fontSize = 12.sp,
+                    fontSize = SettingSizes.NOTE,
                     modifier = Modifier.padding(horizontal = 20.dp),
                 )
             }
@@ -1473,7 +1442,7 @@ private fun QuickSettingsTileRow(tokens: ColorTokens, accent: Color) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = "add to quick settings", color = tokens.fg, fontSize = 22.sp, fontWeight = FontWeight.Light)
+            Text(text = "add to quick settings", color = tokens.fg, fontSize = SettingSizes.ROW, fontWeight = FontWeight.Light)
             Text(
                 text = "a personalize button in the swipe-down panel",
                 color = tokens.fgDim,
@@ -1481,76 +1450,6 @@ private fun QuickSettingsTileRow(tokens: ColorTokens, accent: Color) {
             )
         }
         Text(text = "add ›", color = accent, fontSize = 13.sp)
-    }
-}
-
-/** Which Start-screen preview a [ThemeTile] draws. */
-private enum class ThemePreview { DARK, LIGHT, AUTO }
-
-/**
- * One theme choice: a small preview of the Start screen in that theme (dark and light backgrounds, a diagonal
- * split for auto, with a few tiles in the current [accent]) over its label, so the choice can be seen, not just
- * read. The selected one is ringed in the accent and its label takes the accent.
- */
-@Composable
-private fun ThemeTile(
-    preview: ThemePreview,
-    label: String,
-    selected: Boolean,
-    accent: Color,
-    tokens: com.tileshell.core.design.ColorTokens,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    val dark = com.tileshell.core.design.DarkColorTokens
-    val light = com.tileshell.core.design.LightColorTokens
-    Column(
-        modifier = modifier
-            .clickable(onClick = onClick)
-            .semantics { this.selected = selected }
-            .padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Canvas(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1f)
-                .then(if (selected) Modifier.border(1.5.dp, accent) else Modifier),
-        ) {
-            val w = size.width
-            val h = size.height
-            // Background: dark, light, or auto's diagonal split (dark top-left, light bottom-right).
-            when (preview) {
-                ThemePreview.DARK -> drawRect(dark.bg)
-                ThemePreview.LIGHT -> drawRect(light.bg)
-                ThemePreview.AUTO -> {
-                    drawRect(dark.bg)
-                    val lightHalf = androidx.compose.ui.graphics.Path().apply {
-                        moveTo(w, 0f)
-                        lineTo(w, h)
-                        lineTo(0f, h)
-                        close()
-                    }
-                    drawPath(lightHalf, light.bg)
-                }
-            }
-            // Two small tiles over a wide one, in the accent.
-            val pad = w * 0.18f
-            val gap = w * 0.05f
-            val half = (w - 2 * pad - gap) / 2f
-            val top = (h - half * 2 - gap) / 2f
-            val tile = androidx.compose.ui.geometry.Size(half, half)
-            drawRect(accent, androidx.compose.ui.geometry.Offset(pad, top), tile)
-            drawRect(accent, androidx.compose.ui.geometry.Offset(pad + half + gap, top), tile)
-            drawRect(accent, androidx.compose.ui.geometry.Offset(pad, top + half + gap), androidx.compose.ui.geometry.Size(w - 2 * pad, half))
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            label,
-            color = if (selected) accent else tokens.fgDim,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Light,
-        )
     }
 }
 

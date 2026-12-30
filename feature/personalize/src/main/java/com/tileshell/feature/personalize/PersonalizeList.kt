@@ -153,7 +153,7 @@ internal fun SettingsRows(rows: List<SettingsRow>, accent: Color, tokens: ColorT
                         .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 8.dp),
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(row.title, color = tokens.fg, fontSize = 22.sp, fontWeight = FontWeight.Light)
+                        Text(row.title, color = tokens.fg, fontSize = SettingSizes.ROW, fontWeight = FontWeight.Light)
                         Text(row.value, color = tokens.fgDim, fontSize = 13.sp)
                     }
                     if (row.on != null) LumiaSwitch(row.on, accent, tokens) { row.onClick() }
@@ -179,7 +179,7 @@ private fun SettingsIconRow(icon: String?, accent: Color, content: @Composable (
             TileIcons[icon],
             contentDescription = null,
             tint = accent,
-            modifier = Modifier.padding(start = 20.dp, top = 16.dp).size(26.dp),
+            modifier = Modifier.padding(start = 20.dp, top = 14.dp).size(SettingSizes.ICON),
         )
         Column(modifier = Modifier.weight(1f)) { content() }
     }
