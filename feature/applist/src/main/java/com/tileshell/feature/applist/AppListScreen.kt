@@ -961,6 +961,40 @@ private fun LetterHeader(
     )
 }
 
+/** An app's name with its pending-notification count after it, in the accent (the name gives way, not the count). */
+@Composable
+private fun AppName(
+    name: String,
+    count: Int,
+    fontSize: androidx.compose.ui.unit.TextUnit,
+    maxLines: Int = 1,
+    lineHeight: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
+    centered: Boolean = false,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            name,
+            color = LocalColorTokens.current.fg,
+            fontSize = fontSize,
+            maxLines = maxLines,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            lineHeight = lineHeight,
+            textAlign = if (centered) androidx.compose.ui.text.style.TextAlign.Center else null,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (count > 0) {
+            Text(
+                if (count > 99) "99+" else count.toString(),
+                color = LocalAccent.current,
+                fontSize = fontSize,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                modifier = Modifier.padding(start = 6.dp),
+            )
+        }
+    }
+}
+
 @Composable
 private fun AppRow(
     app: AppEntry,
@@ -1127,30 +1161,6 @@ private fun AppRow(
                         modifier = Modifier.size(28.dp),
                     )
                 }
-                if (badgeCount > 0) {
-                    // A pending notification on an app not pinned to Start has no
-                    // tile to badge, so it gets one here instead (mirrors the Start
-                    // tile's NotificationBadge).
-                    val tokens = LocalColorTokens.current
-                    val look = com.tileshell.core.design.countBadgeLook(tokens.bg, tokens.fg, 2.dp)
-                    // Windows Phone badge, in both list styles: an outlined circle straddling the icon's
-                    // top-right corner, number in the foreground colour (tinted glass with the tinted tile style).
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .offset(x = 9.dp, y = (-9).dp)
-                            .size(22.dp)
-                            .then(look.surface),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = if (badgeCount > 9) "9+" else badgeCount.toString(),
-                            color = look.fg,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                }
             }
         }
         if (grid) {
@@ -1160,14 +1170,7 @@ private fun AppRow(
             ) {
                 iconBox()
                 Spacer(Modifier.height(5.dp))
-                Text(
-                    app.label.lowercase(),
-                    color = LocalColorTokens.current.fg,
-                    fontSize = 11.sp,
-                    maxLines = 2,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    lineHeight = 13.sp,
-                )
+                AppName(app.label.lowercase(), badgeCount, 11.sp, maxLines = 2, lineHeight = 13.sp, centered = true)
             }
         } else if (twoCol) {
             Row(
@@ -1178,14 +1181,7 @@ private fun AppRow(
             ) {
                 iconBox()
                 Spacer(Modifier.width(9.dp))
-                Text(
-                    app.label.lowercase(),
-                    color = LocalColorTokens.current.fg,
-                    fontSize = 14.sp,
-                    maxLines = 2,
-                    lineHeight = 16.sp,
-                    modifier = Modifier.weight(1f),
-                )
+                AppName(app.label.lowercase(), badgeCount, 14.sp, maxLines = 2, lineHeight = 16.sp)
             }
         } else {
             Row(
@@ -1194,7 +1190,7 @@ private fun AppRow(
             ) {
                 iconBox()
                 Spacer(Modifier.width(14.dp))
-                Text(app.label, color = LocalColorTokens.current.fg, fontSize = 17.sp)
+                AppName(app.label, badgeCount, 17.sp)
             }
         }
 
