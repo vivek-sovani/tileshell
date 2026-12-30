@@ -1514,11 +1514,8 @@ private fun ThemeTile(
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(0.72f)
-                .border(
-                    width = if (selected) 2.dp else 1.dp,
-                    color = if (selected) accent else tokens.fgDim.copy(alpha = 0.45f),
-                ),
+                .aspectRatio(1f)
+                .then(if (selected) Modifier.border(1.5.dp, accent) else Modifier),
         ) {
             val w = size.width
             val h = size.height
@@ -1537,22 +1534,15 @@ private fun ThemeTile(
                     drawPath(lightHalf, light.bg)
                 }
             }
-            // A few Windows Phone tiles in the accent: one wide, two medium, two small.
-            val pad = w * 0.09f
-            val gap = w * 0.045f
-            val inner = w - 2 * pad
-            val top = h * 0.12f
-            val wideH = h * 0.16f
-            drawRect(accent, androidx.compose.ui.geometry.Offset(pad, top), androidx.compose.ui.geometry.Size(inner, wideH))
-            val medium = (inner - gap) / 2f
-            val row2 = top + wideH + gap
-            drawRect(accent, androidx.compose.ui.geometry.Offset(pad, row2), androidx.compose.ui.geometry.Size(medium, medium))
-            drawRect(accent, androidx.compose.ui.geometry.Offset(pad + medium + gap, row2), androidx.compose.ui.geometry.Size(medium, medium))
-            val small = (medium - gap) / 2f
-            val row3 = row2 + medium + gap
-            drawRect(accent, androidx.compose.ui.geometry.Offset(pad, row3), androidx.compose.ui.geometry.Size(small, small))
-            drawRect(accent, androidx.compose.ui.geometry.Offset(pad + small + gap, row3), androidx.compose.ui.geometry.Size(small, small))
-            drawRect(accent, androidx.compose.ui.geometry.Offset(pad + medium + gap, row3), androidx.compose.ui.geometry.Size(medium, small))
+            // Two small tiles over a wide one, in the accent.
+            val pad = w * 0.18f
+            val gap = w * 0.05f
+            val half = (w - 2 * pad - gap) / 2f
+            val top = (h - half * 2 - gap) / 2f
+            val tile = androidx.compose.ui.geometry.Size(half, half)
+            drawRect(accent, androidx.compose.ui.geometry.Offset(pad, top), tile)
+            drawRect(accent, androidx.compose.ui.geometry.Offset(pad + half + gap, top), tile)
+            drawRect(accent, androidx.compose.ui.geometry.Offset(pad, top + half + gap), androidx.compose.ui.geometry.Size(w - 2 * pad, half))
         }
         Spacer(Modifier.height(6.dp))
         Text(

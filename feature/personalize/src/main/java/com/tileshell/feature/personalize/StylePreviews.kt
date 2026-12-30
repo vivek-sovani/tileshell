@@ -72,14 +72,11 @@ internal fun <T> PreviewChoice(
                             Canvas(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .aspectRatio(if (perRow == 3) 0.8f else 0.66f)
-                                    .border(
-                                        if (on) 2.dp else 1.dp,
-                                        if (on) style.accent else style.tokens.fgDim.copy(alpha = 0.45f),
-                                    )
+                                    .aspectRatio(1f)
+                                    .then(if (on) Modifier.border(1.5.dp, style.accent) else Modifier)
                                     .clipToBounds(),
                             ) {
-                                drawRect(style.tokens.bg)
+                                drawRect(style.tokens.fg.copy(alpha = 0.05f))
                                 sample(value)
                             }
                             Spacer(Modifier.height(4.dp))
@@ -101,8 +98,8 @@ internal fun <T> PreviewChoice(
     }
 }
 
-/** Stand-ins for four apps' own colours. */
-private val APP_COLOURS = listOf(Color(0xFFD6262B), Color(0xFF1F9E57), Color(0xFF2B78E4), Color(0xFFE2A200))
+/** Stand-ins for four apps' own colours, softened: used only where many colours are the point. */
+private val APP_COLOURS = listOf(Color(0xFFC4585C), Color(0xFF4C9470), Color(0xFF5284C4), Color(0xFFC79B45))
 
 private fun DrawScope.block(x: Float, y: Float, w: Float, h: Float, color: Color, corner: Float = 0f) =
     drawRoundRect(color, Offset(x, y), Size(w, h), CornerRadius(corner, corner))
@@ -112,28 +109,40 @@ private fun DrawScope.disc(x: Float, y: Float, side: Float, color: Color) =
 
 /** A line standing for a name. */
 private fun DrawScope.words(x: Float, y: Float, w: Float, tokens: ColorTokens) =
-    block(x, y, w, size.height * 0.022f, tokens.fg.copy(alpha = 0.7f))
+    block(x, y, w, size.height * 0.03f, tokens.fg.copy(alpha = 0.3f))
+
+/** Two by two, in the middle: n, x, y, side. */
+private fun DrawScope.four(cell: (Int, Float, Float, Float) -> Unit) {
+    val side = size.width * 0.27f
+    val gap = size.width * 0.08f
+    val start = (size.width - 2 * side - gap) / 2f
+    repeat(4) { n -> cell(n, start + (n % 2) * (side + gap), start + (n / 2) * (side + gap), side) }
+}
+
+/** Two small tiles over a wide one: n, x, y, width, height. */
+private fun DrawScope.sampleTiles(gapShare: Float, tile: (Int, Float, Float, Float, Float) -> Unit) {
+    val pad = size.width * 0.18f
+    val gap = size.width * gapShare
+    val inner = size.width - 2 * pad
+    val half = (inner - gap) / 2f
+    val top = (size.height - half * 2 - gap) / 2f
+    tile(0, pad, top, half, half)
+    tile(1, pad + half + gap, top, half, half)
+    tile(2, pad, top + half + gap, inner, half)
+}
+
+/** One soft shape standing for a wallpaper, so what shows through a tile can be seen. */
+private fun DrawScope.wallpaper(accent: Color) =
+    drawCircle(accent.copy(alpha = 0.3f), size.width * 0.6f, Offset(size.width * 0.15f, size.height * 0.15f))
 
 /** Start with tiles, or with plain icons: what the smallest size looks like. */
 internal fun DrawScope.homeStyleSample(choice: HomeStyle, accent: Color, tokens: ColorTokens) {
-    val pad = size.width * 0.08f
-    val gap = size.width * 0.04f
-    val cell = (size.width - 2 * pad - 3 * gap) / 4f
-    fun at(n: Int) = pad + n * (cell + gap)
-    // A wide tile on top in both: live tiles stay live in either style.
-    block(at(0), size.height * 0.08f, cell * 4 + gap * 3, cell * 1.6f, accent)
-    val top = size.height * 0.08f + cell * 1.6f + gap
-    repeat(3) { row ->
-        repeat(4) { col ->
-            val x = at(col)
-            val y = top + row * (cell + gap * 2.2f)
-            if (choice == HomeStyle.TILES) {
-                block(x, y, cell, cell, accent)
-                disc(x + cell * 0.3f, y + cell * 0.3f, cell * 0.4f, Color.White)
-            } else {
-                disc(x + cell * 0.04f, y, cell * 0.92f, APP_COLOURS[(row + col) % 4])
-                words(x + cell * 0.1f, y + cell * 1.05f, cell * 0.8f, tokens)
-            }
+    four { _, x, y, side ->
+        if (choice == HomeStyle.TILES) {
+            block(x, y, side, side, accent)
+        } else {
+            disc(x + side * 0.1f, y, side * 0.8f, accent)
+            words(x + side * 0.15f, y + side * 0.92f, side * 0.7f, tokens)
         }
     }
 }
@@ -151,168 +160,70 @@ internal fun DrawScope.iconStyleSample(
     } else {
         choice
     }
-    val side = size.width * 0.32f
-    val gap = size.width * 0.12f
-    val left = (size.width - 2 * side - gap) / 2f
-    repeat(2) { row ->
-        repeat(2) { col ->
-            val x = left + col * (side + gap)
-            val y = size.height * 0.14f + row * (side + size.height * 0.16f)
-            val own = APP_COLOURS[row * 2 + col]
-            when (drawn) {
-                IconStyle.TINTED_GLASS -> {
-                    block(x, y, side, side, own.copy(alpha = 0.3f), side * 0.25f)
-                    drawRoundRect(
-                        own.copy(alpha = 0.7f), Offset(x, y), Size(side, side),
-                        CornerRadius(side * 0.25f, side * 0.25f), style = Stroke(1.dp.toPx()),
-                    )
-                    disc(x + side * 0.27f, y + side * 0.27f, side * 0.46f, own)
-                }
-                IconStyle.MONOCHROME -> {
-                    block(x, y, side, side, monochrome, side * 0.25f)
-                    disc(x + side * 0.27f, y + side * 0.27f, side * 0.46f, Color.White.takeIf { monochrome != Color.White } ?: Color.Black)
-                }
-                else -> {
-                    block(x, y, side, side, own, side * 0.25f)
-                    disc(x + side * 0.27f, y + side * 0.27f, side * 0.46f, Color.White)
-                }
+    four { n, x, y, side ->
+        val own = APP_COLOURS[n]
+        val corner = side * 0.25f
+        when (drawn) {
+            IconStyle.TINTED_GLASS -> {
+                block(x, y, side, side, own.copy(alpha = 0.18f), corner)
+                drawRoundRect(own, Offset(x, y), Size(side, side), CornerRadius(corner, corner), style = Stroke(1.dp.toPx()))
             }
-            words(x, y + side + size.height * 0.03f, side, tokens)
+            IconStyle.MONOCHROME -> block(x, y, side, side, monochrome.copy(alpha = 0.85f), corner)
+            else -> block(x, y, side, side, own, corner)
         }
     }
 }
 
-/** The app list in each of its styles. */
+/** The app list in each of its styles: a letter header in the accent over a few apps. */
 internal fun DrawScope.appListSample(choice: AppListStyle, accent: Color, tokens: ColorTokens) {
     val w = size.width
-    val h = size.height
-    val pad = w * 0.09f
+    val pad = w * 0.18f
+    block(pad, w * 0.12f, w * 0.12f, w * 0.05f, accent)
+    val app = tokens.fg.copy(alpha = 0.45f)
+    val top = w * 0.26f
     when (choice) {
-        AppListStyle.ICONS, AppListStyle.TILES -> {
-            val tiles = choice == AppListStyle.TILES
-            var y = h * 0.08f
-            y += letter(pad, y, accent, tiles)
-            repeat(5) { i ->
-                val side = w * 0.2f
-                if (tiles) {
-                    block(pad, y, side, side, Color.White)
-                    disc(pad + side * 0.22f, y + side * 0.22f, side * 0.56f, APP_COLOURS[i % 4])
-                } else {
-                    disc(pad, y, side, APP_COLOURS[i % 4])
-                }
-                val name = w * (0.42f - 0.05f * (i % 3))
-                words(pad + side + w * 0.09f, y + side * 0.42f, name, tokens)
-                if (i == 1) count(pad + side + w * 0.14f + name, y + side * 0.42f, accent)
-                y += side + h * 0.035f
-            }
+        AppListStyle.ICONS, AppListStyle.TILES -> repeat(3) { i ->
+            val side = w * 0.16f
+            val y = top + i * (side + w * 0.06f)
+            if (choice == AppListStyle.TILES) block(pad, y, side, side, app) else disc(pad, y, side, app)
+            words(pad + side + w * 0.08f, y + side * 0.4f, w * 0.34f, tokens)
         }
         AppListStyle.GRID -> {
-            val gap = w * 0.05f
-            val side = (w - 2 * pad - 3 * gap) / 4f
-            var y = h * 0.08f
-            y += letter(pad, y, accent, true)
-            repeat(3) { row ->
-                repeat(4) { col ->
-                    val x = pad + col * (side + gap)
-                    val top = y + row * (side + h * 0.1f)
-                    block(x, top, side, side, APP_COLOURS[(row + col) % 4])
-                    words(x, top + side + h * 0.025f, side * 0.75f, tokens)
-                    if (row == 0 && col == 1) count(x + side * 0.82f, top + side + h * 0.025f, accent)
-                }
-            }
+            val gap = w * 0.08f
+            val side = (w - 2 * pad - 2 * gap) / 3f
+            repeat(6) { n -> block(pad + (n % 3) * (side + gap), top + (n / 3) * (side + gap * 1.5f), side, side, app) }
         }
-        AppListStyle.TWO_COLUMNS -> {
-            val side = w * 0.17f
-            val half = (w - 2 * pad) / 2f
-            var y = h * 0.08f
-            y += letter(pad, y, accent, true)
-            repeat(4) { row ->
-                repeat(2) { col ->
-                    val x = pad + col * half
-                    val top = y + row * (side + h * 0.05f)
-                    val name = half - side - w * 0.14f
-                    block(x, top, side, side, APP_COLOURS[(row + col) % 4])
-                    words(x + side + w * 0.04f, top + side * 0.42f, name, tokens)
-                    if (row == 0 && col == 0) count(x + side + w * 0.07f + name, top + side * 0.42f, accent)
-                }
-            }
+        AppListStyle.TWO_COLUMNS -> repeat(6) { n ->
+            val side = w * 0.13f
+            val x = pad + (n % 2) * w * 0.36f
+            val y = top + (n / 2) * (side + w * 0.08f)
+            block(x, y, side, side, app)
+            words(x + side + w * 0.04f, y + side * 0.38f, w * 0.13f, tokens)
         }
     }
-}
-
-/** A letter header in the accent (an outlined square in the tile styles); returns the room it took. */
-private fun DrawScope.letter(x: Float, y: Float, accent: Color, square: Boolean): Float {
-    if (!square) {
-        block(x, y + size.height * 0.02f, size.width * 0.1f, size.height * 0.045f, accent)
-        return size.height * 0.11f
-    }
-    val side = size.width * 0.17f
-    drawRect(accent, Offset(x, y), Size(side, side), style = Stroke(1.5.dp.toPx()))
-    block(x + side * 0.25f, y + side * 0.62f, side * 0.3f, side * 0.16f, accent)
-    return side + size.height * 0.035f
-}
-
-/** A notification count after a name, in the accent. */
-private fun DrawScope.count(x: Float, y: Float, accent: Color) =
-    block(x, y - size.height * 0.01f, size.width * 0.06f, size.height * 0.042f, accent)
-
-/** A stand-in wallpaper, so what shows through a tile can be seen. */
-private fun DrawScope.wallpaper(accent: Color) {
-    drawCircle(accent.copy(alpha = 0.75f), size.width * 0.55f, Offset(size.width * 0.05f, size.height * 0.1f))
-    drawCircle(Color(0xFF9B3FB0).copy(alpha = 0.65f), size.width * 0.5f, Offset(size.width, size.height * 0.85f))
-}
-
-/** A wide tile over two medium ones: n, x, y, width, height of each. */
-private fun DrawScope.sampleTiles(gapShare: Float, tile: (Int, Float, Float, Float, Float) -> Unit) {
-    val pad = size.width * 0.09f
-    val gap = size.width * gapShare
-    val inner = size.width - 2 * pad
-    val half = (inner - gap) / 2f
-    val wide = size.height * 0.24f
-    val top = size.height * 0.1f
-    tile(0, pad, top, inner, wide)
-    val row = top + wide + gap
-    tile(1, pad, row, half, half)
-    tile(2, pad + half + gap, row, half, half)
-    val next = row + half + gap
-    tile(3, pad, next, inner, wide)
-}
-
-private fun DrawScope.glyph(x: Float, y: Float, w: Float, h: Float, color: Color) {
-    val side = minOf(w, h) * 0.34f
-    disc(x + (w - side) / 2f, y + (h - side) / 2f, side, color)
 }
 
 internal enum class TileStyleSample { SOLID, TRANSPARENT, BEHIND, CARDS, TINTED }
 
 internal fun DrawScope.tileStyleSample(choice: TileStyleSample, accent: Color, tokens: ColorTokens) {
-    if (choice == TileStyleSample.BEHIND) {
-        // The wallpaper shows only inside the tiles.
-        sampleTiles(0.05f) { _, x, y, w, h ->
-            clipRect(x, y, x + w, y + h) {
-                drawRect(accent.copy(alpha = 0.55f), Offset(x, y), Size(w, h))
-                drawCircle(Color(0xFF9B3FB0), size.width * 0.6f, Offset(size.width, size.height * 0.8f))
-            }
-        }
-        return
-    }
-    wallpaper(accent)
+    // "behind tiles": the wallpaper shows only inside the tiles.
+    if (choice != TileStyleSample.BEHIND) wallpaper(accent)
     val cards = choice == TileStyleSample.CARDS
     sampleTiles(if (cards) 0.1f else 0.05f) { _, x, y, w, h ->
-        val corner = if (cards) size.width * 0.08f else 0f
+        val line = Stroke(1.dp.toPx())
         when (choice) {
             TileStyleSample.SOLID -> block(x, y, w, h, accent)
-            TileStyleSample.TRANSPARENT -> {
-                block(x, y, w, h, tokens.bg.copy(alpha = 0.4f))
-                drawRect(tokens.fg.copy(alpha = 0.45f), Offset(x, y), Size(w, h), style = Stroke(1.dp.toPx()))
+            TileStyleSample.TRANSPARENT -> drawRect(tokens.fg.copy(alpha = 0.45f), Offset(x, y), Size(w, h), style = line)
+            TileStyleSample.BEHIND -> clipRect(x, y, x + w, y + h) {
+                drawRect(accent.copy(alpha = 0.3f))
+                drawCircle(accent, size.width * 0.45f, Offset(size.width * 0.8f, size.height * 0.8f))
             }
-            TileStyleSample.CARDS -> block(x, y, w, h, Color.White.copy(alpha = 0.26f), corner)
-            else -> {
-                block(x, y, w, h, lerp(tokens.bg, accent, 0.32f))
-                drawRect(accent.copy(alpha = 0.7f), Offset(x, y), Size(w, h), style = Stroke(1.dp.toPx()))
+            TileStyleSample.CARDS -> block(x, y, w, h, tokens.fg.copy(alpha = 0.2f), size.width * 0.08f)
+            TileStyleSample.TINTED -> {
+                block(x, y, w, h, accent.copy(alpha = 0.25f))
+                drawRect(accent, Offset(x, y), Size(w, h), style = line)
             }
         }
-        glyph(x, y, w, h, if (choice == TileStyleSample.TINTED) lerp(accent, tokens.fg, 0.5f) else tokens.fg)
     }
 }
 
@@ -325,106 +236,89 @@ internal fun DrawScope.glassColourSample(
     tokens: ColorTokens,
 ) {
     wallpaper(wallpaperColour)
-    val share = 0.14f + 0.36f * strength.coerceIn(0f, 1f)
+    val share = 0.2f + 0.45f * strength.coerceIn(0f, 1f)
     sampleTiles(0.05f) { n, x, y, w, h ->
         val fill = when (choice) {
             // each tile's own colour: one accent, unless tiles are multicolour or take app icons'
             GlassColor.TILE -> {
                 val own = source == TileColorSource.MULTICOLOR || source == TileColorSource.APP_ICON
-                lerp(tokens.bg, if (own) APP_COLOURS[n % 4] else accent, share)
+                (if (own) APP_COLOURS[n] else accent).copy(alpha = share)
             }
-            GlassColor.SMOKE -> Color(0xFF55555E)
-            GlassColor.WALLPAPER -> lerp(tokens.bg, wallpaperColour, share)
-            GlassColor.ACCENT -> lerp(tokens.bg, accent, share)
-            GlassColor.FROST -> Color.White.copy(alpha = 0.3f + 0.3f * strength)
+            GlassColor.SMOKE -> Color(0xFF808088).copy(alpha = share)
+            GlassColor.WALLPAPER -> wallpaperColour.copy(alpha = share)
+            GlassColor.ACCENT -> accent.copy(alpha = share)
+            GlassColor.FROST -> Color.White.copy(alpha = share)
         }
         block(x, y, w, h, fill)
-        glyph(x, y, w, h, tokens.fg)
+        drawRect(tokens.fg.copy(alpha = 0.2f), Offset(x, y), Size(w, h), style = Stroke(1.dp.toPx()))
     }
 }
 
 internal fun DrawScope.tileColourSample(choice: TileColorSource, accent: Color, wallpaperColour: Color) {
-    sampleTiles(0.05f) { n, x, y, w, h ->
+    four { n, x, y, side ->
         val fill = when (choice) {
             TileColorSource.GLOBAL_ACCENT -> accent
-            TileColorSource.MULTICOLOR -> APP_COLOURS[n % 4]
-            TileColorSource.APP_ICON -> APP_COLOURS[n % 4]
+            TileColorSource.MULTICOLOR, TileColorSource.APP_ICON -> APP_COLOURS[n]
             TileColorSource.WALLPAPER_ACCENT -> wallpaperColour
         }
-        block(x, y, w, h, fill)
-        // "app icon" takes each app's colour, so its sample shows the icon it came from.
-        if (choice == TileColorSource.APP_ICON) {
-            val side = minOf(w, h) * 0.5f
-            block(x + (w - side) / 2f, y + (h - side) / 2f, side, side, Color.White, side * 0.25f)
-            glyph(x, y, w, h, fill)
-        } else {
-            glyph(x, y, w, h, Color.White)
-        }
+        block(x, y, side, side, fill)
+        // "app icon" takes each app's colour, so its sample shows an icon on the tile.
+        if (choice == TileColorSource.APP_ICON) disc(x + side * 0.3f, y + side * 0.3f, side * 0.4f, Color.White)
     }
 }
 
 internal fun DrawScope.columnsSample(columns: Int, accent: Color) {
-    val pad = size.width * 0.09f
-    val gap = size.width * 0.035f
+    val pad = size.width * 0.18f
+    val gap = size.width * 0.04f
     val cell = (size.width - 2 * pad - (columns - 1) * gap) / columns
-    var y = size.height * 0.1f
-    while (y < size.height * 0.9f - cell) {
-        repeat(columns) { block(pad + it * (cell + gap), y, cell, cell, accent) }
-        y += cell + gap
-    }
+    val top = (size.height - 3 * cell - 2 * gap) / 2f
+    repeat(columns * 3) { n -> block(pad + (n % columns) * (cell + gap), top + (n / columns) * (cell + gap), cell, cell, accent) }
 }
 
 /** Where tiles end up after one has been taken away. */
 internal fun DrawScope.arrangementSample(mode: TilePackMode, accent: Color, tokens: ColorTokens) {
-    val pad = size.width * 0.09f
-    val gap = size.width * 0.04f
+    val pad = size.width * 0.18f
+    val gap = size.width * 0.05f
     val cell = (size.width - 2 * pad - 2 * gap) / 3f
+    fun at(n: Int) = pad + n * (cell + gap)
     val places = when (mode) {
         // the gap stays where the tile was
-        TilePackMode.STICKY -> listOf(0 to 0, 2 to 0, 0 to 1, 1 to 1, 2 to 1, 0 to 2)
+        TilePackMode.STICKY -> listOf(0 to 0, 2 to 0, 0 to 1, 1 to 1, 2 to 1)
         // tiles stay wherever they were put
-        TilePackMode.FREE -> listOf(0 to 0, 2 to 0, 1 to 1, 2 to 2, 0 to 3)
+        TilePackMode.FREE -> listOf(0 to 0, 2 to 0, 1 to 1, 2 to 2)
         // everything closes up
-        TilePackMode.DENSE -> listOf(0 to 0, 1 to 0, 2 to 0, 0 to 1, 1 to 1, 2 to 1)
+        TilePackMode.DENSE -> listOf(0 to 0, 1 to 0, 2 to 0, 0 to 1, 1 to 1)
     }
-    places.forEach { (col, row) ->
-        block(pad + col * (cell + gap), size.height * 0.1f + row * (cell + gap), cell, cell, accent)
-    }
+    places.forEach { (col, row) -> block(at(col), at(row), cell, cell, accent) }
     if (mode == TilePackMode.STICKY) {
         drawRect(
-            tokens.fg.copy(alpha = 0.4f), Offset(pad + cell + gap, size.height * 0.1f), Size(cell, cell),
-            style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))),
+            tokens.fg.copy(alpha = 0.35f), Offset(at(1), at(0)), Size(cell, cell),
+            style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5f, 5f))),
         )
     }
 }
 
 internal fun DrawScope.hubBackgroundSample(choice: HubBackground, accent: Color, tokens: ColorTokens) {
     if (choice != HubBackground.PLAIN) wallpaper(accent)
-    if (choice == HubBackground.GLASS) drawRect(lerp(tokens.bg, accent, 0.25f).copy(alpha = 0.75f))
-    val pad = size.width * 0.1f
-    block(pad, size.height * 0.1f, size.width * 0.6f, size.height * 0.08f, tokens.fg)
-    repeat(4) { words(pad, size.height * (0.32f + 0.13f * it), size.width * (0.7f - 0.08f * (it % 3)), tokens) }
+    if (choice == HubBackground.GLASS) drawRect(accent.copy(alpha = 0.18f))
+    val pad = size.width * 0.18f
+    block(pad, size.height * 0.24f, size.width * 0.44f, size.height * 0.08f, tokens.fg.copy(alpha = 0.75f))
+    repeat(2) { words(pad, size.height * (0.48f + 0.16f * it), size.width * (0.62f - 0.16f * it), tokens) }
 }
 
 internal fun DrawScope.dockSample(style: DockStyle, accent: Color, tokens: ColorTokens) {
     val w = size.width
-    val h = size.height
-    repeat(3) { row ->
-        repeat(3) { col -> block(w * (0.09f + 0.29f * col), h * 0.08f + w * 0.29f * row, w * 0.24f, w * 0.24f, accent.copy(alpha = 0.35f)) }
-    }
-    val bar = h * 0.17f
-    block(0f, h - bar, w, bar, Color(0xFF17171C))
-    val dot = bar * 0.34f
-    val y = h - bar / 2f - dot / 2f
+    val bar = size.height * 0.22f
+    block(0f, size.height - bar, w, bar, tokens.fg.copy(alpha = 0.12f))
+    val dot = bar * 0.28f
+    val y = size.height - bar / 2f - dot / 2f
     // back at the left, search at the right, in both
-    disc(w * 0.09f, y, dot, Color.White)
-    disc(w * 0.91f - dot, y, dot, Color.White)
+    disc(w * 0.12f, y, dot, tokens.fg)
+    disc(w * 0.88f - dot, y, dot, tokens.fg)
     if (style == DockStyle.APPS) {
-        repeat(3) { disc(w * (0.31f + 0.14f * it), y - dot * 0.2f, dot * 1.4f, APP_COLOURS[it]) }
+        repeat(3) { disc(w * (0.34f + 0.13f * it), y, dot, accent) }
     } else {
         val side = dot * 0.55f
-        listOf(0f to 0f, 1.15f to 0f, 0f to 1.15f, 1.15f to 1.15f).forEach { (dx, dy) ->
-            block(w / 2f - side + dx * side, y + dy * side - side * 0.3f, side, side, Color.White)
-        }
+        repeat(4) { block(w / 2f - side * 1.07f + (it % 2) * side * 1.15f, y - side * 0.07f + (it / 2) * side * 1.15f, side, side, accent) }
     }
 }
