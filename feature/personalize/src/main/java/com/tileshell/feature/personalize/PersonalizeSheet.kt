@@ -659,7 +659,7 @@ fun PersonalizeSheet(
                                             }
                                         }
                                     }
-                                    SettingChoice(
+                                    PreviewChoice(
                                         "tile color source",
                                         listOf(
                                             TileColorSource.GLOBAL_ACCENT to "accent",
@@ -668,9 +668,8 @@ fun PersonalizeSheet(
                                             TileColorSource.WALLPAPER_ACCENT to "wallpaper",
                                         ),
                                         tileColorSource,
-                                        swatch = { if (it == TileColorSource.WALLPAPER_ACCENT) wallpaperAccentPreview else null },
                                         onPick = onTileColorSourceChange,
-                                    )
+                                    ) { tileColourSample(it, accent, wallpaperAccentPreview) }
                                     // Only when tiles take the wallpaper's colour: otherwise hubs have one colour to use anyway.
                                     if (tileColorSource == TileColorSource.WALLPAPER_ACCENT) {
                                         SettingChoice(
@@ -680,7 +679,7 @@ fun PersonalizeSheet(
                                             onPick = onHubsFollowTilesChange,
                                         )
                                     }
-                                    SettingChoice(
+                                    PreviewChoice(
                                         "hub background",
                                         listOf(
                                             com.tileshell.core.data.settings.HubBackground.PLAIN to "plain",
@@ -690,7 +689,7 @@ fun PersonalizeSheet(
                                         hubBackground,
                                         hint = "what is behind hubs and settings",
                                         onPick = onHubBackgroundChange,
-                                    )
+                                    ) { hubBackgroundSample(it, accent, tokens) }
                                     if (hubBackground != com.tileshell.core.data.settings.HubBackground.PLAIN) {
                                         SettingSwitch("blur wallpaper", on = hubBlur, onChange = onHubBlurChange)
                                     }
@@ -818,7 +817,7 @@ fun PersonalizeSheet(
                                     SettingPivot(listOf("look", "layout"), if (tilesLayout) 1 else 0) { tilesLayout = it == 1 }
                                     val style = currentTileBackgroundStyle(glass, tiledWallpaper, borderlessTiles, tintedTiles)
                                     if (!tilesLayout) {
-                                        SettingChoice(
+                                        PreviewChoice(
                                             "tile style",
                                             listOf(
                                                 TileBackgroundStyle.NONE to "none",
@@ -827,8 +826,7 @@ fun PersonalizeSheet(
                                                 TileBackgroundStyle.BORDERLESS to "widget cards",
                                                 TileBackgroundStyle.TINTED to "tinted glass",
                                             ),
-                                            style,
-                                        ) { picked ->
+                                            style, onPick = { picked ->
                                             when (picked) {
                                                 TileBackgroundStyle.NONE -> {
                                                     onGlassChange(false)
@@ -841,9 +839,19 @@ fun PersonalizeSheet(
                                                 TileBackgroundStyle.BORDERLESS -> onBorderlessTilesChange(true)
                                                 TileBackgroundStyle.TINTED -> onTintedTilesChange(true)
                                             }
-                                        }
+                                        }) { tileStyleSample(
+                                                when (it) {
+                                                    TileBackgroundStyle.NONE -> TileStyleSample.SOLID
+                                                    TileBackgroundStyle.TRANSPARENT -> TileStyleSample.TRANSPARENT
+                                                    TileBackgroundStyle.BEHIND_TILES -> TileStyleSample.BEHIND
+                                                    TileBackgroundStyle.BORDERLESS -> TileStyleSample.CARDS
+                                                    TileBackgroundStyle.TINTED -> TileStyleSample.TINTED
+                                                },
+                                                accent,
+                                                tokens,
+                                            ) }
                                         if (style == TileBackgroundStyle.TINTED) {
-                                            SettingChoice(
+                                            PreviewChoice(
                                                 "glass colour",
                                                 listOf(
                                                     com.tileshell.core.data.settings.GlassColor.TILE to "tile colour",
@@ -861,7 +869,7 @@ fun PersonalizeSheet(
                                                     com.tileshell.core.data.settings.GlassColor.FROST -> "softens the wallpaper behind each tile (photos)"
                                                 },
                                                 onPick = onGlassColorChange,
-                                            )
+                                            ) { glassColourSample(it, accent, wallpaperAccentPreview, tintStrength, tokens) }
                                             SettingSlider("tint strength", tintStrength, 0f..1f, { "${(it * 100).roundToInt()}%" }, onTintStrengthChange)
                                         }
                                         if (style == TileBackgroundStyle.TRANSPARENT || style == TileBackgroundStyle.BORDERLESS) {
@@ -888,14 +896,14 @@ fun PersonalizeSheet(
                                             SettingSwitch("blur wallpaper", on = blur, onChange = onBlurChange)
                                         }
                                     } else {
-                                        SettingChoice(
+                                        PreviewChoice(
                                             "grid columns",
                                             listOf(4, 5, 6).map { it to it.toString() },
                                             columns,
                                             hint = "small tiles across a row",
                                             onPick = onColumnsChange,
-                                        )
-                                        SettingChoice(
+                                        ) { columnsSample(it, accent) }
+                                        PreviewChoice(
                                             "arrangement",
                                             listOf(TilePackMode.STICKY to "sticky", TilePackMode.FREE to "free", TilePackMode.DENSE to "dense"),
                                             tilePackMode,
@@ -905,7 +913,7 @@ fun PersonalizeSheet(
                                                 "how gaps close when a tile is removed or resized"
                                             },
                                             onPick = onTilePackModeChange,
-                                        )
+                                        ) { arrangementSample(it, accent, tokens) }
                                         SettingChoice(
                                             "tile depth",
                                             listOf(

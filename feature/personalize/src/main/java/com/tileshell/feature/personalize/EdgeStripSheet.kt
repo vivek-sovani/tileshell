@@ -186,7 +186,7 @@ fun EdgeStripSheet(
                         item {
                             CompositionLocalProvider(LocalSettingStyle provides SettingStyle(accent, tokens)) {
                                 Box(modifier = Modifier.padding(bottom = 8.dp)) {
-                                    SettingChoice(
+                                    PreviewChoice(
                                         "dock type",
                                         listOf(DockStyle.APPS to "app dock", DockStyle.WINDOWS to "windows phone dock"),
                                         style,
@@ -196,7 +196,7 @@ fun EdgeStripSheet(
                                             "back, start and search. hold back for recent apps"
                                         },
                                         onPick = onStyleChange,
-                                    )
+                                    ) { dockSample(it, accent, tokens) }
                                 }
                             }
                         }

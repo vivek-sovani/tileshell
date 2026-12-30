@@ -12108,3 +12108,4 @@ letter combinations.
 - **App list notification count after the name (user-chosen):** a plain accent number beside the label, in every list style, instead of the circle on the icon. Start tiles and hubs keep the circle.
 - **App list count uses a readable shade of the accent:** mixed towards the text colour until 7:1 against the background (user: hard to see on dark).
 - **Sample screens for style choices (user-requested):** home style, icon style and app list style are picked from small drawn samples (`StylePreviews.kt`); category pivot and live photos explain themselves in text; category folders moved into start, hidden apps into start, app list.
+- **More samples (user-requested "wherever it will enhance"):** tile style, glass colour (follows tint strength), tile colour source, hub background, grid columns, arrangement and dock type are drawn choices too. Sliders, switches, fonts and tile depth stay as they were.
