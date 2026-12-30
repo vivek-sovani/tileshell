@@ -80,6 +80,8 @@ fun EdgeStripSheet(
     handleSize: String,
     onEnabledChange: (Boolean) -> Unit,
     style: DockStyle,
+    autoHide: Boolean,
+    onAutoHideChange: (Boolean) -> Unit,
     onStyleChange: (DockStyle) -> Unit,
     onPositionChange: (String) -> Unit,
     onAppsChange: (List<String>) -> Unit,
@@ -161,7 +163,7 @@ fun EdgeStripSheet(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("enable dock", color = tokens.fg, fontSize = 15.sp)
                                 Text(
-                                    "buttons at the bottom of the screen, auto-hides when not in use",
+                                    "buttons at the bottom of the screen",
                                     color = tokens.fgDim, fontSize = 12.sp,
                                 )
                             }
@@ -194,6 +196,24 @@ fun EdgeStripSheet(
                                             "back, start and search. hold back for recent apps"
                                         },
                                         onPick = onStyleChange,
+                                    )
+                                }
+                            }
+                        }
+                        // ---- hide or stay ----
+                        item {
+                            CompositionLocalProvider(LocalSettingStyle provides SettingStyle(accent, tokens)) {
+                                Box(modifier = Modifier.padding(bottom = 8.dp)) {
+                                    SettingChoice(
+                                        "show the dock",
+                                        listOf(true to "auto-hide", false to "always show"),
+                                        autoHide,
+                                        hint = if (autoHide) {
+                                            "hides after a few seconds. tap the tab to bring it back"
+                                        } else {
+                                            "stays at the bottom; lists scroll clear of it"
+                                        },
+                                        onPick = onAutoHideChange,
                                     )
                                 }
                             }

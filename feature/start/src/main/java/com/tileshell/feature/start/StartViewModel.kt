@@ -3458,6 +3458,10 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) { settingsRepository.setEdgeStripBackground(bgId) }
     }
 
+    fun setDockAutoHide(autoHide: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) { settingsRepository.setDockAutoHide(autoHide) }
+    }
+
     fun setDockStyle(style: com.tileshell.core.data.settings.DockStyle) {
         viewModelScope.launch(Dispatchers.IO) { settingsRepository.setDockStyle(style) }
     }

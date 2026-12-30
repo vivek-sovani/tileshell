@@ -468,7 +468,7 @@ fun AppListScreen(
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-                    contentPadding = PaddingValues(bottom = 24.dp),
+                    contentPadding = PaddingValues(bottom = 24.dp + com.tileshell.core.design.LocalDockInset.current),
                 ) {
                     if (added.isNotEmpty()) {
                         item(key = "added-header") {
@@ -1194,7 +1194,7 @@ private fun AppRow(
             ) {
                 iconBox()
                 Spacer(Modifier.width(14.dp))
-                Text(app.label, color = LocalColorTokens.current.fg, fontSize = 16.sp)
+                Text(app.label, color = LocalColorTokens.current.fg, fontSize = 17.sp)
             }
         }
 

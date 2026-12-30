@@ -513,6 +513,12 @@ class LiveRefreshRateResolveMsTest {
     }
 
     @Test
+    fun `the dock auto-hide choice round-trips and is on by default`() {
+        assertEquals(false, SettingsCodec.decode(SettingsCodec.encode(LauncherSettings(dockAutoHide = false))).dockAutoHide)
+        assertEquals(true, SettingsCodec.decode("").dockAutoHide)
+    }
+
+    @Test
     fun `the dock style round-trips and defaults to the app dock`() {
         val windows = LauncherSettings(dockStyle = DockStyle.WINDOWS)
         assertEquals(DockStyle.WINDOWS, SettingsCodec.decode(SettingsCodec.encode(windows)).dockStyle)

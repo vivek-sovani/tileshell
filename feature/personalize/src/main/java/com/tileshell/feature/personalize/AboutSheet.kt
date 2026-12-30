@@ -235,7 +235,7 @@ fun AboutSheet(
                                 "back on the left and search on the right; hold back for recent apps",
                                 "your pinned app shortcuts sit centred in between",
                                 "tap an app to launch it; unread badge shows pending notifications",
-                                "collapses to a thin sliver — tap the handle to expand or collapse",
+                                "\"show the dock\": auto-hide (slides to a sliver after a few seconds; tap the tab for it) or always show",
                                 "configure handle size (thin / thick) and background from personalize",
                                 "pin or remove apps from the dock in personalize → start · dock",
                                 "dock type: \"app dock\" (back, your apps, search) or \"windows phone dock\" (back, start and search); hold back for recent apps",

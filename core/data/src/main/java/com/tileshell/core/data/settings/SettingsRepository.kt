@@ -586,6 +586,10 @@ class SettingsRepository(private val store: DataStore<LauncherSettings>) {
         store.updateData { it.copy(edgeStripBackgroundId = bgId) }
     }
 
+    suspend fun setDockAutoHide(autoHide: Boolean) {
+        store.updateData { it.copy(dockAutoHide = autoHide) }
+    }
+
     suspend fun setDockStyle(style: DockStyle) {
         store.updateData { it.copy(dockStyle = style) }
     }

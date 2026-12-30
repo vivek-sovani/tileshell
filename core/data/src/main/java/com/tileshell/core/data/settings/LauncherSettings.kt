@@ -364,6 +364,8 @@ data class LauncherSettings(
     /** Optional edge-strip overlay: a thin row/column of app shortcuts at a screen edge. */
     val edgeStripEnabled: Boolean = false,
     val dockStyle: DockStyle = DockStyle.APPS,
+    /** The dock hides itself after a few seconds; off keeps it on screen. */
+    val dockAutoHide: Boolean = true,
     /** Edge where the strip appears: "bottom" (horizontal) or "left" (vertical). */
     val edgeStripPosition: String = "bottom",
     /** Ordered package names shown in the edge strip, pipe-separated in the codec. */
@@ -516,6 +518,7 @@ object SettingsCodec {
         append("autoBackupInterval=").append(settings.autoBackupIntervalHours).append('\n')
         append("edgeStripEnabled=").append(settings.edgeStripEnabled).append('\n')
         append("dockStyle=").append(settings.dockStyle.name).append('\n')
+        append("dockAutoHide=").append(settings.dockAutoHide).append('\n')
         append("edgeStripPosition=").append(settings.edgeStripPosition).append('\n')
         append("edgeStripApps=").append(settings.edgeStripApps.joinToString("|")).append('\n')
         append("edgeStripBg=").append(settings.edgeStripBackgroundId).append('\n')
@@ -592,6 +595,7 @@ object SettingsCodec {
         var autoBackupIntervalHours = d.autoBackupIntervalHours
         var edgeStripEnabled = d.edgeStripEnabled
         var dockStyle = d.dockStyle
+        var dockAutoHide = d.dockAutoHide
         var edgeStripPosition = d.edgeStripPosition
         var edgeStripApps = d.edgeStripApps
         var edgeStripBackgroundId = d.edgeStripBackgroundId
@@ -691,6 +695,7 @@ object SettingsCodec {
                 }
                 "edgeStripEnabled" -> edgeStripEnabled = value.toBooleanStrictOrNull() ?: edgeStripEnabled
                 "dockStyle" -> dockStyle = DockStyle.entries.firstOrNull { it.name == value } ?: dockStyle
+                "dockAutoHide" -> dockAutoHide = value.toBooleanStrictOrNull() ?: dockAutoHide
                 "edgeStripPosition" -> if (value == "bottom" || value == "left") edgeStripPosition = value
                 "edgeStripApps" -> edgeStripApps = if (value.isEmpty()) emptyList()
                     // Cleaned and de-duplicated like the names the app itself makes: a hand-edited or foreign
@@ -782,6 +787,7 @@ object SettingsCodec {
             autoBackupIntervalHours = autoBackupIntervalHours,
             edgeStripEnabled = edgeStripEnabled,
             dockStyle = dockStyle,
+            dockAutoHide = dockAutoHide,
             edgeStripPosition = edgeStripPosition,
             edgeStripApps = edgeStripApps,
             edgeStripBackgroundId = edgeStripBackgroundId,

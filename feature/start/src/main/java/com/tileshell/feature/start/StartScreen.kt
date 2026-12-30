@@ -1274,6 +1274,7 @@ fun StartScreen(
         com.tileshell.core.design.LocalGestureVeto provides gestureVeto,
         LocalWallpaperPageFraction provides wallpaperPageFraction,
         LocalColorTokens provides tokens,
+        com.tileshell.core.design.LocalDockInset provides dockInset(settings, editMode),
         // The app list (letters, jump grid, search) follows the hub colour choice too.
         LocalAccent provides (wallpaperAccent?.takeIf { settings.hubsFollowTiles } ?: accent),
         LocalTileCornerRadius provides settings.cornerRadius,
@@ -1416,7 +1417,8 @@ fun StartScreen(
         // strip is actually rendered and expanded (not just collapsed to its sliver),
         // so the app-list/gear affordance only rises to clear it when it's really there.
         val edgeStripVisible = settings.edgeStripEnabled && settings.hasDockButtons() &&
-            !editMode && expandedFolderId == null && !personalizeOpen && !searchOpen && edgeStripExpanded
+            !editMode && expandedFolderId == null && !personalizeOpen && !searchOpen &&
+            (edgeStripExpanded || !settings.dockAutoHide)
 
         // Page content reused by both layouts. `pageWidthPx` drives the Start grid
         // and its edit-drag hit-testing, so a half-width landscape panel keeps
@@ -2123,6 +2125,7 @@ fun StartScreen(
                 dark = dark,
                 accent = TileAccents.forId(settings.accentId),
                 expanded = edgeStripExpanded,
+                autoHide = settings.dockAutoHide,
                 onExpandedChange = { edgeStripExpanded = it },
                 suppressed = searchOpen,
                 onLaunch = { pkg ->
@@ -2224,6 +2227,8 @@ fun StartScreen(
             enabled = settings.edgeStripEnabled,
             position = settings.edgeStripPosition,
             style = settings.dockStyle,
+            autoHide = settings.dockAutoHide,
+            onAutoHideChange = viewModel::setDockAutoHide,
             onStyleChange = viewModel::setDockStyle,
             selectedApps = settings.edgeStripApps,
             installedApps = apps,
@@ -3701,7 +3706,9 @@ private fun StartPage(
                         Modifier.statusBarsPadding().displayCutoutPadding()
                     },
                 )
-                .navigationBarsPadding(),
+                .navigationBarsPadding()
+                // Inside the scroll, so the last tiles come up clear of an always-shown dock.
+                .padding(bottom = com.tileshell.core.design.LocalDockInset.current),
         ) {
             // "+ add page" (edit mode only): a prominent affordance at the
             // very top of the grid — always available now, like folders
@@ -10500,6 +10507,9 @@ private fun PanchangLanguageAskLayer(viewModel: StartViewModel, dark: Boolean, a
 
 /** See [com.tileshell.core.data.settings.LauncherSettings.tileDepth]; read by [TileView]. */
 internal val LocalTileDepth = androidx.compose.runtime.staticCompositionLocalOf { TileDepth.TILT }
+
+private fun dockInset(settings: LauncherSettings, editing: Boolean) =
+    if (settings.edgeStripEnabled && !settings.dockAutoHide && settings.hasDockButtons() && !editing) STRIP_THICK else 0.dp
 
 private fun LauncherSettings.hasDockButtons(): Boolean =
     dockStyle == com.tileshell.core.data.settings.DockStyle.WINDOWS || edgeStripApps.isNotEmpty()

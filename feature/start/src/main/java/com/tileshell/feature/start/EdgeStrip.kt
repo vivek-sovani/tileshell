@@ -33,6 +33,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +64,7 @@ private val TILE_DP = 48.dp      // slot size — compact touch target
 private val STRIP_ICON = 30.dp   // app icons in the dock
 private val NAV_ICON = 24.dp     // back and search, the size of Windows Phone's
 private val STRIP_GAP = 3.dp
+private const val AUTO_HIDE_MS = 4000L
 
 // The pull tab lies over the top edge of the bar, so it adds no height.
 private val HANDLE_EXTENT = 14.dp
@@ -90,6 +96,8 @@ internal fun BoxScope.EdgeStrip(
     onBack: () -> Unit,
     // Non-null: the Windows Phone dock, a start button in place of the apps.
     onStart: (() -> Unit)? = null,
+    // Hide again after a few seconds; off = always on screen, with no pull tab.
+    autoHide: Boolean = true,
 ) {
     if (apps.isEmpty() && onStart == null) return
 
@@ -103,9 +111,18 @@ internal fun BoxScope.EdgeStrip(
     val fullyHiddenOffset = STRIP_THICK + 12.dp
     val targetOffset = when {
         suppressed || recentsPulsing -> fullyHiddenOffset
-        expanded -> 0.dp
+        expanded || !autoHide -> 0.dp
         else -> collapsedOffset
     }
+    // Any touch on the bar restarts the wait.
+    var touches by remember { mutableStateOf(0) }
+    LaunchedEffect(autoHide, expanded, touches) {
+        if (autoHide && expanded) {
+            delay(AUTO_HIDE_MS)
+            onExpandedChange(false)
+        }
+    }
+
     val offset by animateDpAsState(
         targetValue = targetOffset,
         animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
@@ -137,7 +154,15 @@ internal fun BoxScope.EdgeStrip(
                 modifier = Modifier.matchParentSize(),
             )
         }
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(STRIP_THICK)) {
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxWidth().height(STRIP_THICK).pointerInput(Unit) {
+                // Watch only: the buttons and the row still get the touch.
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    touches++
+                }
+            },
+        ) {
             // Back and search are centred a sixth of the way in from each side.
             val side = (maxWidth / 6 - TILE_DP / 2).coerceAtLeast(0.dp)
             val showRecents = {
@@ -172,8 +197,10 @@ internal fun BoxScope.EdgeStrip(
                 }
                 StripActionButton("search", iconTint, onSearch)
             }
-            StripHandle(accent = accent, thick = handleSize == "thick") {
-                onExpandedChange(!expanded)
+            if (autoHide) {
+                StripHandle(accent = accent, thick = handleSize == "thick") {
+                    onExpandedChange(!expanded)
+                }
             }
         }
     }

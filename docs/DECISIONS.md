@@ -12102,3 +12102,5 @@ letter combinations.
 - **Dock height and ends (user-chosen):** both docks are 48dp like Windows Phone's button bar (was 82), the pull tab lies over the top edge, back is on the left and search on the right, centred a sixth of the way in. The app dock loses its recents button: hold back.
 - **App list spacing (user-requested, measured from the Windows 10 Mobile video):** rows sit 50dp apart with about 6dp between icon squares (were 62dp and 18dp), one and two columns; letter headers keep a little more air. The grid style is unchanged.
 - **Tile labels 12sp (was 13sp):** measured against the Windows 10 Mobile video, on a 360dp-wide screen "Movies & TV" spans about 18% of the width, which is 12sp.
+- **App list labels 17sp (was 16sp), measured from the same video.**
+- **Dock "show the dock" (user-requested):** "auto-hide" (default; now really hides itself 4 s after the last touch, pull tab brings it back) or "always show" (no tab; Start and the app list get bottom room so nothing sits under it).
