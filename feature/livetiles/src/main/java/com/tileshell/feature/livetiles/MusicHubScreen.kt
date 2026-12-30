@@ -67,6 +67,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
@@ -299,8 +302,9 @@ fun MusicHubScreen(
                     }
                     1 -> LibraryPage(context, accent, tokens)
                     2 -> VideosPage(context, accent, tokens)
-                    3 -> PodcastsPage(context, accent, tokens)
-                    4 -> RadioPage(context, accent, tokens)
+                    // Only the page being looked at may take the keyboard: its neighbours are composed too.
+                    3 -> PodcastsPage(context, accent, tokens, shown = pagerState.settledPage == page)
+                    4 -> RadioPage(context, accent, tokens, shown = pagerState.settledPage == page)
                     5 -> MusicAppsPage(context, accent, tokens, musicAppsCatalog, appsEditing)
                     else -> HistoryPage(context, accent, tokens)
                 }
@@ -1048,7 +1052,13 @@ private fun MusicAppsPage(context: Context, accent: Color, tokens: ColorTokens, 
  * submit action needed.
  */
 @Composable
-private fun LibrarySearchField(query: String, onQueryChange: (String) -> Unit, placeholder: String, tokens: ColorTokens) {
+private fun LibrarySearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    placeholder: String,
+    tokens: ColorTokens,
+    focus: FocusRequester? = null,
+) {
     Row(
         modifier = Modifier
             .padding(horizontal = 18.dp)
@@ -1071,7 +1081,7 @@ private fun LibrarySearchField(query: String, onQueryChange: (String) -> Unit, p
                 singleLine = true,
                 textStyle = TextStyle(color = tokens.fg, fontSize = 14.sp),
                 cursorBrush = SolidColor(tokens.fg),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(if (focus != null) Modifier.focusRequester(focus) else Modifier),
             )
         }
         if (query.isNotEmpty()) {
@@ -2258,10 +2268,13 @@ fun formatTrackDuration(durationMs: Long): String {
  * real podcast app doesn't silently follow it.
  */
 @Composable
-private fun PodcastsPage(context: Context, accent: Color, tokens: ColorTokens) {
+private fun PodcastsPage(context: Context, accent: Color, tokens: ColorTokens, shown: Boolean) {
     val scope = rememberCoroutineScope()
-    val subscriptions by PodcastStore.subscriptions(context).collectAsState(initial = emptyList())
-    val recents by MusicRecents.episodes(context).collectAsState(initial = emptyList())
+    // null until read, so a tab with saved shows is never mistaken for an empty one.
+    val savedSubscriptions by PodcastStore.subscriptions(context).collectAsState(initial = null)
+    val savedRecents by MusicRecents.episodes(context).collectAsState(initial = null)
+    val subscriptions = savedSubscriptions.orEmpty()
+    val recents = savedRecents.orEmpty()
     LaunchedEffect(Unit) { PlaybackPositions.ensureLoaded(context) }
     val episodeProgress by PlaybackPositions.podcastStates.collectAsState()
     var query by remember { mutableStateOf("") }
@@ -2274,6 +2287,14 @@ private fun PodcastsPage(context: Context, accent: Color, tokens: ColorTokens) {
     var openFeedUrl by remember { mutableStateOf<String?>(null) }
     var browseOpen by remember { mutableStateOf(false) }
     val categoryActive = selectedGenre != null || selectedCountry != null
+    val searchFocus = remember { FocusRequester() }
+    FocusSearchWhenEmpty(
+        shown = shown,
+        empty = savedSubscriptions?.isEmpty() == true && savedRecents?.isEmpty() == true &&
+            query.isBlank() && !categoryActive,
+        focus = searchFocus,
+        onOpen = { browseOpen = true },
+    )
 
     LaunchedEffect(query) {
         if (query.isBlank()) {
@@ -2352,7 +2373,7 @@ private fun PodcastsPage(context: Context, accent: Color, tokens: ColorTokens) {
             accent = accent,
             tokens = tokens,
         ) {
-            LibrarySearchField(query, { query = it }, "search podcasts", tokens)
+            LibrarySearchField(query, { query = it }, "search podcasts", tokens, searchFocus)
             if (query.isBlank()) {
                 CategoryChipRow(PODCAST_GENRES.map { it.label }, selectedGenre?.label, accent, tokens) { label ->
                     val genre = PODCAST_GENRES.first { it.label == label }
@@ -2386,7 +2407,7 @@ private fun PodcastsPage(context: Context, accent: Color, tokens: ColorTokens) {
                 onToggleSubscribe = ::toggleSubscribe,
             )
             subscriptions.isEmpty() && recents.isEmpty() ->
-                LibraryEmptyState("tap search to find podcasts or pick a category", tokens)
+                LibraryEmptyState("type to find podcasts or pick a category", tokens)
             else -> Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -2432,6 +2453,28 @@ private fun PodcastsPage(context: Context, accent: Color, tokens: ColorTokens) {
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * A podcasts or radio tab with nothing saved yet has nothing to show but its
+ * search: [onOpen] unfolds the box and the category pills, and the box takes the
+ * keyboard. Leaving the tab gives the keyboard back.
+ */
+@Composable
+private fun FocusSearchWhenEmpty(shown: Boolean, empty: Boolean, focus: FocusRequester, onOpen: () -> Unit) {
+    val focusManager = LocalFocusManager.current
+    var took by remember { mutableStateOf(false) }
+    LaunchedEffect(shown, empty) {
+        if (shown && empty && !took) {
+            onOpen()
+            // The box has to be on screen before it can take focus.
+            delay(150)
+            took = runCatching { focus.requestFocus() }.isSuccess
+        } else if (!shown && took) {
+            focusManager.clearFocus()
+            took = false
         }
     }
 }
@@ -2819,9 +2862,11 @@ private fun RecentEpisodeRow(
  * playing immediately (a live stream has nothing to "browse into" first).
  */
 @Composable
-private fun RadioPage(context: Context, accent: Color, tokens: ColorTokens) {
-    val favorites by RadioFavoritesStore.favorites(context).collectAsState(initial = emptyList())
-    val recents by MusicRecents.stations(context).collectAsState(initial = emptyList())
+private fun RadioPage(context: Context, accent: Color, tokens: ColorTokens, shown: Boolean) {
+    val savedFavorites by RadioFavoritesStore.favorites(context).collectAsState(initial = null)
+    val savedRecents by MusicRecents.stations(context).collectAsState(initial = null)
+    val favorites = savedFavorites.orEmpty()
+    val recents = savedRecents.orEmpty()
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<RadioStation>>(emptyList()) }
     var searching by remember { mutableStateOf(false) }
@@ -2832,6 +2877,14 @@ private fun RadioPage(context: Context, accent: Color, tokens: ColorTokens) {
     var loadingCategory by remember { mutableStateOf(false) }
     var browseOpen by remember { mutableStateOf(false) }
     val categoryActive = selectedGenre != null || selectedLanguage != null || selectedCountry != null
+    val searchFocus = remember { FocusRequester() }
+    FocusSearchWhenEmpty(
+        shown = shown,
+        empty = savedFavorites?.isEmpty() == true && savedRecents?.isEmpty() == true &&
+            query.isBlank() && !categoryActive,
+        focus = searchFocus,
+        onOpen = { browseOpen = true },
+    )
 
     LaunchedEffect(query) {
         if (query.isBlank()) {
@@ -2875,7 +2928,7 @@ private fun RadioPage(context: Context, accent: Color, tokens: ColorTokens) {
             accent = accent,
             tokens = tokens,
         ) {
-            LibrarySearchField(query, { query = it }, "search radio stations", tokens)
+            LibrarySearchField(query, { query = it }, "search radio stations", tokens, searchFocus)
             if (query.isBlank()) {
                 CategoryChipRow(RADIO_GENRES, selectedGenre, accent, tokens) { tag ->
                     selectedGenre = tag.takeUnless { it == selectedGenre }
@@ -2897,7 +2950,7 @@ private fun RadioPage(context: Context, accent: Color, tokens: ColorTokens) {
             categoryActive && categoryResults.isEmpty() -> LibraryEmptyState("no matches", tokens)
             categoryActive -> RadioStationList(categoryResults, favorites, context, accent, tokens)
             favorites.isEmpty() && recents.isEmpty() ->
-                LibraryEmptyState("tap search to find radio stations or pick a category", tokens)
+                LibraryEmptyState("type to find radio stations or pick a category", tokens)
             else -> RadioStationList(
                 favorites.map { it.toRadioStation() },
                 favorites,
