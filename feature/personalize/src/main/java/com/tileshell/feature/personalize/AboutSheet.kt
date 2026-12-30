@@ -439,7 +439,7 @@ fun AboutSheet(
                             accent = accent,
                             tokens = tokens,
                             items = listOf(
-                                "personalize is a Windows Phone settings list — device, theme, start, applications, backups & reset and help & about",
+                                "personalize is a Windows Phone settings list — device, theme, start, the app settings, backups & reset and help & about",
                                 "the device page has wi-fi, bluetooth, location, do not disturb, screen timeout, rotation lock, brightness, media and ring volume, ringtone and, last, android settings for everything else; on / off switches where a setting has two states, and a long press opens its Android screen",
                                 "search settings in personalize — type what you want to change and tap the result to jump to it",
                                 "14 accent colours to choose from",
@@ -487,7 +487,7 @@ fun AboutSheet(
                                 accent = accent,
                                 tokens = tokens,
                                 items = listOf(
-                                    "a metro-style keyboard in your accent colour and theme — turn it on in personalize · applications · keyboard · tileshell keyboard, then choose it when you type",
+                                    "a metro-style keyboard in your accent colour and theme — turn it on in personalize · keyboard · tileshell keyboard, then choose it when you type",
                                     "wordflow: swipe across letters to type a word (on by default; turn it off in keyboard settings), plus suggestions and autocorrect that learns your words",
                                     "smart touch and touch calibration: likely next letters are easier to hit, and the keyboard learns where your thumbs land — only a few numbers are kept, never what you type",
                                     "key size, key spacing and a one-tap \"windows phone look\" (large keys, tight gaps), and light, medium or strong key haptics",

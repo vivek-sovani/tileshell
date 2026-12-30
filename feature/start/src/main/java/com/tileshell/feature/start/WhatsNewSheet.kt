@@ -257,13 +257,13 @@ private fun KeyboardIntro(accent: Color) {
             Text(
                 "to turn it on: 1) tap the link below, find \"tileshell keyboard\" in android's keyboard list and switch it on; " +
                     "2) open any text box, tap the keyboard icon at the bottom right of the screen and choose tileshell keyboard. " +
-                    "you can also start from personalize › applications · keyboard.",
+                    "you can also start from personalize › keyboard.",
                 color = Color(0xFF9A9AA8),
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
             )
             Text(
-                if (enabled) "turned on — choose it when you type, or in personalize › applications · keyboard" else "turn it on in android's keyboard settings  ›",
+                if (enabled) "turned on — choose it when you type, or in personalize › keyboard" else "turn it on in android's keyboard settings  ›",
                 color = accent,
                 fontSize = 13.sp,
                 modifier = Modifier

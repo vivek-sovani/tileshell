@@ -38,18 +38,16 @@ internal enum class SettingsPage(val title: String) {
     GLANCE("glance & news"),
     APP_LIST("app list"),
     START_GROUP("start"),
-    APPS("applications"),
 }
 
 /** Where back goes from a page; null = the settings list. */
 internal fun SettingsPage.parent(): SettingsPage? = when (this) {
     SettingsPage.WALLPAPER -> SettingsPage.THEME
     SettingsPage.START, SettingsPage.TILES, SettingsPage.APP_LIST, SettingsPage.LOCK -> SettingsPage.START_GROUP
+    SettingsPage.THEME, SettingsPage.DEVICE, SettingsPage.BACKUP, SettingsPage.HELP,
+    SettingsPage.START_GROUP,
     SettingsPage.LIVE_TILES, SettingsPage.LIVE_PHOTOS, SettingsPage.GLANCE,
     SettingsPage.KEYBOARD, SettingsPage.ANDROID,
-    -> SettingsPage.APPS
-    SettingsPage.THEME, SettingsPage.DEVICE, SettingsPage.BACKUP, SettingsPage.HELP,
-    SettingsPage.START_GROUP, SettingsPage.APPS,
     -> null
 }
 

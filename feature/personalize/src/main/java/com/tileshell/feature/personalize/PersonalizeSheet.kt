@@ -512,11 +512,26 @@ fun PersonalizeSheet(
         WallpaperType.BING -> "bing daily"
         WallpaperType.STOCK -> "stock"
     }
+    fun applicationRows() = listOfNotNull(
+        row("live tiles", if (liveTilesEnabled) "on" else "off", SettingsPage.LIVE_TILES),
+        SettingsRow("refresh rates", "weather, news, stocks, sports") { liveRefreshOpen = true },
+        row("glance & news", if (feedEnabled) "feed page on" else "feed page off", SettingsPage.GLANCE),
+        row("live photos", photosSummary(photoUris.size), SettingsPage.LIVE_PHOTOS),
+        SettingsRow("category folders", "group apps by what they do", onFolders),
+        SettingsRow("hidden apps", "bring back apps you hid", onHiddenApps),
+        SettingsRow("permissions", "what tileshell can use", onPermissions),
+        if (com.tileshell.core.data.KeyboardFeature.ENABLED) row("keyboard", "tileshell keyboard (beta)", SettingsPage.KEYBOARD) else null,
+        if (!isDefaultLauncher || QuickSettingsTile.showInPersonalize(context)) {
+            row("home app & quick tile", if (isDefaultLauncher) "add to quick settings" else "tileshell is not your home app yet", SettingsPage.ANDROID)
+        } else {
+            null
+        },
+    )
     fun topRows() = listOf(
         row("device", "wi-fi, bluetooth, sound, display, android settings", SettingsPage.DEVICE),
         row("theme", "${themeSummary(followSystemTheme, dark)}, colours, wallpaper", SettingsPage.THEME),
         row("start", "tiles, app list, dock, lock & status bar", SettingsPage.START_GROUP),
-        row("applications", "live tiles, glance, folders, hidden apps", SettingsPage.APPS),
+    ) + applicationRows() + listOf(
         row("backups & reset", "snapshots, backup file, reset", SettingsPage.BACKUP),
         row("help & about", "guide, features & info", SettingsPage.HELP),
     )
@@ -540,21 +555,6 @@ fun PersonalizeSheet(
         row("app list", appListSummary(appListStyle.name, appListPivot), SettingsPage.APP_LIST),
         SettingsRow("dock", if (edgeStripEnabled) "on" else "off", onEdgeStrip),
         row("lock & status bar", lockSummary(hideStatusBar, doubleTapLock), SettingsPage.LOCK),
-    )
-    fun applicationRows() = listOfNotNull(
-        row("live tiles", if (liveTilesEnabled) "on" else "off", SettingsPage.LIVE_TILES),
-        SettingsRow("refresh rates", "weather, news, stocks, sports") { liveRefreshOpen = true },
-        row("glance & news", if (feedEnabled) "feed page on" else "feed page off", SettingsPage.GLANCE),
-        row("live photos", photosSummary(photoUris.size), SettingsPage.LIVE_PHOTOS),
-        SettingsRow("category folders", "group apps by what they do", onFolders),
-        SettingsRow("hidden apps", "bring back apps you hid", onHiddenApps),
-        SettingsRow("permissions", "what tileshell can use", onPermissions),
-        if (com.tileshell.core.data.KeyboardFeature.ENABLED) row("keyboard", "tileshell keyboard (beta)", SettingsPage.KEYBOARD) else null,
-        if (!isDefaultLauncher || QuickSettingsTile.showInPersonalize(context)) {
-            row("home app & quick tile", if (isDefaultLauncher) "add to quick settings" else "tileshell is not your home app yet", SettingsPage.ANDROID)
-        } else {
-            null
-        },
     )
 
     SheetStage(rightHalf = rightHalf, backdrop = true, modifier = modifier) {
@@ -1033,7 +1033,6 @@ fun PersonalizeSheet(
                                 }
                                 SettingsPage.DEVICE -> SettingsRows(deviceRows, accent, tokens)
                                 SettingsPage.START_GROUP -> SettingsRows(startRows(), accent, tokens)
-                                SettingsPage.APPS -> SettingsRows(applicationRows(), accent, tokens)
                                 SettingsPage.ANDROID -> {
                                     SettingBlock(null, anchor = "add to quick settings") { QuickSettingsTileRow(tokens, accent) }
                                     if (!isDefaultLauncher) {
