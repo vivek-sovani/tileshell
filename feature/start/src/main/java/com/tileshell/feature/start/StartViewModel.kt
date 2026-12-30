@@ -3462,10 +3462,6 @@ class StartViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) { settingsRepository.setDockAutoHide(autoHide) }
     }
 
-    fun setDockOverApps(overApps: Boolean) {
-        viewModelScope.launch(Dispatchers.IO) { settingsRepository.setDockOverApps(overApps) }
-    }
-
     fun setDockStyle(style: com.tileshell.core.data.settings.DockStyle) {
         viewModelScope.launch(Dispatchers.IO) { settingsRepository.setDockStyle(style) }
     }

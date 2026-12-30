@@ -22,21 +22,6 @@ android {
 
     defaultConfig {
         applicationId = "com.tileshell"
-        val dockOverApps = providers.gradleProperty("tileshell.dockOverApps").orNull?.toBoolean() ?: false
-        resValue(
-            "string",
-            "lock_accessibility_service_description",
-            "Lets TileShell lock the screen (keeping fingerprint unlock available), open recent " +
-                "apps from its dock, and open the notification shade when you swipe down from the " +
-                "screen edge — only when you ask. " +
-                (if (dockOverApps) {
-                    "If you turn on showing the dock over apps, it also draws that dock on top of " +
-                        "other apps and presses back, Home or recent apps when you tap it. "
-                } else {
-                    ""
-                }) +
-                "It does not read your screen, other apps or what you type.",
-        )
         minSdk = 26
         targetSdk = 36
         // versionCode: 10 = v1.0; patches → 11, 12 …; v1.1 → 20, etc.
@@ -813,7 +798,6 @@ android {
 
     buildFeatures {
         compose = true
-        resValues = true
     }
 }
 

@@ -21,9 +21,6 @@ android {
         // gradle.properties → tileshell.healthConnect; see HealthConnectFeature.
         val healthConnect = providers.gradleProperty("tileshell.healthConnect").orNull?.toBoolean() ?: false
         buildConfigField("boolean", "HEALTH_CONNECT", healthConnect.toString())
-        // gradle.properties → tileshell.dockOverApps; see DockOverAppsFeature.
-        val dockOverApps = providers.gradleProperty("tileshell.dockOverApps").orNull?.toBoolean() ?: false
-        buildConfigField("boolean", "DOCK_OVER_APPS", dockOverApps.toString())
     }
 
     buildTypes {

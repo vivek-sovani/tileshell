@@ -82,8 +82,6 @@ fun EdgeStripSheet(
     style: DockStyle,
     autoHide: Boolean,
     onAutoHideChange: (Boolean) -> Unit,
-    overApps: Boolean,
-    onOverAppsChange: (Boolean) -> Unit,
     onStyleChange: (DockStyle) -> Unit,
     onPositionChange: (String) -> Unit,
     onAppsChange: (List<String>) -> Unit,
@@ -217,22 +215,6 @@ fun EdgeStripSheet(
                                         },
                                         onPick = onAutoHideChange,
                                     )
-                                }
-                            }
-                        }
-                        // ---- over other apps ----
-                        if (com.tileshell.core.data.DockOverAppsFeature.ENABLED) {
-                            item {
-                                CompositionLocalProvider(LocalSettingStyle provides SettingStyle(accent, tokens)) {
-                                    Box(modifier = Modifier.padding(bottom = 8.dp)) {
-                                        SettingSwitch(
-                                            "show the dock over apps",
-                                            overApps,
-                                            hint = "a thin tab at the bottom of other apps. tap it for the dock; " +
-                                                "hold back for recent apps. needs the accessibility service",
-                                            onChange = onOverAppsChange,
-                                        )
-                                    }
                                 }
                             }
                         }

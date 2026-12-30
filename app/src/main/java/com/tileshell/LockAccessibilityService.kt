@@ -10,19 +10,12 @@ import androidx.annotation.RequiresApi
 
 class LockAccessibilityService : AccessibilityService() {
 
-    private var dock: DockOverlay? = null
-
     override fun onServiceConnected() {
         instance = this
-        if (com.tileshell.core.data.DockOverAppsFeature.ENABLED && dock == null) {
-            dock = DockOverlay(this).also { it.start() }
-        }
     }
 
     override fun onUnbind(intent: android.content.Intent): Boolean {
         instance = null
-        dock?.stop()
-        dock = null
         return super.onUnbind(intent)
     }
 
@@ -67,11 +60,6 @@ class LockAccessibilityService : AccessibilityService() {
 
         @RequiresApi(Build.VERSION_CODES.P)
         fun lockScreen(): Boolean = instance?.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN) == true
-
-        /** TileShell came on or left the screen. */
-        fun refreshDock() {
-            instance?.dock?.refresh()
-        }
 
         fun showRecents(): Boolean = instance?.performGlobalAction(GLOBAL_ACTION_RECENTS) == true
 
