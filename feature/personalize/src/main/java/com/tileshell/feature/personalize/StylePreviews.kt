@@ -191,14 +191,7 @@ internal fun DrawScope.appListSample(choice: AppListStyle, accent: Color, tokens
         AppListStyle.ICONS, AppListStyle.TILES -> {
             val tiles = choice == AppListStyle.TILES
             var y = h * 0.08f
-            if (tiles) {
-                val side = w * 0.2f
-                drawRect(accent, Offset(pad, y), Size(side, side), style = Stroke(1.dp.toPx()))
-                y += side + h * 0.035f
-            } else {
-                block(pad, y + h * 0.02f, w * 0.1f, h * 0.045f, accent)
-                y += h * 0.11f
-            }
+            y += letter(pad, y, accent, tiles)
             repeat(5) { i ->
                 val side = w * 0.2f
                 if (tiles) {
@@ -207,36 +200,61 @@ internal fun DrawScope.appListSample(choice: AppListStyle, accent: Color, tokens
                 } else {
                     disc(pad, y, side, APP_COLOURS[i % 4])
                 }
-                words(pad + side + w * 0.09f, y + side * 0.42f, w * (0.42f - 0.05f * (i % 3)), tokens)
+                val name = w * (0.42f - 0.05f * (i % 3))
+                words(pad + side + w * 0.09f, y + side * 0.42f, name, tokens)
+                if (i == 1) count(pad + side + w * 0.14f + name, y + side * 0.42f, accent)
                 y += side + h * 0.035f
             }
         }
         AppListStyle.GRID -> {
             val gap = w * 0.05f
             val side = (w - 2 * pad - 3 * gap) / 4f
-            repeat(4) { row ->
+            var y = h * 0.08f
+            y += letter(pad, y, accent, true)
+            repeat(3) { row ->
                 repeat(4) { col ->
                     val x = pad + col * (side + gap)
-                    val y = h * 0.1f + row * (side + h * 0.1f)
-                    block(x, y, side, side, APP_COLOURS[(row + col) % 4])
-                    words(x, y + side + h * 0.025f, side, tokens)
+                    val top = y + row * (side + h * 0.1f)
+                    block(x, top, side, side, APP_COLOURS[(row + col) % 4])
+                    words(x, top + side + h * 0.025f, side * 0.75f, tokens)
+                    if (row == 0 && col == 1) count(x + side * 0.82f, top + side + h * 0.025f, accent)
                 }
             }
         }
         AppListStyle.TWO_COLUMNS -> {
             val side = w * 0.17f
             val half = (w - 2 * pad) / 2f
-            repeat(5) { row ->
+            var y = h * 0.08f
+            y += letter(pad, y, accent, true)
+            repeat(4) { row ->
                 repeat(2) { col ->
                     val x = pad + col * half
-                    val y = h * 0.09f + row * (side + h * 0.06f)
-                    block(x, y, side, side, APP_COLOURS[(row + col) % 4])
-                    words(x + side + w * 0.04f, y + side * 0.42f, half - side - w * 0.09f, tokens)
+                    val top = y + row * (side + h * 0.05f)
+                    val name = half - side - w * 0.14f
+                    block(x, top, side, side, APP_COLOURS[(row + col) % 4])
+                    words(x + side + w * 0.04f, top + side * 0.42f, name, tokens)
+                    if (row == 0 && col == 0) count(x + side + w * 0.07f + name, top + side * 0.42f, accent)
                 }
             }
         }
     }
 }
+
+/** A letter header in the accent (an outlined square in the tile styles); returns the room it took. */
+private fun DrawScope.letter(x: Float, y: Float, accent: Color, square: Boolean): Float {
+    if (!square) {
+        block(x, y + size.height * 0.02f, size.width * 0.1f, size.height * 0.045f, accent)
+        return size.height * 0.11f
+    }
+    val side = size.width * 0.17f
+    drawRect(accent, Offset(x, y), Size(side, side), style = Stroke(1.5.dp.toPx()))
+    block(x + side * 0.25f, y + side * 0.62f, side * 0.3f, side * 0.16f, accent)
+    return side + size.height * 0.035f
+}
+
+/** A notification count after a name, in the accent. */
+private fun DrawScope.count(x: Float, y: Float, accent: Color) =
+    block(x, y - size.height * 0.01f, size.width * 0.06f, size.height * 0.042f, accent)
 
 /** A stand-in wallpaper, so what shows through a tile can be seen. */
 private fun DrawScope.wallpaper(accent: Color) {
@@ -300,6 +318,7 @@ internal fun DrawScope.tileStyleSample(choice: TileStyleSample, accent: Color, t
 
 internal fun DrawScope.glassColourSample(
     choice: GlassColor,
+    source: TileColorSource,
     accent: Color,
     wallpaperColour: Color,
     strength: Float,
@@ -309,7 +328,11 @@ internal fun DrawScope.glassColourSample(
     val share = 0.14f + 0.36f * strength.coerceIn(0f, 1f)
     sampleTiles(0.05f) { n, x, y, w, h ->
         val fill = when (choice) {
-            GlassColor.TILE -> lerp(tokens.bg, APP_COLOURS[n % 4], share)
+            // each tile's own colour: one accent, unless tiles are multicolour or take app icons'
+            GlassColor.TILE -> {
+                val own = source == TileColorSource.MULTICOLOR || source == TileColorSource.APP_ICON
+                lerp(tokens.bg, if (own) APP_COLOURS[n % 4] else accent, share)
+            }
             GlassColor.SMOKE -> Color(0xFF55555E)
             GlassColor.WALLPAPER -> lerp(tokens.bg, wallpaperColour, share)
             GlassColor.ACCENT -> lerp(tokens.bg, accent, share)

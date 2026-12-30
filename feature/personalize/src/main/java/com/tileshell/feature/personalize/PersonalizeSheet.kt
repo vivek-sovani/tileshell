@@ -669,7 +669,7 @@ fun PersonalizeSheet(
                                         ),
                                         tileColorSource,
                                         onPick = onTileColorSourceChange,
-                                    ) { tileColourSample(it, accent, wallpaperAccentPreview) }
+                                    ) { tileColourSample(it, TileAccents.forId(accentId), wallpaperAccentPreview) }
                                     // Only when tiles take the wallpaper's colour: otherwise hubs have one colour to use anyway.
                                     if (tileColorSource == TileColorSource.WALLPAPER_ACCENT) {
                                         SettingChoice(
@@ -869,7 +869,7 @@ fun PersonalizeSheet(
                                                     com.tileshell.core.data.settings.GlassColor.FROST -> "softens the wallpaper behind each tile (photos)"
                                                 },
                                                 onPick = onGlassColorChange,
-                                            ) { glassColourSample(it, accent, wallpaperAccentPreview, tintStrength, tokens) }
+                                            ) { glassColourSample(it, tileColorSource, accent, wallpaperAccentPreview, tintStrength, tokens) }
                                             SettingSlider("tint strength", tintStrength, 0f..1f, { "${(it * 100).roundToInt()}%" }, onTintStrengthChange)
                                         }
                                         if (style == TileBackgroundStyle.TRANSPARENT || style == TileBackgroundStyle.BORDERLESS) {
