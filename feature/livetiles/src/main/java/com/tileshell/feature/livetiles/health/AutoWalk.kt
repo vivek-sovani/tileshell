@@ -29,7 +29,8 @@ import java.util.concurrent.TimeUnit
 
 /**
  * "Ask to start a walk" (health settings, off by default). While on, Google Play services watches for walking and
- * records steps on the phone; on walking, a notification with a sound offers to start a walk, and a walk started while
+ * records steps on the phone; on walking, [WalkWatchService] waits until one has walked long enough, then a
+ * notification with a sound (and, if asked, a spoken line) offers to start a walk, and a walk started while
  * it is up takes in what was already walked. Nothing starts without the tap.
  */
 object AutoWalk {
@@ -53,7 +54,7 @@ object AutoWalk {
     @Suppress("MissingPermission")
     fun sync(context: Context) {
         val app = context.applicationContext
-        val on = HealthPrefs.current(app).askToStart && WalkSession.canWalk(app) && available(app)
+        val on = HealthPrefs.current(app).askAfterMin > 0 && WalkSession.canWalk(app) && available(app)
         val was = prefs(app).getBoolean(KEY_ON, false)
         if (!on && !was) return
         runCatching {
@@ -69,20 +70,36 @@ object AutoWalk {
             } else {
                 recognition.removeActivityTransitionUpdates(detectedIntent(app))
                 recording.unsubscribe(LocalDataType.TYPE_STEP_COUNT_DELTA)
+                app.stopService(Intent(app, WalkWatchService::class.java))
                 cancelPrompt(app)
             }
             prefs(app).edit().putBoolean(KEY_ON, on).apply()
         }
     }
 
+    /** Walking noticed: watch it until it has lasted long enough to be worth asking about. */
     internal fun onDetected(context: Context) {
         val app = context.applicationContext
-        if (!HealthPrefs.current(app).askToStart || !WalkSession.canWalk(app) || WalkSession.state.value.running) return
+        if (!wanted(app)) return
+        runCatching { app.startForegroundService(Intent(app, WalkWatchService::class.java)) }
+    }
+
+    /** Whether a prompt may be put now: the setting is on, no walk runs, and neither a prompt nor a walk was just now. */
+    internal fun wanted(app: Context): Boolean {
+        if (HealthPrefs.current(app).askAfterMin <= 0 || !WalkSession.canWalk(app) || WalkSession.state.value.running) return false
         val now = System.currentTimeMillis()
         val p = prefs(app)
-        if (now - p.getLong(KEY_PROMPTED, 0L) < PROMPT_GAP_MS || now - p.getLong(KEY_ENDED, 0L) < AFTER_WALK_MS) return
-        p.edit().putLong(KEY_PROMPTED, now).apply()
+        return now - p.getLong(KEY_PROMPTED, 0L) >= PROMPT_GAP_MS && now - p.getLong(KEY_ENDED, 0L) >= AFTER_WALK_MS
+    }
+
+    internal fun ask(app: Context) {
+        prefs(app).edit().putLong(KEY_PROMPTED, System.currentTimeMillis()).apply()
         post(app)
+    }
+
+    /** The walking already on record before now, breaks left out; null when the history has none. */
+    internal fun walkedSoFar(context: Context, done: (EarlierWalk?) -> Unit) {
+        read(context, System.currentTimeMillis(), prefs(context).getLong(KEY_ENDED, 0L), WALK_BREAK_MS, done)
     }
 
     /** A walk began at [startedMs], from the prompt or anywhere else while the prompt was up. */
@@ -90,18 +107,19 @@ object AutoWalk {
         val p = prefs(context)
         val prompted = p.getLong(KEY_PROMPTED, 0L)
         cancelPrompt(context)
-        if (!HealthPrefs.current(context).askToStart || startedMs - prompted >= PROMPT_LIFE_MS) return
+        if (HealthPrefs.current(context).askAfterMin <= 0 || startedMs - prompted >= PROMPT_LIFE_MS) return
         val notBefore = p.getLong(KEY_ENDED, 0L)
-        read(context, startedMs, notBefore)
+        val add: (EarlierWalk?) -> Unit = { walk -> walk?.let { WalkSession.addEarlier(startedMs, it) } }
+        read(context, startedMs, notBefore, PROMPT_LIFE_MS, add)
         // The newest steps reach the history a little late, so it is read once more.
-        Handler(Looper.getMainLooper()).postDelayed({ read(context, startedMs, notBefore) }, REREAD_MS)
+        Handler(Looper.getMainLooper()).postDelayed({ read(context, startedMs, notBefore, PROMPT_LIFE_MS, add) }, REREAD_MS)
     }
 
     internal fun onWalkEnded(context: Context) {
         prefs(context).edit().putLong(KEY_ENDED, System.currentTimeMillis()).apply()
     }
 
-    private fun read(context: Context, untilMs: Long, notBeforeMs: Long) {
+    private fun read(context: Context, untilMs: Long, notBeforeMs: Long, latestQuietMs: Long, done: (EarlierWalk?) -> Unit) {
         runCatching {
             val request = LocalDataReadRequest.Builder()
                 .aggregate(LocalDataType.TYPE_STEP_COUNT_DELTA)
@@ -113,7 +131,7 @@ object AutoWalk {
                     val steps = bucket.dataSets.flatMap { it.dataPoints }.sumOf { it.getValue(LocalField.FIELD_STEPS).asInt() }
                     StepSpan(bucket.getStartTime(TimeUnit.MILLISECONDS), bucket.getEndTime(TimeUnit.MILLISECONDS), steps)
                 }
-                walkedBefore(spans, untilMs, notBeforeMs)?.let { WalkSession.addEarlier(untilMs, it) }
+                done(walkedBefore(spans, untilMs, notBeforeMs, latestQuietMs))
             }
         }
     }

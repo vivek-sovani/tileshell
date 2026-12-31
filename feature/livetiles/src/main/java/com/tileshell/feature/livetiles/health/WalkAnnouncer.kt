@@ -42,6 +42,14 @@ class WalkAnnouncer(context: Context) {
         }
     }
 
+    /** Speaks [text] without a beep, after [delayMs]. */
+    fun say(text: String, delayMs: Long) {
+        main.postDelayed({
+            takeFocus()
+            speak(text)
+        }, delayMs)
+    }
+
     fun shutdown() {
         main.post {
             runCatching { tts?.stop(); tts?.shutdown() }

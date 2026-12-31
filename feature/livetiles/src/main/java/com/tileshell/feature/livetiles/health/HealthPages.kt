@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -527,12 +528,18 @@ fun SleepPage(settings: HealthSettings, tokens: ColorTokens, accent: Color, onOp
         }
     }
     val v = view
+    // The night tapped in the week chart (days from Monday); null shows last night.
+    var picked by remember { mutableStateOf<Int?>(null) }
+    val shownDay = v?.let { view -> picked?.let { view.monday + it } ?: view.today }
+    val shown = v?.let { view -> picked?.let { view.nights.getOrNull(it) } ?: view.last.takeIf { picked == null } }
     val alarm = remember { runCatching { context.getSystemService(AlarmManager::class.java)?.nextAlarmClock }.getOrNull() }
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 4.dp)) {
         item(key = "head") {
-            val est = v?.last
+            val est = shown
             Column(modifier = Modifier.padding(top = 8.dp)) {
-                Caption("LAST NIGHT · ESTIMATE", tokens)
+                val night = if (shownDay == null || shownDay == v?.today) "LAST NIGHT"
+                else LocalDate.ofEpochDay(shownDay).let { d -> "${d.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH)} ${d.dayOfMonth} ${d.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)} · NIGHT BEFORE".uppercase(Locale.ENGLISH) }
+                Caption("$night · ESTIMATE", tokens)
                 Text(est?.let { sleepDurationLabel(it.durationMs) } ?: if (v == null) "…" else "—", color = tokens.fg, fontSize = 48.sp, fontWeight = FontWeight.ExtraLight)
                 Text(
                     est?.let { "${clockLabel(it.start)} → ${clockLabel(it.end)} · ${pickupLabel(it.pickups.size)}" }
@@ -541,17 +548,17 @@ fun SleepPage(settings: HealthSettings, tokens: ColorTokens, accent: Color, onOp
                 )
             }
         }
-        if (v?.last != null) item(key = "timeline") {
-            val est = v.last
+        if (v != null && shown != null && shownDay != null) item(key = "timeline") {
+            val est = shown
             Column(modifier = Modifier.fillMaxWidth().padding(top = 14.dp)) {
                 Canvas(modifier = Modifier.fillMaxWidth().height(30.dp)) {
                     drawRect(tokens.sheetLine, Offset.Zero, size)
-                    val a = timelineFraction(est.start, v.today) * size.width
-                    val b = timelineFraction(est.end, v.today) * size.width
+                    val a = timelineFraction(est.start, shownDay) * size.width
+                    val b = timelineFraction(est.end, shownDay) * size.width
                     drawRect(accent.copy(alpha = 0.85f), Offset(a, 0f), Size((b - a).coerceAtLeast(2f), size.height))
                     est.pickups.forEach { p ->
-                        val x = timelineFraction(p.start, v.today) * size.width
-                        val w = (timelineFraction(p.end, v.today) * size.width - x).coerceAtLeast(2.dp.toPx())
+                        val x = timelineFraction(p.start, shownDay) * size.width
+                        val w = (timelineFraction(p.end, shownDay) * size.width - x).coerceAtLeast(2.dp.toPx())
                         drawRect(tokens.bg, Offset(x, 0f), Size(w, size.height))
                     }
                 }
@@ -564,16 +571,24 @@ fun SleepPage(settings: HealthSettings, tokens: ColorTokens, accent: Color, onOp
             item(key = "week") {
                 val top = 10 * 3_600_000L
                 Column(modifier = Modifier.fillMaxWidth().padding(top = 20.dp)) {
-                    Caption("THIS WEEK", tokens)
+                    Caption("THIS WEEK · TAP A BAR", tokens)
                     Row(modifier = Modifier.fillMaxWidth().height(90.dp).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
                         v.nights.forEachIndexed { i, n ->
                             val frac = ((n?.durationMs ?: 0L).toFloat() / top).coerceIn(0f, 1f)
                             val color = when {
                                 n == null -> Color.Transparent
-                                v.monday + i == v.today -> accent
+                                v.monday + i == shownDay -> accent
                                 else -> tokens.fgDim.copy(alpha = 0.45f)
                             }
-                            Box(modifier = Modifier.weight(1f).height((82 * frac).coerceAtLeast(if (n != null) 2f else 0f).dp).background(color))
+                            // The whole column takes the tap, so a short bar is as easy to hit as a long one.
+                            Box(
+                                modifier = Modifier.weight(1f).fillMaxHeight().then(
+                                    if (n != null) Modifier.clickable { picked = i.takeIf { v.monday + i != v.today } } else Modifier,
+                                ),
+                                contentAlignment = Alignment.BottomCenter,
+                            ) {
+                                Box(modifier = Modifier.fillMaxWidth().height((82 * frac).coerceAtLeast(if (n != null) 2f else 0f).dp).background(color))
+                            }
                         }
                     }
                     Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -4,6 +4,13 @@
     <!-- Walking detection ("ask to start a walk") on Android 9 and older; no prompt. -->
     <uses-permission android:name="com.google.android.gms.permission.ACTIVITY_RECOGNITION" />
 
+    <!-- The text-to-speech engine, for the spoken walk lines (package visibility, Android 11+). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <application>
 
         <!--
@@ -45,6 +52,12 @@
             android:name=".health.WalkService"
             android:exported="false"
             android:foregroundServiceType="health|location" />
+
+        <!-- "Ask to start a walk": follows a noticed walk for a few minutes before asking. -->
+        <service
+            android:name=".health.WalkWatchService"
+            android:exported="false"
+            android:foregroundServiceType="health" />
 
         <!-- Health hub bedtime reminder (off by default) and its re-arming after a restart. -->
         <receiver

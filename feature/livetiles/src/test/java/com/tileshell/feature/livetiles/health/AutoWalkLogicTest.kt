@@ -31,6 +31,26 @@ class AutoWalkLogicTest {
         assertEquals(100, walkedBefore(spans(100, 100, 0, 0, 0, 100), now)!!.steps)
     }
 
+    @Test fun `a stop of two minutes is still the same walk`() {
+        assertEquals(200, walkedBefore(spans(100, 0, 0, 100), now)!!.steps)
+    }
+
+    @Test fun `while watching, a walk ended a while ago does not count`() {
+        assertNull(walkedBefore(spans(100, 100, 0, 0, 0, 0), now, latestQuietMs = WALK_BREAK_MS))
+    }
+
+    @Test fun `asks only after the chosen walking time`() {
+        assertEquals(AskStep.WAIT, askStep(2 * m, 0, 3 * m, 2 * m))
+        assertEquals(AskStep.ASK, askStep(3 * m, 0, 3 * m, 4 * m))
+        assertEquals(AskStep.WAIT, askStep(4 * m, 0, 5 * m, 6 * m))
+    }
+
+    @Test fun `a stop up to two minutes is waited through, a longer one gives up`() {
+        assertEquals(AskStep.WAIT, askStep(2 * m, 2 * m, 3 * m, 4 * m))
+        assertEquals(AskStep.GIVE_UP, askStep(2 * m, 2 * m + 1, 3 * m, 5 * m))
+        assertEquals(AskStep.GIVE_UP, askStep(1 * m, 0, 3 * m, WATCH_MAX_MS + 1))
+    }
+
     @Test fun `a tap some minutes after stopping still counts it`() {
         assertEquals(200, walkedBefore(spans(100, 100, 0, 0, 0, 0, 0), now)!!.steps)
     }

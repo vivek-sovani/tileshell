@@ -12049,6 +12049,20 @@ Checked against Android's foreground-service documentation.
 - **Alternative:** the same detection posts "you seem to be walking: start?" and a tap starts the walk. A start from a notification may use location, so the route works without background location.
 - **Not workable:** a 15-minute background check (cannot start the service without the battery-optimisation exemption, and is far too late), or a service listening all the time (permanent notification, battery).
 
+## Ask after 3 or 5 minutes of walking, voice alert, tappable bars (2026-12-31, user-requested)
+
+- "ask to start a walk" is off / after 3 min / after 5 min (`health_ask_after_min`, replacing the on/off key of the
+  never-released first version). Play services reports walking after about a minute, so the prompt waits:
+  `WalkWatchService` (foreground, type health, quiet "walking noticed" notification) follows the steps live and takes
+  the larger of that and the phone's step history. A foreground service rather than alarms because inexact alarms
+  can be minutes late, and the activity-recognition event is allowed to start one.
+- A stop of up to 2 minutes is a break within the walk (watch and earlier-walk count; was 3 minutes); breaks are not
+  counted in walking time or km / mile times. A longer stop gives up the watch. A walk already running still ends by
+  its own "end a walk by itself" setting (3 min or more, so a 2 minute break never ends it).
+- Voice alert (`health_ask_voice`, off by default): the line is spoken after the chime, not on silent or vibrate.
+- Week and month step bars and the sleep week bars are tappable: the tapped day or night's figures are shown, and on
+  week / month the walk list becomes that day's.
+
 ## Ask to start a walk, with what was already walked (2026-12-28, user-chosen)
 Health hub settings › "ask to start a walk" (`HealthSettings.askToStart`, off by default, in backups). On walking (Activity Recognition Transition API), a high-importance notification with TileShell's chime offers "start walk"; nothing starts without the tap. The tap starts `WalkService` directly, so the location type is allowed and the route records from there. One prompt per 30 minutes, none within 10 minutes of a walk ending; it leaves after 10 minutes.
 - **Earlier distance:** from Google's on-phone step history (Recording API, `play-services-fitness`), subscribed only while the setting is on, read in 1-minute buckets for the last 30 minutes, again 90 s later for late steps. `walkedBefore` goes back from the tap: a minute with 30+ steps is walking, 3 quiet minutes separate an earlier walk, the last steps may be up to 10 minutes old, nothing before the last saved walk. Start time, steps, walking time, distance (steps x stride) and km marks (spread evenly, not announced) are added. The route and elevation start at the tap. A walk started by hand while the prompt is up takes the earlier part too.

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -329,6 +330,8 @@ private fun PeriodPage(month: Boolean, settings: HealthSettings, history: List<D
         WalkDetail(picked, settings, tokens, accent, onBack = { selected = null }, onDeleted = { selected = null })
         return
     }
+    // The day tapped in the chart; its figures show under it and the walks below are that day's.
+    var pickedDay by remember(previous) { mutableStateOf<Long?>(null) }
     fun startOf(prev: Boolean): Long =
         if (month) monthStart(if (prev) monthStart(today) - 1 else today) else weekStart(today) - if (prev) 7 else 0
     fun lengthOf(start: Long) = if (month) monthLength(start) else 7
@@ -362,11 +365,20 @@ private fun PeriodPage(month: Boolean, settings: HealthSettings, history: List<D
                         val frac = ((v ?: 0).toFloat() / top).coerceIn(0f, 1f)
                         val color = when {
                             v == null -> Color.Transparent
+                            day == pickedDay -> tokens.fg
                             day == today -> accent
                             v >= settings.goal -> AtGoal
                             else -> tokens.sheetLine
                         }
-                        Box(modifier = Modifier.weight(1f).height((110 * frac).coerceAtLeast(if (v != null) 2f else 0f).dp).background(color))
+                        // The whole column takes the tap, so a short bar is as easy to hit as a long one.
+                        Box(
+                            modifier = Modifier.weight(1f).fillMaxHeight().then(
+                                if (v != null) Modifier.clickable { pickedDay = day.takeIf { it != pickedDay } } else Modifier,
+                            ),
+                            contentAlignment = Alignment.BottomCenter,
+                        ) {
+                            Box(modifier = Modifier.fillMaxWidth().height((110 * frac).coerceAtLeast(if (v != null) 2f else 0f).dp).background(color))
+                        }
                     }
                 }
                 if (month) {
@@ -385,6 +397,22 @@ private fun PeriodPage(month: Boolean, settings: HealthSettings, history: List<D
                 }
             }
         }
+        val shownDay = pickedDay?.takeIf { it in stats.start until stats.start + length }
+        val dayWalks = shownDay?.let { walksBetween(walks, it, it) }
+        if (shownDay != null) item(key = "day") {
+            val steps = stats.days.getOrNull((shownDay - stats.start).toInt()) ?: 0
+            val d = LocalDate.ofEpochDay(shownDay)
+            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
+                Caption("${d.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH)} ${d.dayOfMonth} ${d.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)}".uppercase(Locale.ENGLISH), tokens)
+                Text("${n(steps)} steps", color = tokens.fg, fontSize = 26.sp, fontWeight = FontWeight.ExtraLight)
+                HRow("distance", com.tileshell.feature.livetiles.Units.distance(distanceKm(steps, settings.heightCm)), tokens)
+                HRow("calories (estimate)", "${n(dayKcal(steps, dayWalks.orEmpty(), settings.heightCm, settings.weightKg))} kcal", tokens)
+                HRow("active minutes (estimate)", "${activeMinutes(steps)} min", tokens)
+                HRow("goal", if (steps >= settings.goal) "reached" else "${n(settings.goal - steps)} short", tokens)
+                Text("tap the bar again to close", color = tokens.fgDim, fontSize = 11.sp)
+            }
+        }
+        val listed = dayWalks ?: periodWalks
         val best = stats.bestIndex?.let { i ->
             val d = LocalDate.ofEpochDay(stats.start + i)
             val name = if (month) "${d.dayOfMonth} ${d.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH).lowercase()}" else d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH).lowercase()
@@ -411,15 +439,15 @@ private fun PeriodPage(month: Boolean, settings: HealthSettings, history: List<D
         }
         item(key = "walks-head") {
             Caption(
-                if (periodWalks.isEmpty()) "WALKS" else "WALKS · ${totals.count} · ${com.tileshell.feature.livetiles.Units.distance(totals.km)} · ${spokenDuration(totals.activeMs)}" +
+                if (shownDay != null) "WALKS THAT DAY" else if (periodWalks.isEmpty()) "WALKS" else "WALKS · ${totals.count} · ${com.tileshell.feature.livetiles.Units.distance(totals.km)} · ${spokenDuration(totals.activeMs)}" +
                     if (totals.ascentM > 0) " · ${com.tileshell.feature.livetiles.Units.elevation(totals.ascentM)} up" else "",
                 tokens, Modifier.padding(top = 22.dp, bottom = 6.dp),
             )
         }
-        if (periodWalks.isEmpty()) {
-            item(key = "walks-none") { Text("no walks this $noun", color = tokens.fgDim, fontSize = 14.sp) }
+        if (listed.isEmpty()) {
+            item(key = "walks-none") { Text(if (shownDay != null) "no walks that day" else "no walks this $noun", color = tokens.fgDim, fontSize = 14.sp) }
         } else {
-            walksSection(periodWalks, settings, tokens, accent) { selected = it }
+            walksSection(listed, settings, tokens, accent) { selected = it }
         }
     }
 }
@@ -584,7 +612,6 @@ private fun minuteLabel(min: Int): String {
     return "${if (h % 12 == 0) 12 else h % 12} ${if (h < 12) "am" else "pm"}"
 }
 
-/** Water and movement reminders (off by default), with the active hours they share. */
 @Composable
 private fun AskToStartSetting(settings: HealthSettings, tokens: ColorTokens, accent: Color) {
     val context = LocalContext.current
@@ -593,12 +620,12 @@ private fun AskToStartSetting(settings: HealthSettings, tokens: ColorTokens, acc
     Column {
         Text("ask to start a walk", color = tokens.fg, fontSize = 15.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
-            listOf(true to "on", false to "off").forEach { (v, label) ->
-                HubFilter(label, settings.askToStart == v, tokens, accent) {
-                    if (v && !available) return@HubFilter
-                    HealthPrefs.update(context) { it.copy(askToStart = v) }
+            ASK_AFTER_CHOICES.forEach { v ->
+                HubFilter(if (v == 0) "off" else "after $v min", settings.askAfterMin == v, tokens, accent) {
+                    if (v > 0 && !available) return@HubFilter
+                    HealthPrefs.update(context) { it.copy(askAfterMin = v) }
                     AutoWalk.sync(context)
-                    if (v) {
+                    if (v > 0) {
                         val wanted = buildList {
                             add(Manifest.permission.ACTIVITY_RECOGNITION)
                             if (android.os.Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
@@ -609,13 +636,23 @@ private fun AskToStartSetting(settings: HealthSettings, tokens: ColorTokens, acc
             }
         }
         Text(
-            if (available) "when the phone notices you walking, a notification with a sound asks to start a walk. tap it and what you have already walked is counted too (the route on the map begins at the tap). noticing takes a minute or two."
+            if (available) "once you have walked that long, a notification with a sound asks to start a walk; stops of up to 2 minutes are allowed and not counted. tap it and what you have already walked is counted too (the route on the map begins at the tap). a quiet \"walking noticed\" notification shows meanwhile."
             else "needs an up to date google play services, which this phone does not have.",
             color = tokens.fgDim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp),
         )
+        if (settings.askAfterMin > 0) {
+            Text("voice alert", color = tokens.fg, fontSize = 15.sp, modifier = Modifier.padding(top = 14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                listOf(true to "on", false to "off").forEach { (v, label) ->
+                    HubFilter(label, settings.askVoice == v, tokens, accent) { HealthPrefs.update(context) { it.copy(askVoice = v) } }
+                }
+            }
+            Text("also says it aloud, unless the phone is on silent or vibrate.", color = tokens.fgDim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+        }
     }
 }
 
+/** Water and movement reminders (off by default), with the active hours they share. */
 @Composable
 private fun RemindersGroup(settings: HealthSettings, tokens: ColorTokens, accent: Color) {
     val context = LocalContext.current
